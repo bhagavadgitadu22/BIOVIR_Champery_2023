@@ -1,4 +1,22 @@
-# Main entrypoint of the workflow. 
-# Please follow the best practices: 
-# https://snakemake.readthedocs.io/en/stable/snakefiles/best_practices.html,
-# in particular regarding the standardized folder structure mentioned there. 
+### Python modules
+import os
+
+### Configuration
+configfile: "../config/config.yaml"
+
+# Directories
+ENV_DIR = srcdir("../envs")
+READS_DIR = config["reads_dir"]
+RESULTS_DIR = config["results_dir"]
+
+# Sample variables
+SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
+
+TIMES = config["times"]
+SITES = config["sites"]
+TYPES = config["types"]
+READS = config["reads"]
+
+### Rules to include
+include:
+    "rules/preprocessing.smk"
