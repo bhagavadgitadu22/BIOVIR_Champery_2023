@@ -12,8 +12,9 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
-#COASSEMBLIES = list(filter(None, Path('../config/coassemblies.txt').read_text().split('\n')))
 COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
+# Viral detection must not be performed on controls
+COASSEMBLIES_NO_CONTROLS = filter(lambda elmt: "CONTROL" not in elmt, COASSEMBLIES)
 
 ### Rules to include
 include:
@@ -22,3 +23,5 @@ include:
     "rules/assembly.smk"
 include:
     "rules/viral_detection_vibrant.smk"
+include:
+    "rules/cobra.smk"
