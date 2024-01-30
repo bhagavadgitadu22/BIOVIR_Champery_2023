@@ -1,5 +1,6 @@
 ### Python modules
-import os
+import os, re
+from pathlib import Path
 
 ### Configuration
 configfile: "../config/config.yaml"
@@ -11,7 +12,13 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
+#COASSEMBLIES = list(filter(None, Path('../config/coassemblies.txt').read_text().split('\n')))
+COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 
 ### Rules to include
 include:
     "rules/preprocessing.smk"
+include:
+    "rules/assembly.smk"
+include:
+    "rules/viral_detection_vibrant.smk"

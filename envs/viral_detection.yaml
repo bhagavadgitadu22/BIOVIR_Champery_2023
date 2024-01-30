@@ -1,0 +1,9 @@
+name: viral_detection
+channels:
+ - conda-forge
+ - bioconda
+ - defaults
+dependencies:
+ - seqtk=1.4
+ - checkv=1.0.1
+ - vibrant=1.2.1
