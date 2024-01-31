@@ -1,0 +1,101 @@
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 4
+Rules claiming more threads will be scaled down.
+Job stats:
+job                        count
+-----------------------  -------
+cutadapt                       4
+db_checkv                      1
+db_vibrant                     1
+first_checkv                   2
+megahit                        2
+prep_cobra                     2
+statistics_first_checkv        1
+vibrant                        2
+total                         15
+
+Select jobs to execute...
+
+[Wed Jan 31 11:12:08 2024]
+Job 3: Running cutadapt
+Reason: Missing output files: /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R1_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R2_cutadapt.fastq.gz; Code has changed since last execution
+
+(date && cutadapt -a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA -A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT --json /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_cutadapt.json -o /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R1_cutadapt.fastq.gz -p /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/T1_S1_Biofilm_R1.fastq.gz /scratch/boutroux/BioVir/T1_S1_Biofilm_R2.fastq.gz && date) &> /scratch/boutroux/BioVir/logs/T1_S1_Biofilm_cutadapt.log
+Activating conda environment: .snakemake/conda/a5341d844edef3996886ab4a00563833_
+
+[Wed Jan 31 11:12:08 2024]
+Job 5: Running cutadapt
+Reason: Missing output files: /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R1_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R2_cutadapt.fastq.gz; Code has changed since last execution
+
+(date && cutadapt -a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA -A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT --json /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_cutadapt.json -o /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R1_cutadapt.fastq.gz -p /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/T1_S3_Biofilm_R1.fastq.gz /scratch/boutroux/BioVir/T1_S3_Biofilm_R2.fastq.gz && date) &> /scratch/boutroux/BioVir/logs/T1_S3_Biofilm_cutadapt.log
+Activating conda environment: .snakemake/conda/a5341d844edef3996886ab4a00563833_
+
+[Wed Jan 31 11:12:08 2024]
+Job 11: Downloading the CheckV database
+Reason: Missing output files: /scratch/boutroux/BioVir/dbs/checkv-db-v1.5/genome_db/checkv_reps.dmnd
+
+
+        (date && mkdir -p $(dirname $(dirname /scratch/boutroux/BioVir/dbs/checkv-db-v1.5/genome_db/checkv_reps.dmnd)) && cd $(dirname $(dirname $(dirname /scratch/boutroux/BioVir/dbs/checkv-db-v1.5/genome_db/checkv_reps.dmnd))) &&
+        wget -nc https://portal.nersc.gov/CheckV/checkv-db-v1.5.tar.gz &&
+        tar --skip-old-files -zxvf checkv-db-v1.5.tar.gz && 
+        cd checkv-db-v1.5/genome_db && diamond makedb --in checkv_reps.faa --db checkv_reps && date) &> /scratch/boutroux/BioVir/logs/checkv_db.log
+        
+Activating conda environment: .snakemake/conda/f2f4f2359da6869f019ca34324af78ae_
+
+[Wed Jan 31 11:12:08 2024]
+Job 9: Running cutadapt
+Reason: Missing output files: /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R2_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R1_cutadapt.fastq.gz
+
+(date && cutadapt -a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA -A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT --json /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_cutadapt.json -o /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R1_cutadapt.fastq.gz -p /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/T8_S1_Water_R1.fastq.gz /scratch/boutroux/BioVir/T8_S1_Water_R2.fastq.gz && date) &> /scratch/boutroux/BioVir/logs/T8_S1_Water_cutadapt.log
+Activating conda environment: .snakemake/conda/a5341d844edef3996886ab4a00563833_
+[Wed Jan 31 11:22:12 2024]
+Finished job 3.
+1 of 15 steps (7%) done
+Select jobs to execute...
+
+[Wed Jan 31 11:22:13 2024]
+Job 4: Running cutadapt
+Reason: Missing output files: /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R2_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R1_cutadapt.fastq.gz; Code has changed since last execution
+
+(date && cutadapt -a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA -A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT --json /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_cutadapt.json -o /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R1_cutadapt.fastq.gz -p /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/T1_S2_Biofilm_R1.fastq.gz /scratch/boutroux/BioVir/T1_S2_Biofilm_R2.fastq.gz && date) &> /scratch/boutroux/BioVir/logs/T1_S2_Biofilm_cutadapt.log
+Activating conda environment: .snakemake/conda/a5341d844edef3996886ab4a00563833_
+[Wed Jan 31 11:22:16 2024]
+Finished job 5.
+2 of 15 steps (13%) done
+Select jobs to execute...
+
+[Wed Jan 31 11:22:16 2024]
+Job 6: Downloading the VIBRANT database
+Reason: Missing output files: /scratch/boutroux/BioVir/logs/vibrant_db_downloaded.txt
+
+(date && sh download-db.sh && echo "Database downloaded" > /scratch/boutroux/BioVir/logs/vibrant_db_downloaded.txt && date) &> /scratch/boutroux/BioVir/logs/vibrant_db.log
+Activating conda environment: .snakemake/conda/f2f4f2359da6869f019ca34324af78ae_
+[Wed Jan 31 11:22:22 2024]
+Finished job 9.
+3 of 15 steps (20%) done
+Select jobs to execute...
+
+[Wed Jan 31 11:22:22 2024]
+Job 8: Running MEGAHIT
+Reason: Missing output files: /scratch/boutroux/BioVir/megahit/T8_Water_megahit/final.contigs.fa; Input files updated by another job: /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R2_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R1_cutadapt.fastq.gz
+
+(date && megahit -f -o $(dirname /scratch/boutroux/BioVir/megahit/T8_Water_megahit/final.contigs.fa) -1 $(echo /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R1_cutadapt.fastq.gz | sed 's/ /,/g') -2 $(echo /scratch/boutroux/BioVir/cutadapt/T8_S1_Water_R2_cutadapt.fastq.gz | sed 's/ /,/g') && date) &> /scratch/boutroux/BioVir/logs/T8_Water_megahit.log
+Activating conda environment: .snakemake/conda/7a1a75949e68a319be450acca2b2ad8d_
+[Wed Jan 31 11:22:41 2024]
+Finished job 11.
+4 of 15 steps (27%) done
+[Wed Jan 31 11:46:11 2024]
+Finished job 4.
+5 of 15 steps (33%) done
+Select jobs to execute...
+
+[Wed Jan 31 11:46:11 2024]
+Job 2: Running MEGAHIT
+Reason: Missing output files: /scratch/boutroux/BioVir/megahit/T1_Biofilm_megahit/final.contigs.fa; Input files updated by another job: /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R1_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R1_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R2_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R1_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R2_cutadapt.fastq.gz, /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R2_cutadapt.fastq.gz
+
+(date && megahit -f -o $(dirname /scratch/boutroux/BioVir/megahit/T1_Biofilm_megahit/final.contigs.fa) -1 $(echo /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R1_cutadapt.fastq.gz /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R1_cutadapt.fastq.gz /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R1_cutadapt.fastq.gz | sed 's/ /,/g') -2 $(echo /scratch/boutroux/BioVir/cutadapt/T1_S1_Biofilm_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/cutadapt/T1_S2_Biofilm_R2_cutadapt.fastq.gz /scratch/boutroux/BioVir/cutadapt/T1_S3_Biofilm_R2_cutadapt.fastq.gz | sed 's/ /,/g') && date) &> /scratch/boutroux/BioVir/logs/T1_Biofilm_megahit.log
+Activating conda environment: .snakemake/conda/7a1a75949e68a319be450acca2b2ad8d_
+[Wed Jan 31 13:49:35 2024]
+Finished job 6.
+6 of 15 steps (40%) done

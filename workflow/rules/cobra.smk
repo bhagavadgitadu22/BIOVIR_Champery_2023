@@ -63,3 +63,24 @@ rule cobra:
         """
         cobra-meta -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output})
         """
+
+# Statistics of viruses obtained post COBRA
+rule statistics_post_cobra:
+    output: os.path.join(RESULTS_DIR, "cobra", "statistics_post_COBRA.csv")
+    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+    message: "Computing statistics post COBRA extension"
+    shell:
+        """
+        echo "sample;#self_circular;#extended_circular;#extended_circular_unique;#extended_partial;#extended_partial_unique;#extended_failed;#orphan_end" > {output}
+        for cobra_file in {input}; do
+            cobra_dir=$(dirname cobra_file);
+            self_circular=$(grep -Po '(?<=# Category i   - Self_circular: )[0-9]+' ${cobra_dir}/log);
+            extended_circular=$(grep -Po '(?<=# Category ii  - Extended_circular: )[0-9]+' ${cobra_dir}/log);
+            extended_circular_unique=$(grep ">" ${cobra_dir}/COBRA_category_ii-a_extended_circular_unique.fasta | wc -l);
+            extended_partial=$(grep -Po '(?<=# Category ii  - Extended_partial: )[0-9]+' ${cobra_dir}/log);
+            extended_partial_unique=$(grep ">" ${cobra_dir}/COBRA_category_ii-b_extended_partial_unique.fasta | wc -l);
+            extended_failed=$(grep -Po '(?<=# Category ii  - Extended_failed \(due to COBRA rules\): )[0-9]+' ${cobra_dir}/log);
+            orphan_end=$(grep -Po '(?<=# Category iii - Orphan end: )[0-9]+' ${cobra_dir}/log);
+            echo "$(basename cobra_dir);$self_circular;$extended_circular;$extended_circular_unique;$extended_partial;$extended_partial_unique;$extended_failed;$orphan_end"
+        done >> {output}
+        """
