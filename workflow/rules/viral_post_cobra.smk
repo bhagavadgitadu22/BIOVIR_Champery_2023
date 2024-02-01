@@ -7,11 +7,12 @@ rule second_checkv:
         cobra = expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    threads: config['checkv']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "second_checkv.log")
     message: "Running the second CheckV (post COBRA)"
     shell:
         """(date && cat {input.cobra} > {output.viruses} &&
-        checkv end_to_end -d $(dirname $(dirname {input.db})) {output.viruses} $(dirname {output.checkv}) 
+        checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {output.viruses} $(dirname {output.checkv}) 
         && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from second checkV
@@ -37,23 +38,6 @@ rule high_quality_second_checkv:
         seqtk subseq "$(dirname {input.quality})/proviruses.fna" {output.list_HQ_proviruses} > {output.fna_HQ_proviruses};
         """
 
-rule final_viral_dataset:
-    output:
-        viruses_with_duplicates = temp(os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_with_duplicates.fna")),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_no_duplicates.fna"),
-    input:
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "HQ_proviruses.fna"),
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "second_checkv", "HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "second_checkv", "HQ_proviruses.fna"),
-    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of viruses (not dereplicated yet)"
-    shell:
-        """
-        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
-        seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
-        """
-
 # Constitution of final viral dataset
 rule final_viral_dataset:
     output:
@@ -74,14 +58,14 @@ rule final_viral_dataset:
 
 # Compiling final statistics of viral dataset constitution
 rule statistics_second_checkv:
-    output: os.path.join(RESULTS_DIR, "second_checkv", "statistics_post_COBRA.csv")
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
         quality1 = os.path.join(RESULTS_DIR, "first_checkv"),
         viruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "HQ_proviruses.fna"),
         cobra = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra.fna"),
         quality2 = os.path.join(RESULTS_DIR, "second_checkv", "quality_summary.tsv"),
-        viruses_with_duplicates = temp(os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_with_duplicates.fna")),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_with_duplicates.fna"),
         viruses_no_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     message: "Computing statistics of the second CheckV"
     shell:

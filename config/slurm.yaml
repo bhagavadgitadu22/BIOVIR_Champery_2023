@@ -1,0 +1,11 @@
+__default__:
+  time: "0-10:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+megahit:
+  time: "01-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1

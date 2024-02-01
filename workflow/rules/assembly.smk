@@ -1,6 +1,6 @@
 # Megahit rule
 rule assembly_all:
-    input: expand(os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "final.contigs.fa"), coassembly=COASSEMBLIES)
+    input: expand(os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"), coassembly=COASSEMBLIES)
 
 def location(sample, read):
     return os.path.join(RESULTS_DIR, "cutadapt", sample+"_"+read+"_cutadapt.fastq.gz")
@@ -22,10 +22,20 @@ def coassembly(wildcards):
     }
 
 rule megahit:
-    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "final.contigs.fa")
+    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.final.contigs.fa")
     input: unpack(coassembly)
+    params:
+        min_contig_length = 1000
     conda: os.path.join(ENV_DIR, "assembly.yaml")
+    threads: config['megahit']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_megahit.log")
     message: "Running MEGAHIT"
     shell:
-        """(date && megahit -f -o $(dirname {output}) -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
+        """(date && megahit -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.time}_{wildcards.type} --min-contig-len {params.min_contig_length} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
+
+rule rename_contigs:
+    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa")
+    input: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.final.contigs.fa")
+    message: "Running renaming of MEGAHIT"
+    shell:
+        """sed -E 's/>k.*?_/>{wildcards.time}_{wildcards.type}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""

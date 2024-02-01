@@ -9,13 +9,14 @@ rule db_vibrant:
 rule vibrant:
     output: os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna")
     input: 
-        coassembly = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "final.contigs.fa"),
+        coassembly = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
         db = rules.db_vibrant.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    threads: config['vibrant']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_vibrant.log")
     message: "Running VIBRANT"
     shell:
-        """(date && VIBRANT_run.py -i {input.coassembly} -folder $(dirname $(dirname $(dirname {output}))) && date) &> {log}"""
+        """(date && VIBRANT_run.py -t {threads} -i {input.coassembly} -folder $(dirname $(dirname $(dirname {output}))) && date) &> {log}"""
 
 # First CheckV
 rule db_checkv:
@@ -37,10 +38,11 @@ rule first_checkv:
         vibrant = os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna"),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    threads: config['checkv']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_first_checkv.log")
     message: "Running the first CheckV"
     shell:
-        """(date && checkv end_to_end -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output}) && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from first checkV
 rule high_quality_first_checkv:
@@ -97,7 +99,7 @@ rule prep_cobra:
 
 # Statistics of viruses obtained with first CheckV
 rule statistics_first_checkv:
-    output: os.path.join(RESULTS_DIR, "first_checkv", "statistics_pre_COBRA.csv")
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_pre_COBRA.csv")
     input:
         vibrant_list = expand(os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
         checkv_list = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"), coassembly=COASSEMBLIES_NO_CONTROLS),

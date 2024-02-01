@@ -24,4 +24,8 @@ include:
 include:
     "rules/viral_detection_vibrant.smk"
 include:
-    "rules/cobra.smk"
+    "rules/viral_cobra.smk"
+include:
+    "rules/viral_post_cobra.smk"
+include:
+    "rules/viral_dereplication.smk"

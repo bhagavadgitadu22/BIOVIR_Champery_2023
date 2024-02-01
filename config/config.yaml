@@ -2,3 +2,19 @@
 #reads_dir: "/work/river/BioVir/RenamedReads/"
 reads_dir: "/scratch/boutroux/BioVir/"
 results_dir: "/scratch/boutroux/BioVir/"
+
+# Threads
+cutadapt:
+  threads: 4
+megahit:
+  threads: 30
+vibrant:
+  threads: 12
+checkv:
+  threads: 12
+bwamem2:
+  threads: 12
+cobra:
+  threads: 30
+blast:
+  threads: 4

@@ -22,11 +22,12 @@ rule bwa_mem2_mapping:
     output: os.path.join(RESULTS_DIR, "bwa_mem2", "{time}_{type}_sorted_mapping.bam")
     input: unpack(coassembly_with_result),
     conda: os.path.join(ENV_DIR, "cobra.yaml")
+    threads: config['bwamem2']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_bwa_mem2_mapping.log")
     message: "Running bwa-mem2 to prepare COBRA"
     shell:
         """(date && bwa-mem2 index {input.assembly} && 
-         bwa-mem2 mem -t 16 {input.assembly} {input.reads1} {input.reads2} | samtools view -bS | samtools sort -o {output} - && date) &> {log}
+         bwa-mem2 mem -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS | samtools sort -@ {threads} -o {output} - && date) &> {log}
          """
 
 # Calculate coverages from bam files for COBRA
@@ -57,16 +58,17 @@ rule cobra:
         all_mapping = os.path.join(RESULTS_DIR, "bwa_mem2", "{coassembly}_sorted_mapping.bam"),
         all_coverage = os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths_converted.txt"),
     conda: os.path.join(ENV_DIR, "cobra.yaml")
+    threads: config['cobra']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_cobra.log")
     message: "Running COBRA"
     shell:
         """
-        cobra-meta -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output})
+        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output})
         """
 
 # Statistics of viruses obtained post COBRA
 rule statistics_post_cobra:
-    output: os.path.join(RESULTS_DIR, "cobra", "statistics_post_COBRA.csv")
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
     message: "Computing statistics post COBRA extension"
     shell:
