@@ -33,7 +33,9 @@ rule db_checkv:
         """
 
 rule first_checkv:
-    output: os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv")
+    output: 
+        checkv_quality = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
+        checkv_proviruses = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "proviruses.fna"),
     input: 
         vibrant = os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"),
         db = rules.db_checkv.output,
@@ -42,29 +44,47 @@ rule first_checkv:
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_first_checkv.log")
     message: "Running the first CheckV"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from first checkV
-rule high_quality_first_checkv:
+rule list_proviruses_checkv1:
+    output: os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "proviruses.fna")
+    shell:
+        """grep ">" {input} | sed 's/>//g' > {output}"""
+
+rule list_HQ_checkv1:
     output:
         list_HQ = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.txt"),
-        fna_HQ = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"),
         temp_proviruses = temp(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "temp_HQ_proviruses.txt")),
         list_HQ_proviruses = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.txt"),
+    input:
+        quality = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "proviruses.txt"),
+    message: "Extracting list of HQ (pro)viruses from first checkV"
+    shell:
+        """
+        grep -q -E "No.*High-quality.*High-quality" {input.quality} && grep -E "No.*High-quality.*High-quality" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
+        
+        grep -q -E "Yes.*High-quality.*High-quality" {input.quality} && grep -E "Yes.*High-quality.*High-quality" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
+        sed -i 's/\t/|.*\//g' {output.temp_proviruses}
+        grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
+        """
+
+rule seq_HQ_checkv1:
+    output:
+        fna_HQ = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"),
         fna_HQ_proviruses = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.fna"),
     input:
         quality = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
+        list_HQ = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.txt"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Extracting HQ (pro)viruses from first checkV"
+    message: "Extracting sequences of HQ (pro)viruses from first checkV"
     shell:
         """
-        grep -P "High-quality\tHigh-quality" {input.quality} | grep "No" | cut -f 1 > {output.list_HQ} &&
-        seqtk subseq "$(dirname {input.quality})/viruses.fna" {output.list_HQ} > {output.fna_HQ};
-
-        grep -P "High-quality\tHigh-quality" {input.quality} | grep "Yes" | cut -f 1,2 > {output.temp_proviruses} &&
-        sed -i 's/\t/|.*\//g' {output.temp_proviruses} &&
-        grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} &&
-        seqtk subseq "$(dirname {input.quality})/proviruses.fna" {output.list_HQ_proviruses} > {output.fna_HQ_proviruses};
+        seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
+        seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
         """
 
 rule regroup_HQ_first_checkv:
