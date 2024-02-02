@@ -4,7 +4,8 @@ channels:
  - bioconda
  - defaults
 dependencies:
- - bwa-mem2=2.2.1
+ - biopython=1.81
+ - minimap2=2.26
+ - samtools=1.18
  - metabat2=2.15
- - samtools=1.19.2
  - cobra-meta=1.2.2

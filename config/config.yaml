@@ -12,8 +12,10 @@ vibrant:
   threads: 12
 checkv:
   threads: 12
-bwamem2:
+minimap2:
   threads: 12
+samtools:
+  threads: 8
 cobra:
   threads: 30
 blast:

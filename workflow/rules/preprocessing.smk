@@ -10,12 +10,13 @@ rule cutadapt:
     params:
         adapter_fwd = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA",
         adapter_rev = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT",
+        min_length = 50,
     conda: os.path.join(ENV_DIR, "preprocessing.yaml")
     threads: config['cutadapt']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_cutadapt.log")
     message: "Running cutadapt" 
     shell:
-        """(date && cutadapt -j {threads} -a {params.adapter_fwd} -A {params.adapter_rev} --json {output.json} -o {output.cut1} -p {output.cut2} {input.read1} {input.read2} && date) &> {log}"""
+        """(date && cutadapt -j {threads} -a {params.adapter_fwd} -A {params.adapter_rev} -m {params.min_length} --json {output.json} -o {output.cut1} -p {output.cut2} {input.read1} {input.read2} && date) &> {log}"""
 
 # FastQC
 rule fastqc:

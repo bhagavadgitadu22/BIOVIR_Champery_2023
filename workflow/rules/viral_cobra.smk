@@ -1,39 +1,47 @@
-# Mapping reads on coassembly with bwa-mem2 (returns way more mappings than minimap2) for COBRA
-def coassembly_with_result(wildcards):
-    if (wildcards.time == "T12") or (wildcards.type == "Water"):
-        return {
-            "assembly": os.path.join(RESULTS_DIR, "megahit", wildcards.time+"_"+wildcards.type+"_megahit", "final.contigs.fa"),
-            "reads1": [location(wildcards.time+"_S1_"+wildcards.type, "R1")],
-            "reads2": [location(wildcards.time+"_S1_"+wildcards.type, "R2")]
-        }
-    elif wildcards.time == "T0":
-        return {
-            "assembly": os.path.join(RESULTS_DIR, "megahit", wildcards.time+"_"+wildcards.type+"_megahit", "final.contigs.fa"),
-            "reads1": [location(wildcards.time+"_S0_"+wildcards.type, "R1")],
-            "reads2": [location(wildcards.time+"_S0_"+wildcards.type, "R2")]
-        }
-    return {
-        "assembly": os.path.join(RESULTS_DIR, "megahit", wildcards.time+"_"+wildcards.type+"_megahit", "final.contigs.fa"),
-        "reads1": [location(wildcards.time+"_S1_"+wildcards.type, "R1"), location(wildcards.time+"_S2_"+wildcards.type, "R1"), location(wildcards.time+"_S3_"+wildcards.type, "R1")],
-        "reads2": [location(wildcards.time+"_S1_"+wildcards.type, "R2"), location(wildcards.time+"_S2_"+wildcards.type, "R2"), location(wildcards.time+"_S3_"+wildcards.type, "R2")]
-    }
-
-rule bwa_mem2_mapping:
-    output: os.path.join(RESULTS_DIR, "bwa_mem2", "{time}_{type}_sorted_mapping.bam")
-    input: unpack(coassembly_with_result),
+# Mapping reads on coassembly with minimap2 for COBRA
+rule minimap2_for_cobra:
+    output: os.path.join(RESULTS_DIR, "minimap2", "{time}_{site}_{type}_mapping_for_cobra.bam")
+    input:
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa"),
+        reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R1_cutadapt.fastq.gz"),
+        reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R2_cutadapt.fastq.gz"),
+    params:
+        reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "cobra.yaml")
-    threads: config['bwamem2']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_bwa_mem2_mapping.log")
-    message: "Running bwa-mem2 to prepare COBRA"
+    threads: config['minimap2']['threads']
+    log: os.path.join(RESULTS_DIR, "logs", "{time}_{site}_{type}_mapping_for_cobra.log")
+    message: "Running minimap2 to prepare COBRA"
     shell:
-        """(date && bwa-mem2 index {input.assembly} && 
-         bwa-mem2 mem -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS | samtools sort -@ {threads} -o {output} - && date) &> {log}
-         """
+        """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
+
+def coassembly_bam_files(wildcards):
+    if (wildcards.time == "T12") or (wildcards.type == "Water"):
+        return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam")]
+    elif wildcards.time == "T0":
+        return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S0_"+wildcards.type+"_mapping_for_cobra.bam")]
+    return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam"),
+            os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S2_"+wildcards.type+"_mapping_for_cobra.bam"),
+            os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S3_"+wildcards.type+"_mapping_for_cobra.bam")]
+
+rule merge_mappings_for_cobra:
+    output:
+        merged = temp(os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_merged_mapping_for_cobra.bam")),
+        sorted = os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_sorted_mapping_for_cobra.bam"),
+    input: coassembly_bam_files
+    params:
+        reference_bases_dealt_at_once = "16G"
+    conda: os.path.join(ENV_DIR, "cobra.yaml")
+    threads: config['samtools']['threads']
+    log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_merged_mapping_for_cobra.log")
+    message: "Running minimap2 to prepare COBRA"
+    shell:
+        """(date && samtools merge -@ {threads} {output.merged} {input} &&
+        samtools sort -@ {threads} -o {output.sorted} {output.merged} && date) &> {log}"""
 
 # Calculate coverages from bam files for COBRA
 rule metabat2_summarize:
     output: os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths.txt")
-    input: os.path.join(RESULTS_DIR, "bwa_mem2", "{coassembly}_sorted_mapping.bam")
+    input: os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam")
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_metabat2_summarize.log")
     message: "Running metabat2 to prepare COBRA"
@@ -47,24 +55,23 @@ rule metabat2_conversion:
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_metabat2_conversion.log")
     message: "Converting metabat2 coverages to prepare COBRA"
     shell:
-        """(date && python coverage.transfer.py -i {input} -o {output} && date) &> {log}"""
+        """(date && python scripts/coverage.transfer.py -i {input} -o {output} && date) &> {log}"""
 
 # Launch COBRA using all prepared inputs
 rule cobra:
-    output: os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt")
+    output: os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"),
     input:
-        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "final.contigs.fa"),
+        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
         viral_contigs = os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"),
-        all_mapping = os.path.join(RESULTS_DIR, "bwa_mem2", "{coassembly}_sorted_mapping.bam"),
+        all_mapping = os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam"),
         all_coverage = os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths_converted.txt"),
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     threads: config['cobra']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_cobra.log")
     message: "Running COBRA"
     shell:
-        """
-        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output})
-        """
+        """(date && mkdir -p $(dirname $(dirname {output})) && rm -r $(dirname {output}) &&
+        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output}) && date) &> {log}"""
 
 # Statistics of viruses obtained post COBRA
 rule statistics_post_cobra:
@@ -75,14 +82,14 @@ rule statistics_post_cobra:
         """
         echo "sample;#self_circular;#extended_circular;#extended_circular_unique;#extended_partial;#extended_partial_unique;#extended_failed;#orphan_end" > {output}
         for cobra_file in {input}; do
-            cobra_dir=$(dirname cobra_file);
-            self_circular=$(grep -Po '(?<=# Category i   - Self_circular: )[0-9]+' ${cobra_dir}/log);
-            extended_circular=$(grep -Po '(?<=# Category ii  - Extended_circular: )[0-9]+' ${cobra_dir}/log);
-            extended_circular_unique=$(grep ">" ${cobra_dir}/COBRA_category_ii-a_extended_circular_unique.fasta | wc -l);
-            extended_partial=$(grep -Po '(?<=# Category ii  - Extended_partial: )[0-9]+' ${cobra_dir}/log);
-            extended_partial_unique=$(grep ">" ${cobra_dir}/COBRA_category_ii-b_extended_partial_unique.fasta | wc -l);
-            extended_failed=$(grep -Po '(?<=# Category ii  - Extended_failed \(due to COBRA rules\): )[0-9]+' ${cobra_dir}/log);
-            orphan_end=$(grep -Po '(?<=# Category iii - Orphan end: )[0-9]+' ${cobra_dir}/log);
-            echo "$(basename cobra_dir);$self_circular;$extended_circular;$extended_circular_unique;$extended_partial;$extended_partial_unique;$extended_failed;$orphan_end"
+            cobra_dir=$(dirname $cobra_file);
+            self_circular=$(grep -q -Po '(?<=# Category i   - Self_circular: )[0-9]+' $(echo $cobra_dir)/log && grep -Po '(?<=# Category i   - Self_circular: )[0-9]+' $(echo $cobra_dir)/log || echo 0);
+            extended_circular=$(grep -q -Po '(?<=# Category ii  - Extended_circular: )[0-9]+' $(echo $cobra_dir)/log && grep -Po '(?<=# Category ii  - Extended_circular: )[0-9]+' $(echo $cobra_dir)/log || echo 0);
+            extended_circular_unique=$(grep -q ">" $(echo $cobra_dir)/COBRA_category_ii-a_extended_circular_unique.fasta && grep ">" $(echo $cobra_dir)/COBRA_category_ii-a_extended_circular_unique.fasta | wc -l || echo 0);
+            extended_partial=$(grep -q -Po '(?<=# Category ii  - Extended_partial: )[0-9]+' $(echo $cobra_dir)/log && grep -Po '(?<=# Category ii  - Extended_partial: )[0-9]+' $(echo $cobra_dir)/log || echo 0);
+            extended_partial_unique=$(grep -q ">" $(echo $cobra_dir)/COBRA_category_ii-b_extended_partial_unique.fasta && grep ">" $(echo $cobra_dir)/COBRA_category_ii-b_extended_partial_unique.fasta | wc -l || echo 0);
+            extended_failed=$(grep -q -Po '(?<=# Category ii  - Extended_failed \(due to COBRA rules\): )[0-9]+' $(echo $cobra_dir)/log && grep -Po '(?<=# Category ii  - Extended_failed \(due to COBRA rules\): )[0-9]+' $(echo $cobra_dir)/log || echo 0);
+            orphan_end=$(grep -q -Po '(?<=# Category iii - Orphan end: )[0-9]+' $(echo $cobra_dir)/log && grep -Po '(?<=# Category iii - Orphan end: )[0-9]+' $(echo $cobra_dir)/log || echo 0);
+            echo "$(basename $cobra_dir);$self_circular;$extended_circular;$extended_circular_unique;$extended_partial;$extended_partial_unique;$extended_failed;$orphan_end"
         done >> {output}
         """

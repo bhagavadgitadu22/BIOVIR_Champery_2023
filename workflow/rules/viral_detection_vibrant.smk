@@ -7,7 +7,7 @@ rule db_vibrant:
     shell: """(date && sh download-db.sh && echo "Database downloaded" > {output} && date) &> {log}"""
 
 rule vibrant:
-    output: os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna")
+    output: os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna")
     input: 
         coassembly = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
         db = rules.db_vibrant.output,
@@ -35,7 +35,7 @@ rule db_checkv:
 rule first_checkv:
     output: os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv")
     input: 
-        vibrant = os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna"),
+        vibrant = os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
@@ -88,7 +88,7 @@ rule prep_cobra:
         fna_cobra = os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"),
     input: 
         quality = os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
-        fna = os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna"),
+        fna = os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Preparing COBRA input contigs"
     shell:
@@ -101,7 +101,7 @@ rule prep_cobra:
 rule statistics_first_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_pre_COBRA.csv")
     input:
-        vibrant_list = expand(os.path.join(RESULTS_DIR, "vibrant", "{coassembly}_vibrant", "VIBRANT_final.contigs", "VIBRANT_phages_final.contigs", "final.contigs.phages_combined.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
+        vibrant_list = expand(os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
         checkv_list = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"), coassembly=COASSEMBLIES_NO_CONTROLS),
         cobra_list = expand(os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
     params: 
@@ -112,17 +112,17 @@ rule statistics_first_checkv:
         """
         echo "sample;#contigs_vibrant;#proviruses_vibrant;#complete_contigs;#complete_proviruses;#HQ_contigs;#HQ_proviruses;#contigs_for_COBRA" > {output}
         for coass in {params.coassemblies}; do
-            vibrant="{params.results_dir}/vibrant/$(echo $coass)_vibrant/VIBRANT_final.contigs/VIBRANT_phages_final.contigs/final.contigs.phages_combined.fna"
+            vibrant="{params.results_dir}/vibrant/VIBRANT_$(echo $coass).renamed.contigs/VIBRANT_phages_$(echo $coass).renamed.contigs/$(echo $coass).renamed.contigs.phages_combined.fna"
             checkv="{params.results_dir}/first_checkv/$(echo $coass)_first_checkv/quality_summary.tsv"
             cobra="{params.results_dir}/prep_cobra/viruses/$(echo $coass)_for_COBRA.fna"
 
-            n_vibrant=$(grep ">" $vibrant | wc -l);
-            n_vibrant_proviruses=$(grep "_fragment" $vibrant | wc -l); 
-            n_complete=$(grep -P "Complete" $checkv | wc -l);
-            n_complete_proviruses=$(grep -E "(_fragment|\|provirus)" $checkv | grep "Complete" | wc -l);
-            n_high_quality=$(grep -P "High-quality\tHigh-quality" $checkv | wc -l);
-            n_high_quality_proviruses=$(grep -E "(_fragment|\|provirus)" $checkv | grep -P "High-quality\tHigh-quality" | wc -l); 
-            ncobra=$(grep ">" $cobra | wc -l); 
+            n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
+            n_vibrant_proviruses=$(grep -q "_fragment" $vibrant && grep "_fragment" $vibrant | wc -l || echo 0); 
+            n_complete=$(grep -q -P "Complete" $checkv && grep -P "Complete" $checkv | wc -l || echo 0);
+            n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
+            n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
+            n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0); 
+            ncobra=$(grep -q ">" $cobra && grep ">" $cobra | wc -l || echo 0); 
             echo "$coass;$n_vibrant;$n_vibrant_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses;$ncobra"
         done >> {output}
         """

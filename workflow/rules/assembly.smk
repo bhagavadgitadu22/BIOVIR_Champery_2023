@@ -22,7 +22,7 @@ def coassembly(wildcards):
     }
 
 rule megahit:
-    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.final.contigs.fa")
+    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.contigs.fa")
     input: unpack(coassembly)
     params:
         min_contig_length = 1000
@@ -35,7 +35,7 @@ rule megahit:
 
 rule rename_contigs:
     output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa")
-    input: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.final.contigs.fa")
+    input: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.contigs.fa")
     message: "Running renaming of MEGAHIT"
     shell:
         """sed -E 's/>k.*?_/>{wildcards.time}_{wildcards.type}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""
