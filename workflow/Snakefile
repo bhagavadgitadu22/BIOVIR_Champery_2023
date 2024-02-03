@@ -29,3 +29,5 @@ include:
     "rules/viral_post_cobra.smk"
 include:
     "rules/viral_dereplication.smk"
+include:
+    "rules/viral_coverage.smk"
