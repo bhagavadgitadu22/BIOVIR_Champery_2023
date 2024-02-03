@@ -74,8 +74,8 @@ rule cobra:
         cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output}) && date) &> {log}"""
 
 # Statistics of viruses obtained post COBRA
-rule statistics_post_cobra:
-    output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
+rule statistics_cobra:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_COBRA.csv")
     input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
     message: "Computing statistics post COBRA extension"
     shell:

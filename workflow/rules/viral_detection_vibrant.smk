@@ -84,6 +84,7 @@ rule seq_HQ_checkv1:
     shell:
         """
         seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
+        sed -i 's/ /_/g' "$(dirname {input.quality})/proviruses.fna" && sed -i 's/ /_/g' {input.list_HQ_proviruses} &&
         seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
         """
 
@@ -130,7 +131,7 @@ rule statistics_first_checkv:
     message: "Computing statistics of the first CheckV"
     shell:
         """
-        echo "sample;#contigs_vibrant;#proviruses_vibrant;#complete_contigs;#complete_proviruses;#HQ_contigs;#HQ_proviruses;#contigs_for_COBRA" > {output}
+        echo "sample;#all_vibrant;#proviruses_vibrant;#complete_viruses_vibrant;#complete_proviruses_vibrant;#HQ_viruses_vibrant;#HQ_proviruses_vibrant;#contigs_for_COBRA" > {output}
         for coass in {params.coassemblies}; do
             vibrant="{params.results_dir}/vibrant/VIBRANT_$(echo $coass).renamed.contigs/VIBRANT_phages_$(echo $coass).renamed.contigs/$(echo $coass).renamed.contigs.phages_combined.fna"
             checkv="{params.results_dir}/first_checkv/$(echo $coass)_first_checkv/quality_summary.tsv"
