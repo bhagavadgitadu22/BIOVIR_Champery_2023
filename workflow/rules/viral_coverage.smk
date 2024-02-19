@@ -28,8 +28,6 @@ rule merge_mappings_for_coverages:
         merged = temp(os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_merged_mapping_for_coverage.bam")),
         sorted = os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_sorted_mapping_for_coverage.bam"),
     input: coassembly_bam_files
-    params:
-        reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     threads: config['samtools']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_merged_mapping_for_coverage.log")
@@ -47,3 +45,30 @@ rule bedtools_genomecov:
     message: "Running bedtools genomecov"
     shell:
         """(date && bedtools genomecov -max 1 -ibam {input} | awk '$2=="1"' | awk '$1!="genome"' | sed 's/^/{wildcards.coassembly}\t/g' > {output} && date) &> {log}"""
+
+rule coverm_contig:
+    output: os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv")
+    input: expand(os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_coverage.bam"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    params:
+        min_read_identity=95,
+        min_read_coverage=75,
+        calculation_method="trimmed_mean",
+    log:
+        os.path.join(RESULTS_DIR, "logs/coverm_virus.log")
+    conda:
+        os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    message:
+        "Getting coverage of the viruses for all the samples"
+    shell:
+        "(date && coverm contig -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
+
+rule final_coverage_viruses:
+    output:
+        filename=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv")
+    input: 
+        coverage=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv"),
+        presence=expand(os.path.join(RESULTS_DIR, "bedtools", "{coassembly}_coverage_lengths_dereplicated_viruses.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+    log:
+        os.path.join(RESULTS_DIR, "logs/coverm_filter.log")
+    shell: 
+        """(date && python scripts/discarding_absent_viruses_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output.filename} && date) &> {log}"""
