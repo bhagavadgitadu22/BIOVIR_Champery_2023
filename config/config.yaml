@@ -20,3 +20,5 @@ cobra:
   threads: 30
 blast:
   threads: 4
+genomad:
+  threads: 8

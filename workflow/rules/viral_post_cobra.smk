@@ -1,7 +1,7 @@
 # Merge all COBRA results for a combined CheckV quality check
 rule concat_viruses_cobra:
     output: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra.fna")
-    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra"), coassembly=COASSEMBLIES)
     shell:
         """mkdir -p second_checkv;
         for dir in {input}; do
@@ -32,7 +32,7 @@ rule list_proviruses_checkv2:
     output: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.txt")
     input: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.fna")
     shell: 
-        """grep ">" {input} | sed 's/>//g' > {output}"""
+        """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
 rule list_HQ_checkv2:
     output:
@@ -117,4 +117,3 @@ rule statistics_second_checkv:
         total1and2_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
         echo "$ncontigs1;$complete1;$HQ_viruses1;$HQ_proviruses1;$ncontigscobra;$complete2;$HQ2;$total2;$total1and2;$total1and2_dedup" >> {output}
         """
-

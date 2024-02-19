@@ -48,7 +48,7 @@ rule bedtools_genomecov:
 
 rule coverm_contig:
     output: os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv")
-    input: expand(os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_coverage.bam"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    input: expand(os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_coverage.bam"), coassembly=COASSEMBLIES)
     params:
         min_read_identity=95,
         min_read_coverage=75,
@@ -67,7 +67,7 @@ rule final_coverage_viruses:
         filename=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv")
     input: 
         coverage=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv"),
-        presence=expand(os.path.join(RESULTS_DIR, "bedtools", "{coassembly}_coverage_lengths_dereplicated_viruses.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+        presence=expand(os.path.join(RESULTS_DIR, "bedtools", "{coassembly}_coverage_lengths_dereplicated_viruses.txt"), coassembly=COASSEMBLIES),
     log:
         os.path.join(RESULTS_DIR, "logs/coverm_filter.log")
     shell: 

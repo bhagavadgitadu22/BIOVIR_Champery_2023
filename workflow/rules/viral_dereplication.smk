@@ -45,6 +45,7 @@ rule viruses_dereplicated:
         (date && cut -f 1 {input.clustering_results} > {output.list_viruses_derep} &&
         seqtk subseq {input.fna_viruses_not_derep} {output.list_viruses_derep} > {output.fna_viruses_derep} && date) &> {log}
         """
+
 # Checking similarities between viruses kept in case for instance some viruses are included in others
 rule blast_dereplicated_viruses:
     output:

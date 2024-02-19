@@ -1,0 +1,7 @@
+name: viral_coverage
+channels:
+ - conda-forge
+ - bioconda
+ - defaults
+dependencies:
+ - genomad=1.7.4

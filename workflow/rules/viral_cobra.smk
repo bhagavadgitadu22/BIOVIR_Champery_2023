@@ -76,7 +76,7 @@ rule cobra:
 # Statistics of viruses obtained post COBRA
 rule statistics_cobra:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_COBRA.csv")
-    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES),
     message: "Computing statistics post COBRA extension"
     shell:
         """

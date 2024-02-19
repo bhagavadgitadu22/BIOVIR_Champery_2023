@@ -31,3 +31,5 @@ include:
     "rules/viral_dereplication.smk"
 include:
     "rules/viral_coverage.smk"
+include:
+    "rules/viral_taxonomy.smk"
