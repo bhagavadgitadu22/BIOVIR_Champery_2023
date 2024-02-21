@@ -13,14 +13,19 @@ RESULTS_DIR = config["results_dir"]
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
 COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
-# Viral detection must not be performed on controls
+
+# MAGs and viral detection must not be performed on controls
 COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
+COASSEMBLIES_NO_CONTROLS_2 = COASSEMBLIES_NO_CONTROLS
 
 ### Rules to include
+# Assembly
 include:
     "rules/preprocessing.smk"
 include:
     "rules/assembly.smk"
+
+# Viral detection
 include:
     "rules/viral_detection_vibrant.smk"
 include:
@@ -33,3 +38,11 @@ include:
     "rules/viral_coverage.smk"
 include:
     "rules/viral_taxonomy.smk"
+
+# Binning
+include:
+    "rules/mags_mapping_subset.smk"
+include:
+    "rules/mags_generation.smk"
+include:
+    "rules/mags_dasTool.smk"

@@ -93,8 +93,8 @@ rule regroup_HQ_first_checkv:
         all_viruses = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"), coassembly=COASSEMBLIES),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.fna"), coassembly=COASSEMBLIES),
+        list_viruses = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
     message: "Concatenating high-quality viruses and proviruses from first CheckV"
     shell:
         """
@@ -122,11 +122,11 @@ rule prep_cobra:
 rule statistics_first_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_pre_COBRA.csv")
     input:
-        vibrant_list = expand(os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"), coassembly=COASSEMBLIES),
-        checkv_list = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"), coassembly=COASSEMBLIES),
-        cobra_list = expand(os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"), coassembly=COASSEMBLIES),
+        vibrant_list = expand(os.path.join(RESULTS_DIR, "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"), coassembly=COASSEMBLIES_NO_CONTROLS),
+        cobra_list = expand(os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"), coassembly=COASSEMBLIES_NO_CONTROLS),
     params: 
-        coassemblies = COASSEMBLIES,
+        coassemblies = COASSEMBLIES_NO_CONTROLS,
         results_dir = RESULTS_DIR,
     message: "Computing statistics of the first CheckV"
     shell:

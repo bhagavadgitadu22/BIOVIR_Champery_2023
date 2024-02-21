@@ -34,8 +34,8 @@ rule megahit:
         """(date && megahit -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.time}_{wildcards.type} --min-contig-len {params.min_contig_length} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
 
 rule rename_contigs:
-    output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa")
-    input: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.contigs.fa")
+    output: os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa")
+    input: os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.contigs.fa")
     message: "Running renaming of MEGAHIT"
     shell:
-        """sed -E 's/>k.*?_/>{wildcards.time}_{wildcards.type}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""
+        """sed -E 's/>k.*?_/>{wildcards.coassembly}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""
