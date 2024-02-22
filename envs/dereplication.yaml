@@ -1,4 +1,4 @@
-name: snakemake
+name: viral_dereplication
 channels:
  - conda-forge
  - bioconda

@@ -33,7 +33,7 @@ rule dasTool_run:
         metabat=rules.prepare_dasTool.output.metabatout,
         concoct=rules.prepare_dasTool.output.concoctout,
         metabinner=rules.prepare_dasTool.output.metabinnerout,
-        cont=rules.rename_contigs.output
+        cont=rules.filter_length.output
     conda:
         os.path.join(ENV_DIR, "binning_das.yaml")
     log:

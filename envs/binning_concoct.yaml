@@ -1,4 +1,4 @@
-name: viral_detection
+name: binning_concoct
 channels:
  - conda-forge
  - bioconda

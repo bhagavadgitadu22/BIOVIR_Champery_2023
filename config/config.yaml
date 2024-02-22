@@ -41,3 +41,12 @@ metabinner:
   threads: 14
 dasTool:
   threads: 14
+checkm2:
+  threads: 20
+  extension: "fa"
+dRep:
+  threads: 28
+  comp: 70
+  cont: 10
+gtdbtk:
+  threads: 20

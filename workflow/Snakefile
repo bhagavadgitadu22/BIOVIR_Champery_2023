@@ -46,3 +46,9 @@ include:
     "rules/mags_generation.smk"
 include:
     "rules/mags_dasTool.smk"
+include:
+    "rules/mags_drep.smk"
+include:
+    "rules/mags_coverage.smk"
+include:
+    "rules/mags_gtdbtk.smk"

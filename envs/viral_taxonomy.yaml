@@ -1,4 +1,4 @@
-name: viral_coverage
+name: viral_taxonomy
 channels:
  - conda-forge
  - bioconda

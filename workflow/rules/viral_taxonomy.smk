@@ -1,3 +1,9 @@
+rule launch_viral_quest:
+    input:
+        coverages = os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv"),
+        taxonomies = os.path.join(RESULTS_DIR, "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+
+# geNomad for taxonomies of viruses
 rule db_genomad:
     output: os.path.join(RESULTS_DIR, "dbs", "genomad_db", "genomad_marker_metadata.tsv")
     log: os.path.join(RESULTS_DIR, "logs/genomad_db.log")
@@ -23,7 +29,3 @@ rule taxonomy_viruses:
     shell:
         "(date && genomad end-to-end --threads {threads} --disable-nn-classification {input.viruses} $(dirname $(dirname {output})) $(dirname {input.db}) && date) &> {log}"
 
-rule launch_viral_quest:
-    input: 
-        coverages = os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv"),
-        taxonomies = os.path.join(RESULTS_DIR, "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),
