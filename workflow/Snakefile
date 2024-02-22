@@ -52,3 +52,9 @@ include:
     "rules/mags_coverage.smk"
 include:
     "rules/mags_gtdbtk.smk"
+
+# One rule to rule them all
+rule launch_quest:
+    input:
+        mags=rules.launch_mag_quest.input,
+        virus=rules.launch_viral_quest.input

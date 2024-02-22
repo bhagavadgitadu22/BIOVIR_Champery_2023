@@ -1,7 +1,7 @@
 rule launch_mag_quest:
     input:
-        coverages = os.path.join(RESULTS_DIR, "coverm/coverm_mags_coverages_filtered.tsv"),
-        taxonomies = os.path.join(RESULTS_DIR, "bins/gtdbtk_final")
+        coverages = os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages_filtered.tsv"),
+        taxonomies = os.path.join(RESULTS_DIR, "bins", "gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
 
 # GTDBTk taxonomy
 rule db_gtdbtk:
