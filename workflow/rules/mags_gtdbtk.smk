@@ -8,6 +8,7 @@ rule db_gtdbtk:
     output: os.path.join(RESULTS_DIR, "dbs", "gtdbtk_r214_data")
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk_db.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
+    threads: config["gtdbtk"]["threads"]
     message: "Downloading the GTDBTk database"
     shell:
         """
@@ -20,10 +21,12 @@ rule gtdbtk:
     output: directory(os.path.join(RESULTS_DIR, "bins/gtdbtk_final"))
     input: 
         bins=rules.dRep.output.final,
-        db=rules.db_checkv.output
+        db="/work/river/Databases/GTDBTk/release214/"
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
     message: "Running GTDB on MAGs"
     shell:
-        "(date && export GTDBTK_DATA_PATH={input.db} && gtdbtk classify_wf --cpus {threads} -x fa --genome_dir {input.bins} --out_dir {output} && date) &> >(tee {log})"
+        """(date && export GTDBTK_DATA_PATH={input.db} && 
+        gtdbtk classify_wf --cpus {threads} -x fa --genome_dir {input.bins} --out_dir {output} --mash_db {output} &&
+        date) &> {log}"""

@@ -1,6 +1,6 @@
 # Mapping reads on coassembly with minimap2 for COBRA
 rule minimap2_for_cobra:
-    output: os.path.join(RESULTS_DIR, "minimap2", "{time}_{site}_{type}_mapping_for_cobra.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{site}_{type}_mapping_for_cobra.bam")
     input:
         assembly = os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa"),
         reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R1_cutadapt.fastq.gz"),
@@ -16,17 +16,17 @@ rule minimap2_for_cobra:
 
 def coassembly_bam_files(wildcards):
     if (wildcards.time == "T12") or (wildcards.type == "Water"):
-        return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam")]
+        return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam")]
     elif wildcards.time == "T0":
-        return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S0_"+wildcards.type+"_mapping_for_cobra.bam")]
-    return [os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam"),
-            os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S2_"+wildcards.type+"_mapping_for_cobra.bam"),
-            os.path.join(RESULTS_DIR, "minimap2", wildcards.time+"_S3_"+wildcards.type+"_mapping_for_cobra.bam")]
+        return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S0_"+wildcards.type+"_mapping_for_cobra.bam")]
+    return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam"),
+            os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S2_"+wildcards.type+"_mapping_for_cobra.bam"),
+            os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S3_"+wildcards.type+"_mapping_for_cobra.bam")]
 
 rule merge_mappings_for_cobra:
     output:
-        merged = temp(os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_merged_mapping_for_cobra.bam")),
-        sorted = os.path.join(RESULTS_DIR, "minimap2", "{time}_{type}_sorted_mapping_for_cobra.bam"),
+        merged = temp(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{type}_merged_mapping_for_cobra.bam")),
+        sorted = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{type}_sorted_mapping_for_cobra.bam"),
     input: coassembly_bam_files
     params:
         reference_bases_dealt_at_once = "16G"
@@ -40,8 +40,8 @@ rule merge_mappings_for_cobra:
 
 # Calculate coverages from bam files for COBRA
 rule metabat2_summarize:
-    output: os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths.txt")
-    input: os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "metabat2", "{coassembly}_contig_depths.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam")
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_metabat2_summarize.log")
     message: "Running metabat2 to prepare COBRA"
@@ -49,8 +49,8 @@ rule metabat2_summarize:
         """(date && jgi_summarize_bam_contig_depths --outputDepth {output} {input} && date) &> {log}"""
 
 rule metabat2_conversion:
-    output: os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths_converted.txt")
-    input: os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths.txt")
+    output: os.path.join(RESULTS_DIR, "viruses", "metabat2", "{coassembly}_contig_depths_converted.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "metabat2", "{coassembly}_contig_depths.txt")
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_metabat2_conversion.log")
     message: "Converting metabat2 coverages to prepare COBRA"
@@ -59,12 +59,12 @@ rule metabat2_conversion:
 
 # Launch COBRA using all prepared inputs
 rule cobra:
-    output: os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"),
+    output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"),
     input:
         all_contigs = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
-        viral_contigs = os.path.join(RESULTS_DIR, "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"),
-        all_mapping = os.path.join(RESULTS_DIR, "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam"),
-        all_coverage = os.path.join(RESULTS_DIR, "metabat2", "{coassembly}_contig_depths_converted.txt"),
+        viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"),
+        all_mapping = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam"),
+        all_coverage = os.path.join(RESULTS_DIR, "viruses", "metabat2", "{coassembly}_contig_depths_converted.txt"),
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     threads: config['cobra']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_cobra.log")
@@ -76,7 +76,7 @@ rule cobra:
 # Statistics of viruses obtained post COBRA
 rule statistics_cobra:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_COBRA.csv")
-    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
     message: "Computing statistics post COBRA extension"
     shell:
         """

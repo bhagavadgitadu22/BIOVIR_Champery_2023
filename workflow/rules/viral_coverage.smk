@@ -1,8 +1,8 @@
 # Mapping reads on coassembly with minimap2 for calcations of coverages
 rule minimap2_for_coverage:
-    output: os.path.join(RESULTS_DIR, "minimap2", "{time}_{site}_{type}_mapping_for_coverage.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{site}_{type}_mapping_for_coverage.bam")
     input:
-        assembly = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_dereplicated.fna"),
+        assembly = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.fna"),
         reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R1_cutadapt.fastq.gz"),
         reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R2_cutadapt.fastq.gz"),
     params:
@@ -15,8 +15,8 @@ rule minimap2_for_coverage:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 rule sort_mappings_for_coverages:
-    output: os.path.join(RESULTS_DIR, "minimap2", "{time}_{site}_{type}_sorted_mapping_for_coverage.bam")
-    input: os.path.join(RESULTS_DIR, "minimap2", "{time}_{site}_{type}_mapping_for_coverage.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{site}_{type}_sorted_mapping_for_coverage.bam")
+    input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{site}_{type}_mapping_for_coverage.bam")
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     threads: config['samtools']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{time}_{site}_{type}_sorted_mapping_for_coverage.log")
@@ -26,8 +26,8 @@ rule sort_mappings_for_coverages:
 
 # Estimation of the covered fraction for each virus
 rule bedtools_genomecov:
-    output: os.path.join(RESULTS_DIR, "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt")
-    input: os.path.join(RESULTS_DIR, "minimap2", "{sample}_sorted_mapping_for_coverage.bam"),
+    output: os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{sample}_sorted_mapping_for_coverage.bam"),
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_genomecov_viruses.log")
     message: "Running bedtools genomecov"
@@ -35,8 +35,8 @@ rule bedtools_genomecov:
         """(date && bedtools genomecov -max 1 -ibam {input} | awk '$2=="1"' | awk '$1!="genome"' | sed 's/^/{wildcards.sample}\t/g' > {output} && date) &> {log}"""
 
 rule coverm_contig:
-    output: os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv")
-    input: expand(os.path.join(RESULTS_DIR, "minimap2", "{sample}_sorted_mapping_for_coverage.bam"), sample=SAMPLES)
+    output: os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages.tsv")
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{sample}_sorted_mapping_for_coverage.bam"), sample=SAMPLES)
     params:
         min_read_identity=95,
         min_read_coverage=75,
@@ -52,10 +52,10 @@ rule coverm_contig:
 
 rule final_coverage_viruses:
     output:
-        filename=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv")
+        filename=os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages_filtered.tsv")
     input: 
-        coverage=os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages.tsv"),
-        presence=expand(os.path.join(RESULTS_DIR, "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt"), sample=SAMPLES),
+        coverage=os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages.tsv"),
+        presence=expand(os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt"), sample=SAMPLES),
     log:
         os.path.join(RESULTS_DIR, "logs/coverm_filter.log")
     shell: 

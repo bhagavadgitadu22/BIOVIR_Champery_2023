@@ -1,7 +1,7 @@
 # Merge all COBRA results for a combined CheckV quality check
 rule concat_viruses_cobra:
-    output: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra.fna")
-    input: expand(os.path.join(RESULTS_DIR, "cobra", "{coassembly}_cobra"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra.fna")
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra"), coassembly=COASSEMBLIES_NO_CONTROLS)
     shell:
         """mkdir -p second_checkv;
         for dir in {input}; do
@@ -15,8 +15,8 @@ rule concat_viruses_cobra:
 
 rule second_checkv:
     output: 
-        checkv_quality = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
-        checkv_proviruses = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.fna"),
+        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
+        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "proviruses.fna"),
     input:
         viruses = rules.concat_viruses_cobra.output,
         db = rules.db_checkv.output,
@@ -29,19 +29,19 @@ rule second_checkv:
 
 # Extracting HQ (pro)viruses from second checkV
 rule list_proviruses_checkv2:
-    output: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "proviruses.fna")
     shell: 
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
 rule list_HQ_checkv2:
     output:
-        list_HQ = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_viruses.txt"),
-        temp_proviruses = temp(os.path.join(RESULTS_DIR, "second_checkv", "temp_HQ_proviruses.txt")),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_proviruses.txt"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.txt"),
+        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "temp_HQ_proviruses.txt")),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.txt"),
     input:
-        quality = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
-        proviruses = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "proviruses.txt")
+        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "proviruses.txt")
     message: "Extracting list of HQ (pro)viruses from second checkV"
     shell:
         """
@@ -54,12 +54,12 @@ rule list_HQ_checkv2:
 
 rule seq_HQ_checkv2:
     output:
-        fna_HQ = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_viruses.fna"),
-        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_proviruses.fna"),
+        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
-        list_HQ = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_proviruses.txt"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.txt"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Extracting sequences of HQ (pro)viruses from first checkV"
     shell:
@@ -72,13 +72,13 @@ rule seq_HQ_checkv2:
 # Constitution of final viral dataset
 rule final_viral_dataset:
     output:
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     input:
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_proviruses.fna"),
-        viruses_checkv2 = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv2 = os.path.join(RESULTS_DIR, "second_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Establishing final list of viruses (not dereplicated yet)"
     shell:
@@ -91,13 +91,13 @@ rule final_viral_dataset:
 rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
-        quality1 = os.path.join(RESULTS_DIR, "first_checkv"),
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "first_checkv", "all_HQ_proviruses.fna"),
-        cobra = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra.fna"),
-        quality2 = os.path.join(RESULTS_DIR, "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        cobra = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra.fna"),
+        quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra_checkv", "quality_summary.tsv"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     message: "Computing statistics of the second CheckV"
     shell:
         """

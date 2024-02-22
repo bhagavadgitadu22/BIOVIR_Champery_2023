@@ -8,7 +8,7 @@ results_dir: "/scratch/boutroux/BioVir/"
 cutadapt:
   threads: 4
 megahit:
-  threads: 30
+  threads: 12
 
 # Viral detection
 vibrant:
@@ -20,7 +20,7 @@ minimap2:
 samtools:
   threads: 8
 cobra:
-  threads: 30
+  threads: 12
 blast:
   threads: 4
 genomad:

@@ -1,0 +1,15 @@
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 20
+Rules claiming more threads will be scaled down.
+Provided resources: mem_mb=1000, mem_mib=954, disk_mb=1000, disk_mib=954
+Select jobs to execute...
+
+[Thu Feb 22 17:53:18 2024]
+Job 0: Running GTDB on MAGs
+Reason: Forced execution
+
+(date && export GTDBTK_DATA_PATH=/work/river/Databases/GTDBTk/release214 && 
+        gtdbtk classify_wf --cpus 20 -x fa --genome_dir /scratch/boutroux/BioVir/bins/finalBins --out_dir /scratch/boutroux/BioVir/bins/gtdbtk_final --mash_db /scratch/boutroux/BioVir/bins/gtdbtk_final &&
+        date) &> /scratch/boutroux/BioVir/logs/gtdbtk.log
+Activating conda environment: .snakemake/conda/576444f56d03a9057f495600fb5ae161_

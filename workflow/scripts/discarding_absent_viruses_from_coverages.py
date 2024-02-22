@@ -8,13 +8,13 @@ coverage_df.rename(columns=lambda x: x.replace("_sorted_mapping_for_coverage Tri
 
 dir_presence = os.path.dirname(sys.argv[2])
 
-for sample in coverage_df.columns[1:]:
+for sample in coverage_df.columns:
     depth_df = pd.read_csv(dir_presence+"/"+sample+"_coverage_lengths_dereplicated_viruses.txt", sep='\t', header=None, 
                         names=['sample', 'virus', 'presence', '#bases_covered', '#bases_total', 'percentage_coverage'])
 
     viruses_present = []
     for index, row in depth_df.iterrows():
-        if int(row['#bases_total'])*0.5 < 5000 and int(row['percentage_coverage']) >= 0.5:
+        if int(row['#bases_total'])*0.5 < 5000 and row['percentage_coverage'] >= 0.5:
             viruses_present.append(row['virus'])
         elif int(row['#bases_covered']) >= 5000:
             viruses_present.append(row['virus'])

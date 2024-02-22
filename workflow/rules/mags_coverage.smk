@@ -1,10 +1,19 @@
 # Concatenating MAGs
+rule merge_contigs_mags:
+    output: directory(os.path.join(RESULTS_DIR, "bins/finalMergedBins"))
+    input: os.path.join(RESULTS_DIR, "bins/finalBins")
+    log: os.path.join(RESULTS_DIR, "logs/merge_contigs_mags.log")
+    shell:
+        """(date && mkdir -p {output} &&
+        for f in $(ls {input}); do python scripts/merging_contigs.py {input}/$f {output}/$(basename $f); done && 
+        date) &> {log}"""
+
 rule concatenate_mags:
     output: os.path.join(RESULTS_DIR, "concat/cat_mags.fa")
-    input: os.path.join(RESULTS_DIR, "bins/finalBins")
+    input: os.path.join(RESULTS_DIR, "bins/finalMergedBins")
     message: "Concatenating all dereplicated MAGS"
     shell:
-        """cat {input}/*.fa > {output}"""
+        """for f in {input}/*.fa; do (cat $f; echo); done > {output}"""
 
 # Mapping reads to MAGs
 rule minimap2_for_coverage_mags:
@@ -56,7 +65,7 @@ rule coverm_contig_mags:
     message:
         "Getting coverage of the mags for all the samples"
     shell:
-        "(date && coverm genome -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
+        "(date && coverm contig -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
 
 rule final_coverage_mags:
     output:

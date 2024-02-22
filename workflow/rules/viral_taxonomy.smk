@@ -1,7 +1,7 @@
 rule launch_viral_quest:
     input:
-        coverages = os.path.join(RESULTS_DIR, "coverm/coverm_viral_coverages_filtered.tsv"),
-        taxonomies = os.path.join(RESULTS_DIR, "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+        coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages_filtered.tsv"),
+        taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
 
 # geNomad for taxonomies of viruses
 rule db_genomad:
@@ -17,9 +17,9 @@ rule db_genomad:
         """
 
 rule taxonomy_viruses:
-    output: os.path.join(RESULTS_DIR, "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+    output: os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
     input: 
-        viruses = os.path.join(RESULTS_DIR, "final_set_virus", "HQ_viruses_dereplicated.fna"),
+        viruses = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.fna"),
         db = os.path.join(RESULTS_DIR, "dbs", "genomad_db", "genomad_marker_metadata.tsv"),
     conda: os.path.join(ENV_DIR, "viral_taxonomy.yaml")
     threads: config['genomad']['threads']
@@ -28,4 +28,3 @@ rule taxonomy_viruses:
     message: "Finding the taxonomies of the viruses with geNomad"
     shell:
         "(date && genomad end-to-end --threads {threads} --disable-nn-classification {input.viruses} $(dirname $(dirname {output})) $(dirname {input.db}) && date) &> {log}"
-
