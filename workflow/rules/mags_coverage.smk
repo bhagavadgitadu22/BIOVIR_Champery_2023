@@ -9,7 +9,7 @@ rule merge_contigs_mags:
         date) &> {log}"""
 
 rule concatenate_mags:
-    output: os.path.join(RESULTS_DIR, "concat/cat_mags.fa")
+    output: os.path.join(RESULTS_DIR, "bins/concat_mags.fa")
     input: os.path.join(RESULTS_DIR, "bins/finalMergedBins")
     message: "Concatenating all dereplicated MAGS"
     shell:
@@ -17,7 +17,7 @@ rule concatenate_mags:
 
 # Mapping reads to MAGs
 rule minimap2_for_coverage_mags:
-    output: os.path.join(RESULTS_DIR, "minimap2", "{sample}_mapping_for_coverage_mags.bam")
+    output: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_mapping_for_coverage_mags.bam")
     input:
         assembly = rules.concatenate_mags.output,
         reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{sample}_R1_cutadapt.fastq.gz"),
@@ -32,8 +32,8 @@ rule minimap2_for_coverage_mags:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 rule sort_mappings_for_coverages_mags:
-    output: os.path.join(RESULTS_DIR, "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam")
-    input: os.path.join(RESULTS_DIR, "minimap2", "{sample}_mapping_for_coverage_mags.bam")
+    output: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam")
+    input: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_mapping_for_coverage_mags.bam")
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     threads: config['samtools']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_sorted_mapping_for_coverage_mags.log")
@@ -43,8 +43,8 @@ rule sort_mappings_for_coverages_mags:
 
 # Estimation of the covered fraction for each virus
 rule bedtools_genomecov_mags:
-    output: os.path.join(RESULTS_DIR, "bedtools", "{sample}_coverage_lengths_mags.txt")
-    input: os.path.join(RESULTS_DIR, "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam"),
+    output: os.path.join(RESULTS_DIR, "bins", "bedtools", "{sample}_coverage_lengths_mags.txt")
+    input: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam"),
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_genomecov_viruses.log")
     message: "Running bedtools genomecov"
@@ -52,8 +52,8 @@ rule bedtools_genomecov_mags:
         """(date && bedtools genomecov -max 1 -ibam {input} | awk '$2=="1"' | awk '$1!="genome"' | sed 's/^/{wildcards.sample}\t/g' > {output} && date) &> {log}"""
 
 rule coverm_contig_mags:
-    output: os.path.join(RESULTS_DIR, "coverm/coverm_mags_coverages.tsv")
-    input: expand(os.path.join(RESULTS_DIR, "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam"), sample=SAMPLES)
+    output: os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages.tsv")
+    input: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam"), sample=SAMPLES)
     params:
         min_read_identity=95,
         min_read_coverage=75,
@@ -69,10 +69,10 @@ rule coverm_contig_mags:
 
 rule final_coverage_mags:
     output:
-        filename=os.path.join(RESULTS_DIR, "coverm/coverm_mags_coverages_filtered.tsv")
+        filename=os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages_filtered.tsv")
     input:
-        coverage=os.path.join(RESULTS_DIR, "coverm/coverm_mags_coverages.tsv"),
-        presence=expand(os.path.join(RESULTS_DIR, "bedtools", "{sample}_coverage_lengths_mags.txt"), sample=SAMPLES),
+        coverage=os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages.tsv"),
+        presence=expand(os.path.join(RESULTS_DIR, "bins", "bedtools", "{sample}_coverage_lengths_mags.txt"), sample=SAMPLES),
     log:
         os.path.join(RESULTS_DIR, "logs/coverm_filter_mags.log")
     shell:

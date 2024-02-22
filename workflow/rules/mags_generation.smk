@@ -9,7 +9,7 @@ rule metabat2_mapping:
     output:
         os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabat_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:
@@ -48,7 +48,7 @@ rule concoct_prepare:
         cov=os.path.join(RESULTS_DIR,"bins/{coassembly}/{coassembly}_concoct_cov.txt")
     input:
         contig=rules.filter_length.output,
-        bam=expand(os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
+        bam=expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
     conda:
         os.path.join(ENV_DIR, "binning_concoct.yaml")
     log:
@@ -96,7 +96,7 @@ rule metabinner_coverage:
         temp=temp(os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabinner_temp.txt")),
         final=os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabinner_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_NO_CONTROLS_2)
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:

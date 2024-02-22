@@ -1,6 +1,6 @@
 rule coverage_subset:
     input:
-        expand(os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = COASSEMBLIES_NO_CONTROLS, coassembly_2 = COASSEMBLIES_NO_CONTROLS_2)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = COASSEMBLIES_NO_CONTROLS, coassembly_2 = COASSEMBLIES_NO_CONTROLS_2)
 
 rule filter_n_reads:
     output:
@@ -30,7 +30,7 @@ rule filter_length:
 
 rule mapping_minimap2_for_binning:
     output:
-        os.path.join(RESULTS_DIR, "minimap2", "pairs_all", "{coassembly}_vs_{sample_2}_mapping.bam")
+        os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", "{coassembly}_vs_{sample_2}_mapping.bam")
     input:
         read1=rules.filter_n_reads.output.out1,
         read2=rules.filter_n_reads.output.out2,
@@ -47,18 +47,18 @@ rule mapping_minimap2_for_binning:
 
 def coassembly_bam_files_for_binning(wildcards):
     if (wildcards.time_2 == "T12") or (wildcards.type_2 == "Water"):
-        return [os.path.join(RESULTS_DIR, "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam")]
+        return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam")]
     elif wildcards.time_2 == "T0":
-        return [os.path.join(RESULTS_DIR, "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S0_"+wildcards.type_2+"_mapping.bam")]
-    return [os.path.join(RESULTS_DIR, "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam"),
-            os.path.join(RESULTS_DIR, "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S2_"+wildcards.type_2+"_mapping.bam"),
-            os.path.join(RESULTS_DIR, "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S3_"+wildcards.type_2+"_mapping.bam")]
+        return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S0_"+wildcards.type_2+"_mapping.bam")]
+    return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam"),
+            os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S2_"+wildcards.type_2+"_mapping.bam"),
+            os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S3_"+wildcards.type_2+"_mapping.bam")]
 
 rule merge_mappings_for_binning:
     output:
-        merged = temp(os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_merged_mapping.bam")),
-        sorted = os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam"),
-        index = os.path.join(RESULTS_DIR, "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam.bai")
+        merged = temp(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_merged_mapping.bam")),
+        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam"),
+        index = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam.bai")
     input: coassembly_bam_files_for_binning
     params:
         reference_bases_dealt_at_once = "16G"

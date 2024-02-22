@@ -18,7 +18,7 @@ rule db_gtdbtk:
         """
 
 rule gtdbtk:
-    output: directory(os.path.join(RESULTS_DIR, "bins/gtdbtk_final"))
+    output: os.path.join(RESULTS_DIR, "bins/gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
     input: 
         bins=rules.dRep.output.final,
         db="/work/river/Databases/GTDBTk/release214/"
@@ -28,5 +28,5 @@ rule gtdbtk:
     message: "Running GTDB on MAGs"
     shell:
         """(date && export GTDBTK_DATA_PATH={input.db} && 
-        gtdbtk classify_wf --cpus {threads} -x fa --genome_dir {input.bins} --out_dir {output} --mash_db {output} &&
+        gtdbtk classify_wf --cpus {threads} -x fa --genome_dir {input.bins} --out_dir $(dirname $(dirname {output})) --mash_db $(dirname $(dirname {output})) &&
         date) &> {log}"""
