@@ -19,6 +19,9 @@ def coassembly_bam_files(wildcards):
         return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam")]
     elif wildcards.time == "T0":
         return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S0_"+wildcards.type+"_mapping_for_cobra.bam")]
+    elif (wildcards.time == "T7") and (wildcards.type == "Coupon"):
+        return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S2_"+wildcards.type+"_mapping_for_cobra.bam"),
+                os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S3_"+wildcards.type+"_mapping_for_cobra.bam")]
     return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam"),
             os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S2_"+wildcards.type+"_mapping_for_cobra.bam"),
             os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S3_"+wildcards.type+"_mapping_for_cobra.bam")]

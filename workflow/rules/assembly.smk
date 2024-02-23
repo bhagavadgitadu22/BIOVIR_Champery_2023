@@ -16,6 +16,11 @@ def coassembly(wildcards):
             "reads1": [location(wildcards.time+"_S0_"+wildcards.type, "R1")],
             "reads2": [location(wildcards.time+"_S0_"+wildcards.type, "R2")]
         }
+    elif (wildcards.time == "T7") and (wildcards.type == "Coupon"):
+        return {
+            "reads1": [location(wildcards.time+"_S2_"+wildcards.type, "R1"), location(wildcards.time+"_S3_"+wildcards.type, "R1")],
+            "reads2": [location(wildcards.time+"_S2_"+wildcards.type, "R2"), location(wildcards.time+"_S3_"+wildcards.type, "R2")]
+        }
     return {
         "reads1": [location(wildcards.time+"_S1_"+wildcards.type, "R1"), location(wildcards.time+"_S2_"+wildcards.type, "R1"), location(wildcards.time+"_S3_"+wildcards.type, "R1")],
         "reads2": [location(wildcards.time+"_S1_"+wildcards.type, "R2"), location(wildcards.time+"_S2_"+wildcards.type, "R2"), location(wildcards.time+"_S3_"+wildcards.type, "R2")]

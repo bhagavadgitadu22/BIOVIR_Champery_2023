@@ -1,6 +1,6 @@
 ### TO-MODIFY: Location of directories
-#reads_dir: "/work/river/BioVir/RenamedReads/"
-reads_dir: "/scratch/boutroux/BioVir/"
+reads_dir: "/work/river/BioVir/RenamedReads/"
+#reads_dir: "/scratch/boutroux/BioVir/"
 results_dir: "/scratch/boutroux/BioVir/"
 
 ### Threads

@@ -50,6 +50,9 @@ def coassembly_bam_files_for_binning(wildcards):
         return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam")]
     elif wildcards.time_2 == "T0":
         return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S0_"+wildcards.type_2+"_mapping.bam")]
+    elif (wildcards.time_2 == "T7") and (wildcards.type_2 == "Coupon"):
+        return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S2_"+wildcards.type_2+"_mapping.bam"),
+                os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S3_"+wildcards.type_2+"_mapping.bam")]        
     return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam"),
             os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S2_"+wildcards.type_2+"_mapping.bam"),
             os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S3_"+wildcards.type_2+"_mapping.bam")]

@@ -2,15 +2,16 @@
 rule db_vibrant:
     output: os.path.join(RESULTS_DIR, "logs/vibrant_db_downloaded.txt")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    threads: config['vibrant']['threads']
     log: os.path.join(RESULTS_DIR, "logs/vibrant_db.log")
     message: "Downloading the VIBRANT database"
-    shell: """(date && sh download-db.sh && echo "Database downloaded" > {output} && date) &> {log}"""
+    shell: """(date && download-db.sh && echo "Database downloaded" > {output} && date) &> {log}"""
 
 rule vibrant:
     output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna")
     input: 
         coassembly = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
-        db = rules.db_vibrant.output,
+        #db = rules.db_vibrant.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['vibrant']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_vibrant.log")
