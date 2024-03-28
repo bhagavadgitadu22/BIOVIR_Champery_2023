@@ -1,5 +1,5 @@
 ### TO-MODIFY: Location of directories
-reads_dir: "/work/river/BioVir/RenamedReads/"
+reads_dir: "/work/river/BioVir/MergedReads/"
 #reads_dir: "/scratch/boutroux/BioVir/"
 results_dir: "/scratch/boutroux/BioVir/"
 
@@ -8,7 +8,7 @@ results_dir: "/scratch/boutroux/BioVir/"
 cutadapt:
   threads: 4
 megahit:
-  threads: 12
+  threads: 30
 
 # Viral detection
 vibrant:
@@ -16,7 +16,7 @@ vibrant:
 checkv:
   threads: 12
 minimap2:
-  threads: 12
+  threads: 8
 samtools:
   threads: 8
 cobra:

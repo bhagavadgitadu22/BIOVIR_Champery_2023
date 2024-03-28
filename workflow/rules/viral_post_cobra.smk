@@ -44,9 +44,9 @@ rule list_HQ_checkv2:
     message: "Extracting list of HQ (pro)viruses from second checkV"
     shell:
         """
-        grep -q -E "No.*High-quality.*High-quality" {input.quality} && grep -q -E "No.*High-quality.*High-quality" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
+        grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
         
-        grep -q -E "Yes.*High-quality.*High-quality" {input.quality} && grep -E "Yes.*High-quality.*High-quality" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
+        grep -q -E "Yes.*High" {input.quality} && grep -E "Yes.*High" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
         sed -i 's/\t/|.*\//g' {output.temp_proviruses}
         grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses};
         """

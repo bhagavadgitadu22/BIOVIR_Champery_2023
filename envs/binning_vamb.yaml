@@ -1,0 +1,5 @@
+name: binning_vamb
+channels:
+ - bioconda
+dependencies:
+ - vamb=3.0.2

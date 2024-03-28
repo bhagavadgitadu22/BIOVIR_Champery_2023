@@ -29,14 +29,12 @@ def coassembly(wildcards):
 rule megahit:
     output: os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.contigs.fa")
     input: unpack(coassembly)
-    params:
-        min_contig_length = 1000
     conda: os.path.join(ENV_DIR, "assembly.yaml")
     threads: config['megahit']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_megahit.log")
     message: "Running MEGAHIT"
     shell:
-        """(date && megahit -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.time}_{wildcards.type} --min-contig-len {params.min_contig_length} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
+        """(date && megahit --k-min 21 --k-max 255 --k-step 6 -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.time}_{wildcards.type} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
 
 rule rename_contigs:
     output: os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa")

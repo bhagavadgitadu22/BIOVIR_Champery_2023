@@ -74,7 +74,7 @@ rule cobra:
     message: "Running COBRA"
     shell:
         """(date && mkdir -p $(dirname $(dirname {output})) && rm -r $(dirname {output}) &&
-        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 141 -o $(dirname {output}) && date) &> {log}"""
+        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 255 -o $(dirname {output}) && date) &> {log}"""
 
 # Statistics of viruses obtained post COBRA
 rule statistics_cobra:

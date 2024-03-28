@@ -9,3 +9,39 @@ megahit:
   qos: "serial"
   nodes: 1
   n: 1
+
+minimap2:
+  time: "00-02:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+cutadapt:
+  time: "00-01:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+filter_length:
+  time: "00-01:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+filter_n_reads:
+  time: "00-01:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+metabat2:
+  time: "00-02:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+samtools:
+  time: "00-02:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1

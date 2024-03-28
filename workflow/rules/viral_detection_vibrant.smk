@@ -65,9 +65,9 @@ rule list_HQ_checkv1:
     message: "Extracting list of HQ (pro)viruses from first checkV"
     shell:
         """
-        grep -q -E "No.*High-quality.*High-quality" {input.quality} && grep -E "No.*High-quality.*High-quality" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
+        grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
         
-        grep -q -E "Yes.*High-quality.*High-quality" {input.quality} && grep -E "Yes.*High-quality.*High-quality" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
+        grep -q -E "Yes.*High" {input.quality} && grep -E "Yes.*High" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
         sed -i 's/\t/|.*\//g' {output.temp_proviruses}
         grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
         """
@@ -140,7 +140,7 @@ rule statistics_first_checkv:
 
             n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
             n_vibrant_proviruses=$(grep -q "_fragment" $vibrant && grep "_fragment" $vibrant | wc -l || echo 0); 
-            n_complete=$(grep -q -P "Complete" $checkv && grep -P "Complete" $checkv | wc -l || echo 0);
+            n_complete=$(grep -q "Complete" $checkv && grep "Complete" $checkv | wc -l || echo 0);
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0); 
