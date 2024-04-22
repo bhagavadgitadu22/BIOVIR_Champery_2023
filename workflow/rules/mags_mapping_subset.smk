@@ -1,6 +1,6 @@
 rule coverage_subset:
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = COASSEMBLIES_NO_CONTROLS, coassembly_2 = COASSEMBLIES_NO_CONTROLS_2)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = COASSEMBLIES_MAG, coassembly_2 = COASSEMBLIES_MAG)
 
 rule filter_n_reads:
     output:

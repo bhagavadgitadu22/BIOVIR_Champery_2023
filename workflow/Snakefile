@@ -16,7 +16,7 @@ COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 
 # MAGs and viral detection must not be performed on controls
 COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
-COASSEMBLIES_NO_CONTROLS_2 = COASSEMBLIES_NO_CONTROLS
+COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
 
 ### Rules to include
 # Assembly
@@ -38,6 +38,12 @@ include:
     "rules/viral_coverage.smk"
 include:
     "rules/viral_taxonomy.smk"
+
+# Alternative binning of viruses
+include:
+    "rules/viral_vrhyme.smk"
+include:
+    "rules/viral_post_vrhyme.smk"
 
 # Binning
 include:

@@ -16,11 +16,13 @@ vibrant:
 checkv:
   threads: 12
 minimap2:
-  threads: 8
+  threads: 20
 samtools:
   threads: 8
 cobra:
-  threads: 12
+  threads: 20
+vrhyme:
+  threads: 20
 blast:
   threads: 4
 genomad:
@@ -35,10 +37,10 @@ filter_n_reads:
 metabat2:
   threads: 14
 concoct:
-  threads: 14
+  threads: 20
 metabinner:
   length: 2000
-  threads: 14
+  threads: 20
 dasTool:
   threads: 14
 checkm2:
