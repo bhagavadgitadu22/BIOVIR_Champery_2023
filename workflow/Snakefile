@@ -12,6 +12,9 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
+SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
+SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
+
 COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 
 # MAGs and viral detection must not be performed on controls
@@ -27,37 +30,37 @@ include:
 
 # Viral detection
 include:
-    "rules/viral_detection_vibrant.smk"
+    "rules/viral1_detection_vibrant.smk"
 include:
-    "rules/viral_cobra.smk"
+    "rules/viral2_cobra.smk"
 include:
-    "rules/viral_post_cobra.smk"
+    "rules/viral3_post_cobra.smk"
 include:
-    "rules/viral_dereplication.smk"
+    "rules/viral4_dereplication.smk"
 include:
-    "rules/viral_coverage.smk"
+    "rules/viral5_coverage.smk"
 include:
-    "rules/viral_taxonomy.smk"
+    "rules/viral6_taxonomy.smk"
 
 # Alternative binning of viruses
 include:
-    "rules/viral_vrhyme.smk"
+    "rules/viral2bis_vrhyme.smk"
 include:
-    "rules/viral_post_vrhyme.smk"
+    "rules/viral3bis_post_vrhyme.smk"
 
 # Binning
 include:
-    "rules/mags_mapping_subset.smk"
+    "rules/mags1_mapping_subset.smk"
 include:
-    "rules/mags_generation.smk"
+    "rules/mags2_generation.smk"
 include:
-    "rules/mags_dasTool.smk"
+    "rules/mags3_dasTool.smk"
 include:
-    "rules/mags_drep.smk"
+    "rules/mags4_drep.smk"
 include:
-    "rules/mags_coverage.smk"
+    "rules/mags5_coverage.smk"
 include:
-    "rules/mags_gtdbtk.smk"
+    "rules/mags6_gtdbtk.smk"
 
 # One rule to rule them all
 rule statistics:

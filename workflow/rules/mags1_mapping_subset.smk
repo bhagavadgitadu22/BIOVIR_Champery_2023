@@ -1,6 +1,6 @@
 rule coverage_subset:
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = COASSEMBLIES_MAG, coassembly_2 = COASSEMBLIES_MAG)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai"), coassembly = SAMPLES_MAG, coassembly_2 = SAMPLES_MAG)
 
 rule filter_n_reads:
     output:
@@ -46,6 +46,8 @@ rule mapping_minimap2_for_binning:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.cont} {input.read1} {input.read2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 def coassembly_bam_files_for_binning(wildcards):
+    return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.coassembly_2+"_mapping.bam")]
+
     if (wildcards.time_2 == "T12") or (wildcards.type_2 == "Water"):
         return [os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", wildcards.coassembly+"_vs_"+wildcards.time_2+"_S1_"+wildcards.type_2+"_mapping.bam")]
     elif wildcards.time_2 == "T0":
@@ -59,15 +61,15 @@ def coassembly_bam_files_for_binning(wildcards):
 
 rule merge_mappings_for_binning:
     output:
-        merged = temp(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_merged_mapping.bam")),
-        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam"),
-        index = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{time_2}_{type_2}_sorted_mapping.bam.bai")
+        merged = temp(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_merged_mapping.bam")),
+        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam"),
+        index = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{coassembly}_vs_{coassembly_2}_sorted_mapping.bam.bai")
     input: coassembly_bam_files_for_binning
     params:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     threads: config['samtools']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_vs_{time_2}_{type_2}_merged_mapping.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_vs_{coassembly_2}_merged_mapping.log")
     message: "Merging minimap2 results for each coassembly"
     shell:
         """(date && samtools merge -@ {threads} {output.merged} {input} &&

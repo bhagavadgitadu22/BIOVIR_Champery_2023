@@ -1,20 +1,22 @@
 # Mapping reads on coassembly with minimap2 for COBRA
 rule minimap2_for_cobra:
-    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{site}_{type}_mapping_for_cobra.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_mapping_for_cobra.bam")
     input:
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{time}_{type}_megahit", "{time}_{type}.renamed.contigs.fa"),
-        reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R1_cutadapt.fastq.gz"),
-        reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{time}_{site}_{type}_R2_cutadapt.fastq.gz"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.renamed.contigs.fa"),
+        reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{coassembly}_R1_cutadapt.fastq.gz"),
+        reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{coassembly}_R2_cutadapt.fastq.gz"),
     params:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     threads: config['minimap2']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{time}_{site}_{type}_mapping_for_cobra.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_mapping_for_cobra.log")
     message: "Running minimap2 to prepare COBRA"
     shell:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 def coassembly_bam_files(wildcards):
+    return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.coassembly+"_mapping_for_cobra.bam")]
+
     if (wildcards.time == "T12") or (wildcards.type == "Water"):
         return [os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.time+"_S1_"+wildcards.type+"_mapping_for_cobra.bam")]
     elif wildcards.time == "T0":
@@ -28,14 +30,14 @@ def coassembly_bam_files(wildcards):
 
 rule merge_mappings_for_cobra:
     output:
-        merged = temp(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{type}_merged_mapping_for_cobra.bam")),
-        sorted = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{time}_{type}_sorted_mapping_for_cobra.bam"),
+        merged = temp(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_merged_mapping_for_cobra.bam")),
+        sorted = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_sorted_mapping_for_cobra.bam"),
     input: coassembly_bam_files
     params:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "cobra.yaml")
     threads: config['samtools']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{time}_{type}_merged_mapping_for_cobra.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_merged_mapping_for_cobra.log")
     message: "Running minimap2 to prepare COBRA"
     shell:
         """(date && samtools merge -@ {threads} {output.merged} {input} &&
@@ -79,7 +81,7 @@ rule cobra:
 # Statistics of viruses obtained post COBRA
 rule statistics_cobra:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_COBRA.csv")
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS),
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=SAMPLES_NO_CONTROLS),
     message: "Computing statistics post COBRA extension"
     shell:
         """

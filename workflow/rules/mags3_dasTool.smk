@@ -1,6 +1,6 @@
 rule dastool:
     input:
-       expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/dastool/das_DASTool_summary.tsv"), coassembly = COASSEMBLIES_MAG)
+       expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/dastool/das_DASTool_summary.tsv"), coassembly = SAMPLES_MAG)
 
 rule prepare_dasTool:
     output:

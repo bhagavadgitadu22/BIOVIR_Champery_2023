@@ -1,7 +1,7 @@
 # Merge alls COBRA results for a combined CheckV quality check
 rule concat_viruses_cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra.fna")
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{coassembly}_cobra", "COBRA_joining_summary.txt"), coassembly=SAMPLES_NO_CONTROLS)
     shell:
         """for dir in $(dirname {input}); do
             cat $dir/COBRA_category_i_self_circular.fasta;
