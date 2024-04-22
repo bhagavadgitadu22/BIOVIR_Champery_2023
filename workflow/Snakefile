@@ -12,6 +12,7 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
+SAMPLES = ['T2_S1_Biofilm', 'T2_S2_Biofilm', 'T2_S3_Biofilm', 'T6_S1_Biofilm', 'T6_S2_Biofilm', 'T6_S3_Biofilm', 'T10_S1_Biofilm', 'T10_S2_Biofilm', 'T10_S3_Biofilm']
 SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
 
