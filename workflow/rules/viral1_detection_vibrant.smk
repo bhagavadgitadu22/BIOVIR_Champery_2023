@@ -89,7 +89,7 @@ rule seq_HQ_checkv1:
         seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
         """
 
-rule regroup_HQ_first_checkv:
+rule regroup_HQ_checkv1:
     output:
         all_viruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
@@ -106,8 +106,8 @@ rule regroup_HQ_first_checkv:
 # Removal of complete viruses and proviruses from VIBRANT results for COBRA
 rule prep_cobra:
     output:
-        list_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{assembly}_for_COBRA.txt"),
-        fna_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{assembly}_for_COBRA.fna"),
+        list_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.txt"),
+        fna_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"),
     input: 
         quality = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_first_checkv", "quality_summary.tsv"),
         fna = os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"),
@@ -121,11 +121,11 @@ rule prep_cobra:
 
 # Statistics of viruses obtained with first CheckV
 rule statistics_first_checkv:
-    output: os.path.join(RESULTS_DIR, "statistics", "statistics_pre_COBRA.csv")
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_VIBRANT.csv")
     input:
         vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_NO_CONTROLS),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_first_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS),
-        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{assembly}_for_COBRA.fna"), assembly=SAMPLES_NO_CONTROLS),
+        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"), assembly=SAMPLES_NO_CONTROLS),
     params: 
         assemblies = SAMPLES_NO_CONTROLS,
         results_dir = RESULTS_DIR,
@@ -136,7 +136,7 @@ rule statistics_first_checkv:
         for ass in {params.assemblies}; do
             vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).renamed.contigs/VIBRANT_phages_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs.phages_combined.fna"
             checkv="{params.results_dir}/viruses/first_checkv/$(echo $ass)_first_checkv/quality_summary.tsv"
-            cobra="{params.results_dir}/viruses/prep_cobra/viruses/$(echo $ass)_for_COBRA.fna"
+            cobra="{params.results_dir}/viruses/prep_cobra/$(echo $ass)_for_COBRA.fna"
 
             n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
             n_vibrant_proviruses=$(grep -q "_fragment" $vibrant && grep "_fragment" $vibrant | wc -l || echo 0); 

@@ -1,10 +1,10 @@
 # Mapping reads on coassembly with minimap2 for calcations of coverages
 rule minimap2_for_coverage:
-    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_mapping_for_coverage.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_mapping_for_coverage.bam")
     input:
         assembly = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.fna"),
-        reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{coassembly}_R1_cutadapt.fastq.gz"),
-        reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{coassembly}_R2_cutadapt.fastq.gz"),
+        reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
+        reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
     params:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
@@ -15,11 +15,11 @@ rule minimap2_for_coverage:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 rule sort_mappings_for_coverages:
-    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_sorted_mapping_for_coverage.bam")
-    input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{coassembly}_mapping_for_coverage.bam")
+    output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_coverage.bam")
+    input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_mapping_for_coverage.bam")
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     threads: config['samtools']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_sorted_mapping_for_coverage.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_sorted_mapping_for_coverage.log")
     message: "Sort mappings minimap2 for calculation of coverages"
     shell:
         """(date && samtools sort -@ {threads} -o {output} {input} && date) &> {log}"""

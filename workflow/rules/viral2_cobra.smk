@@ -38,7 +38,7 @@ rule cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"),
     input:
         all_contigs = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
-        viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{assembly}_for_COBRA.fna"),
+        viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"),
         all_mapping = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_cobra.bam"),
         all_coverage = os.path.join(RESULTS_DIR, "viruses", "metabat2", "{assembly}_contig_depths_converted.txt"),
     conda: os.path.join(ENV_DIR, "cobra.yaml")

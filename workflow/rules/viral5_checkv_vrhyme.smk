@@ -1,42 +1,42 @@
 # Merge all vrhyme results for a combined CheckV quality check
 rule concat_viruses_vrhyme:
-    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme.fna")
     input: 
         vRhyme_bio = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Biofilm_vrhyme", "Biofilm_vRhyme_joined_bins.fasta"),
         vRhyme_wat = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Water_vrhyme", "Water_vRhyme_joined_bins.fasta"),
     shell: 
         """cat {input.vRhyme_bio} {input.vRhyme_wat} > {output}"""
 
-rule second_checkv_vrhyme:
+rule third_checkv_vrhyme:
     output: 
-        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna"),
+        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
+        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna"),
     input:
         viruses = rules.concat_viruses_vrhyme.output,
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "second_checkv_vrhyme.log")
-    message: "Running the second CheckV (post vrhyme)"
+    log: os.path.join(RESULTS_DIR, "logs", "third_checkv_vrhyme.log")
+    message: "Running the third CheckV (post vrhyme)"
     shell:
         """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.viruses} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from second checkV
-rule list_proviruses_checkv2_vrhyme:
-    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna")
+rule list_proviruses_checkv3_vrhyme:
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna")
     shell: 
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
-rule list_HQ_checkv2_vrhyme:
+rule list_HQ_checkv3_vrhyme:
     output:
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_viruses.txt"),
-        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "temp_HQ_proviruses.txt")),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_proviruses.txt"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.txt"),
+        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "temp_HQ_proviruses.txt")),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.txt"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
-    message: "Extracting list of HQ (pro)viruses from second checkV"
+        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
+    message: "Extracting list of HQ (pro)viruses from third checkV"
     shell:
         """
         grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
@@ -46,16 +46,16 @@ rule list_HQ_checkv2_vrhyme:
         grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses};
         """
 
-rule seq_HQ_checkv2_vrhyme:
+rule seq_HQ_checkv3_vrhyme:
     output:
-        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_viruses.fna"),
-        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_proviruses.fna"),
+        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.fna"),
+        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_proviruses.txt"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.txt"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Extracting sequences of HQ (pro)viruses from first checkV"
+    message: "Extracting sequences of HQ (pro)viruses from third checkV"
     shell:
         """
         seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
@@ -73,16 +73,18 @@ rule final_viral_dataset_vrhyme:
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_proviruses.fna"),
+        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.fna"),
+        proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Establishing final list of viruses (not dereplicated yet)"
     shell:
         """
-        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
+        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} {input.viruses_checkv3} {input.proviruses_checkv3} > {output.viruses_with_duplicates} &&
         seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
         """
 
 # Compiling final statistics of viral dataset constitution
-rule statistics_second_checkv_vrhyme:
+rule statistics_third_checkv_vrhyme:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_vRhyme.csv")
     input:
         quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
@@ -92,7 +94,7 @@ rule statistics_second_checkv_vrhyme:
         quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
         viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_with_duplicates.fna"),
         viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_no_duplicates.fna"),
-    message: "Computing statistics of the second CheckV"
+    message: "Computing statistics of the third CheckV"
     shell:
         """
         echo "#input_checkv1;#complete_checkv1;#HQ_viruses_checkv1;#HQ_proviruses_checkv1;#input_checkv2;#complete_checkv2;#HQ_checkv2;#total_checkv2;#total_checkv1and2;#total_no_duplicates" > {output}

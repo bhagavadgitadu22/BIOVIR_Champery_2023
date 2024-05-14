@@ -1,6 +1,6 @@
 # Merge COBRA results for a CheckV quality check
 rule concat_viruses_cobra:
-    output: os.path.join(RESULTS_DIR, "viruses", "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
     input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"), assembly=SAMPLES_NO_CONTROLS)
     shell:
         """
@@ -16,7 +16,7 @@ rule second_checkv:
         checkv_quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.fna"),
     input:
-        cobra = os.path.join(RESULTS_DIR, "viruses", "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"),
+        cobra = os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
@@ -25,22 +25,22 @@ rule second_checkv:
     shell:
         """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
-# Extracting HQ (pro)viruses from first checkV
-rule list_proviruses_checkv1:
-    output: os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "proviruses.fna")
+# Extracting HQ (pro)viruses from second checkV
+rule list_proviruses_checkv2:
+    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "proviruses.fna")
     shell:
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
-rule list_HQ_checkv1:
+rule list_HQ_checkv2:
     output:
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.txt"),
-        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "temp_HQ_proviruses.txt")),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.txt"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
+        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "temp_HQ_proviruses.txt")),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.txt"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
-        proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "proviruses.txt"),
-    message: "Extracting list of HQ (pro)viruses from first checkV"
+        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.txt"),
+    message: "Extracting list of HQ (pro)viruses from second checkV"
     shell:
         """
         grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
@@ -50,16 +50,16 @@ rule list_HQ_checkv1:
         grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
         """
 
-rule seq_HQ_checkv1:
+rule seq_HQ_checkv2:
     output:
-        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"),
-        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.fna"),
+        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"),
+        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.txt"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "HQ_proviruses.txt"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Extracting sequences of HQ (pro)viruses from first checkV"
+    message: "Extracting sequences of HQ (pro)viruses from second checkV"
     shell:
         """
         seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
@@ -67,62 +67,63 @@ rule seq_HQ_checkv1:
         seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
         """
 
-rule regroup_HQ_first_checkv:
+rule regroup_HQ_checkv2:
     output:
-        all_viruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
-        all_proviruses = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        all_viruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        all_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_viruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "HQ_proviruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
-    message: "Concatenating high-quality viruses and proviruses from first CheckV"
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
+    message: "Concatenating high-quality viruses and proviruses from second CheckV"
     shell:
         """
         cat {input.list_viruses} > {output.all_viruses}
         cat {input.list_proviruses} > {output.all_proviruses}
         """
 
-# Removal of complete viruses and proviruses from VIBRANT results for COBRA
-rule prep_cobra:
+# Removal of complete viruses and proviruses from COBRA results for vRhyme
+rule prep_vrhyme:
     output:
-        list_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{coassembly}_for_COBRA.txt"),
-        fna_cobra = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"),
+        list_vrhyme = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.txt"),
+        fna_vrhyme = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"),
-        fna = os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
+        fna = os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Preparing COBRA input contigs"
+    message: "Preparing vRhyme input contigs"
     shell:
         """
-        grep -v "_fragment" {input.quality} | grep -v "Complete" | tail +2 | cut -f 1 > {output.list_cobra} &&
-        seqtk subseq {input.fna} {output.list_cobra} > {output.fna_cobra}
+        grep -v "_fragment" {input.quality} | grep -v "High-quality" | tail +2 | cut -f 1 > {output.list_vrhyme} &&
+        seqtk subseq {input.fna} {output.list_vrhyme} > {output.fna_vrhyme}
         """
 
-# Statistics of viruses obtained with first CheckV
-rule statistics_first_checkv:
-    output: os.path.join(RESULTS_DIR, "statistics", "statistics_pre_COBRA.csv")
+# Statistics of viruses obtained with second CheckV
+rule statistics_second_checkv:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
-        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{coassembly}.renamed.contigs", "VIBRANT_phages_{coassembly}.renamed.contigs", "{coassembly}.renamed.contigs.phages_combined.fna"), coassembly=SAMPLES_NO_CONTROLS),
-        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{coassembly}_first_checkv", "quality_summary.tsv"), coassembly=SAMPLES_NO_CONTROLS),
-        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "viruses", "{coassembly}_for_COBRA.fna"), coassembly=SAMPLES_NO_CONTROLS),
+        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_NO_CONTROLS),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS),
+        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"), assembly=SAMPLES_NO_CONTROLS),
     params:
         coassemblies = SAMPLES_NO_CONTROLS,
         results_dir = RESULTS_DIR,
-    message: "Computing statistics of the first CheckV"
+    message: "Computing statistics of the second CheckV"
     shell:
         """
-        echo "sample;#all_vibrant;#proviruses_vibrant;#complete_viruses_vibrant;#complete_proviruses_vibrant;#HQ_viruses_vibrant;#HQ_proviruses_vibrant;#contigs_for_COBRA" > {output}
-        for coass in {params.coassemblies}; do
-            vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $coass).renamed.contigs/VIBRANT_phages_$(echo $coass).renamed.contigs/$(echo $coass).renamed.contigs.phages_combined.fna"
-            checkv="{params.results_dir}/viruses/first_checkv/$(echo $coass)_first_checkv/quality_summary.tsv"
-            cobra="{params.results_dir}/viruses/prep_cobra/viruses/$(echo $coass)_for_COBRA.fna"
+        echo "sample;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra;#contigs_for_vrhyme" > {output}
+        for ass in {params.assemblies}; do
+            os.path.join(RESULTS_DIR, "viruses", "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
+            cobra="{params.results_dir}/viruses/cobra/$(echo $coass)_viruses_post_cobra.fna"
+            checkv="{params.results_dir}/viruses/second_checkv/$(echo $coass)_second_checkv/quality_summary.tsv"
+            vrhyme="{params.results_dir}/viruses/prep_vrhyme/$(echo $coass)_for_vRhyme.fna"
 
-            n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
-            n_vibrant_proviruses=$(grep -q "_fragment" $vibrant && grep "_fragment" $vibrant | wc -l || echo 0);
+            n_cobra=$(grep -q ">" $vibrant && grep ">" $cobra | wc -l || echo 0);
+            n_cobra_proviruses=$(grep -q "_fragment" $cobra && grep "_fragment" $cobra | wc -l || echo 0);
             n_complete=$(grep -q "Complete" $checkv && grep "Complete" $checkv | wc -l || echo 0);
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
-            ncobra=$(grep -q ">" $cobra && grep ">" $cobra | wc -l || echo 0);
-            echo "$coass;$n_vibrant;$n_vibrant_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses;$ncobra"
+            nvrhyme=$(grep -q ">" $cobra && grep ">" $vrhyme | wc -l || echo 0);
+            echo "$ass;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses;$nvrhyme"
         done >> {output}
         """
