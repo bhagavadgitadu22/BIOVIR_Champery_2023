@@ -90,7 +90,6 @@ rule final_viral_dataset:
 rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
-        quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
         cobra = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "viruses_post_cobra.fna"),
@@ -102,8 +101,8 @@ rule statistics_second_checkv:
         """
         echo "#input_checkv1;#complete_checkv1;#HQ_viruses_checkv1;#HQ_proviruses_checkv1;#input_checkv2;#complete_checkv2;#HQ_checkv2;#total_checkv2;#total_checkv1and2;#total_no_duplicates" > {output}
 
-        ncontigs1=$(find {input.quality1} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
-        complete1=$(find {input.quality1} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        ncontigs1=$(find $(dirname {input.viruses_checkv1}) -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete1=$(find $(dirname {input.viruses_checkv1}) -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
         HQ_viruses1=$(grep -q ">" {input.viruses_checkv1} && grep ">" {input.viruses_checkv1} | wc -l || echo 0);
         HQ_proviruses1=$(grep -q ">" {input.proviruses_checkv1} && grep ">" {input.proviruses_checkv1} | wc -l || echo 0);
 

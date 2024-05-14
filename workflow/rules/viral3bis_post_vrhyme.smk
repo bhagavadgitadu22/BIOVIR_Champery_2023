@@ -1,9 +1,11 @@
 # Merge all vrhyme results for a combined CheckV quality check
 rule concat_viruses_vrhyme:
     output: os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme.fna")
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{coassembly}_vrhyme", "{coassembly}_vRhyme_joined_bins.fasta"), coassembly=COASSEMBLIES_NO_CONTROLS)
+    input: 
+        vRhyme_bio = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Biofilm_vrhyme", "Biofilm_vRhyme_joined_bins.fasta"),
+        vRhyme_wat = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Water_vrhyme", "Water_vRhyme_joined_bins.fasta"),
     shell: 
-        """cat {input} > {output}"""
+        """cat {input.vRhyme_bio} {input.vRhyme_wat} > {output}"""
 
 rule second_checkv_vrhyme:
     output: 

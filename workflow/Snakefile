@@ -12,15 +12,16 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
-SAMPLES = ['T2_S1_Biofilm', 'T2_S2_Biofilm', 'T2_S3_Biofilm', 'T6_S1_Biofilm', 'T6_S2_Biofilm', 'T6_S3_Biofilm', 'T10_S1_Biofilm', 'T10_S2_Biofilm', 'T10_S3_Biofilm']
 SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
-SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
-
-COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 
 # MAGs and viral detection must not be performed on controls
-COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
-COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
+SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
+SAMPLES_BIO = list(filter(lambda elmt: "Biofilm" in elmt, SAMPLES_NO_CONTROLS))
+SAMPLES_WAT = list(filter(lambda elmt: "Water" in elmt, SAMPLES_NO_CONTROLS))
+
+#COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
+#COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
+#COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
 
 ### Rules to include
 # Assembly
