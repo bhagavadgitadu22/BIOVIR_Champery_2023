@@ -47,3 +47,21 @@ rule rename_contigs:
     message: "Running renaming of MEGAHIT"
     shell:
         """sed -E 's/>k.*?_/>{wildcards.assembly}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""
+
+rule statistics_megahit:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_megahit.csv")
+    input: expand(os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"), assembly=SAMPLES)
+    message: "Computing statistics of MEGAHIT for all samples"
+    shell:
+        """
+        echo "File 1000 2000 5000 10000 20000 50000 100000" > {output}
+        
+        for f in {input}; do 
+            total="$f "
+	        for length in 1000 2000 5000 10000 20000 50000 100000; do 
+		        len=$(awk -v len="$length" '/^>/ { if (length(seq) > len) {print ">"} seq=""; next} {seq = seq $0} END {if (length(seq) > len) {print ">"}}' $f | grep -c "^>"); 
+		        total+="$len "
+	        done
+	        echo $total
+        done >> {output}
+        """

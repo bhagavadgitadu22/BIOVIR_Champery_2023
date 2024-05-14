@@ -7,7 +7,7 @@ rule concat_viruses_vrhyme:
     shell: 
         """cat {input.vRhyme_bio} {input.vRhyme_wat} > {output}"""
 
-rule third_checkv_vrhyme:
+rule third_checkv:
     output: 
         checkv_quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
         checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna"),
@@ -84,32 +84,37 @@ rule final_viral_dataset_vrhyme:
         """
 
 # Compiling final statistics of viral dataset constitution
-rule statistics_third_checkv_vrhyme:
+rule statistics_third_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_vRhyme.csv")
     input:
         quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
-        cobra = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme.fna"),
-        quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
+        quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
+        vrhyme = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme.fna"),
+        quality3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
         viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_with_duplicates.fna"),
         viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_no_duplicates.fna"),
     message: "Computing statistics of the third CheckV"
     shell:
         """
-        echo "#input_checkv1;#complete_checkv1;#HQ_viruses_checkv1;#HQ_proviruses_checkv1;#input_checkv2;#complete_checkv2;#HQ_checkv2;#total_checkv2;#total_checkv1and2;#total_no_duplicates" > {output}
+        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#input_checkv3;#complete_checkv3;#all_HQ_checkv3;#total_checkv123;#total_nodup_checkv123" > {output}
 
         ncontigs1=$(find {input.quality1} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
         complete1=$(find {input.quality1} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
-        HQ_viruses1=$(grep -q ">" {input.viruses_checkv1} && grep ">" {input.viruses_checkv1} | wc -l || echo 0);
-        HQ_proviruses1=$(grep -q ">" {input.proviruses_checkv1} && grep ">" {input.proviruses_checkv1} | wc -l || echo 0);
+        HQ1=$(find {input.quality1} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        ncontigscobra=$(grep -q ">" {input.cobra} && grep ">" {input.cobra} | wc -l || echo 0);
-        complete2=$(grep -q "Complete" {input.quality2} && grep "Complete" {input.quality2} | wc -l || echo 0);
-        HQ2=$(grep -q -P "High-quality\tHigh-quality" {input.quality2} && grep -P "High-quality\tHigh-quality" {input.quality2} | wc -l || echo 0);
-        total2=$(grep -q "High-quality" {input.quality2} && grep "High-quality" {input.quality2} | wc -l || echo 0);
+        ncontigs2=$(find {input.quality2} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        total1and2=$(grep ">" {input.viruses_with_duplicates} | wc -l);
-        total1and2_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
-        echo "$ncontigs1;$complete1;$HQ_viruses1;$HQ_proviruses1;$ncontigscobra;$complete2;$HQ2;$total2;$total1and2;$total1and2_dedup" >> {output}
+        ncontigsvrhyme=$(grep -q ">" {input.vrhyme} && grep ">" {input.vrhyme} | wc -l || echo 0);
+        complete3=$(grep -q "Complete" {input.quality3} && grep "Complete" {input.quality3} | wc -l || echo 0);
+        HQ3=$(grep -q "High-quality" {input.quality3} && grep "High-quality" {input.quality3} | wc -l || echo 0);
+
+        total123=$(grep ">" {input.viruses_with_duplicates} | wc -l);
+        total123_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
+        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$ncontigsvrhyme;$complete3;$HQ3;$total123;$total123_dedup" >> {output}
         """

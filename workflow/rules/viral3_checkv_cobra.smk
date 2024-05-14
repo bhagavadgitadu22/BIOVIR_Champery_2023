@@ -54,10 +54,13 @@ rule seq_HQ_checkv2:
     output:
         fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"),
         fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"),
+        fna_HQ1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_post_second_checkv", "HQ_viruses.fna"),
+        fna_HQ_proviruses1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_post_second_checkv", "HQ_proviruses.fna"),
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
         list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "HQ_proviruses.txt"),
+        
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Extracting sequences of HQ (pro)viruses from second checkV"
     shell:

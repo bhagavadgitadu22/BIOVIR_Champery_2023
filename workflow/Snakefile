@@ -68,9 +68,11 @@ include:
 rule statistics:
     input:
         rules.multiqc.output,
+        rules.statistics_megahit.output,
         rules.statistics_first_checkv.output,
         rules.statistics_cobra.output,
-        rules.statistics_second_checkv.output
+        rules.statistics_second_checkv.output,
+        rules.statistics_third_checkv.output
 
 rule launch_quest:
     input:
