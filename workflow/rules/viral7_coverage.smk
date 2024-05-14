@@ -9,7 +9,7 @@ rule minimap2_for_coverage:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
     threads: config['minimap2']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{coassembly}_mapping_for_coverage.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_mapping_for_coverage.log")
     message: "Running minimap2 to calculate coverage"
     shell:
         """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""

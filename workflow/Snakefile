@@ -36,19 +36,17 @@ include:
 include:
     "rules/viral2_cobra.smk"
 include:
-    "rules/viral3_post_cobra.smk"
+    "rules/viral3_checkv_cobra.smk"
 include:
-    "rules/viral4_dereplication.smk"
+    "rules/viral4_vrhyme.smk"
 include:
-    "rules/viral5_coverage.smk"
+    "rules/viral5_checkv_vrhyme.smk"
 include:
-    "rules/viral6_taxonomy.smk"
-
-# Alternative binning of viruses
+    "rules/viral6_dereplication.smk"
 include:
-    "rules/viral2bis_vrhyme.smk"
+    "rules/viral7_coverage.smk"
 include:
-    "rules/viral3bis_post_vrhyme.smk"
+    "rules/viral8_taxonomy.smk"
 
 # Binning
 include:

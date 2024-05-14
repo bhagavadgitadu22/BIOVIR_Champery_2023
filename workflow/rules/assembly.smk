@@ -39,7 +39,7 @@ rule megahit:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_megahit.log")
     message: "Running MEGAHIT"
     shell:
-        """(date && megahit --k-min 21 --k-max 255 --k-step 6 -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.coassembly} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
+        """(date && megahit --k-min 21 --k-max 255 --k-step 6 -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.assembly} -1 $(echo {input.reads1} | sed 's/ /,/g') -2 $(echo {input.reads2} | sed 's/ /,/g') && date) &> {log}"""
 
 rule rename_contigs:
     output: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa")

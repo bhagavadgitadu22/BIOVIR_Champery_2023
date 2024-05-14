@@ -75,8 +75,8 @@ rule regroup_HQ_checkv2:
         all_viruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), coassembly=SAMPLES_NO_CONTROLS),
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), assembly=SAMPLES_NO_CONTROLS),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_NO_CONTROLS),
     message: "Concatenating high-quality viruses and proviruses from second CheckV"
     shell:
         """

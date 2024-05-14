@@ -2,7 +2,7 @@
 def assemblies_per_type(wildcards):
     if (wildcards.type == "Water"):
         return expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", wildcards.assembly+"_for_vRhyme.fna"), assembly=SAMPLES_WAT)
-    else if (wildcards.type == "Biofilm"):
+    elif (wildcards.type == "Biofilm"):
         return expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", wildcards.assembly+"_for_vRhyme.fna"), assembly=SAMPLES_BIO)
 
 rule concat_per_type_for_vrhyme:
@@ -37,7 +37,7 @@ def bam_per_type(wildcards):
     if (wildcards.type == "Water"):
         return {assembly: os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{type}_for_vRhyme.fna"),
             mapping: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.assembly+"_sorted_mapping_for_vrhyme.bam"), assembly=SAMPLES_WAT)}
-    else if (wildcards.type == "Biofilm"):
+    elif (wildcards.type == "Biofilm"):
         return {assembly: os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{type}_for_vRhyme.fna"),
             mapping: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", wildcards.assembly+"_sorted_mapping_for_vrhyme.bam"), assembly=SAMPLES_BIO)}
 

@@ -5,7 +5,7 @@ rule dereplicate:
 # Regrouping all MAGs in one folder
 rule cp_mags:
     output: directory(os.path.join(RESULTS_DIR, "bins/renamed_mags"))
-    input: expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/dastool/das_DASTool_summary.tsv"), coassembly = SAMPLES_MAG)
+    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/das_DASTool_summary.tsv"), assembly = SAMPLES_MAG)
     message: "Copy MAGs to another folder"
     shell:
         """(date && mkdir {output} && for file in $(dirname {input}); do cp $file/das_DASTool_bins/*fa {output}; done && date)"""
