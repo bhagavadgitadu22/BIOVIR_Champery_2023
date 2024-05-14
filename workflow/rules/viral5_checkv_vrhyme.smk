@@ -1,59 +1,51 @@
-# Merge all vrhyme results for a combined CheckV quality check
-rule concat_viruses_vrhyme:
-    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme.fna")
-    input: 
-        vRhyme_bio = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Biofilm_vrhyme", "Biofilm_vRhyme_joined_bins.fasta"),
-        vRhyme_wat = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "Water_vrhyme", "Water_vRhyme_joined_bins.fasta"),
-    shell: 
-        """cat {input.vRhyme_bio} {input.vRhyme_wat} > {output}"""
-
 rule third_checkv:
-    output: 
-        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna"),
+    output:
+        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"),
+        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "proviruses.fna"),
     input:
-        viruses = rules.concat_viruses_vrhyme.output,
+        vrhyme = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "third_checkv_vrhyme.log")
-    message: "Running the third CheckV (post vrhyme)"
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_third_checkv.log")
+    message: "Running the third CheckV per assembly"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.viruses} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
-# Extracting HQ (pro)viruses from second checkV
-rule list_proviruses_checkv3_vrhyme:
-    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.fna")
-    shell: 
+# Extracting HQ (pro)viruses from third checkV
+rule list_proviruses_checkv3:
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "proviruses.fna")
+    shell:
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
-rule list_HQ_checkv3_vrhyme:
+rule list_HQ_checkv3:
     output:
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.txt"),
-        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "temp_HQ_proviruses.txt")),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.txt"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.txt"),
+        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "temp_HQ_proviruses.txt")),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.txt"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "proviruses.txt")
+        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "proviruses.txt"),
     message: "Extracting list of HQ (pro)viruses from third checkV"
     shell:
         """
         grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
-        
+
         grep -q -E "Yes.*High" {input.quality} && grep -E "Yes.*High" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
         sed -i 's/\t/|.*\//g' {output.temp_proviruses}
-        grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses};
+        grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
         """
 
-rule seq_HQ_checkv3_vrhyme:
+rule seq_HQ_checkv3:
     output:
-        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.fna"),
-        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.fna"),
+        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.fna"),
+        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.txt"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"),
+        list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "HQ_proviruses.txt"),
+
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Extracting sequences of HQ (pro)viruses from third checkV"
     shell:
@@ -61,6 +53,20 @@ rule seq_HQ_checkv3_vrhyme:
         seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
         sed -i 's/ /_/g' "$(dirname {input.quality})/proviruses.fna" && sed -i 's/ /_/g' {input.list_HQ_proviruses} &&
         seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
+        """
+
+rule regroup_HQ_checkv3:
+    output:
+        all_viruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
+        all_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
+    input:
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.fna"), assembly=SAMPLES_NO_CONTROLS),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_NO_CONTROLS),
+    message: "Concatenating high-quality viruses and proviruses from third CheckV"
+    shell:
+        """
+        cat {input.list_viruses} > {output.all_viruses}
+        cat {input.list_proviruses} > {output.all_proviruses}
         """
 
 # Constitution of final viral dataset
@@ -87,14 +93,41 @@ rule final_viral_dataset_vrhyme:
 rule statistics_third_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_vRhyme.csv")
     input:
+        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"), assembly=SAMPLES_NO_CONTROLS),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS)
+    params:
+        assemblies = SAMPLES_NO_CONTROLS,
+        results_dir = RESULTS_DIR,
+    message: "Computing statistics of the second CheckV"
+    shell:
+        """
+        echo "sample;#all_vrhyme;#proviruses_vrhyme;#complete_viruses_vrhyme;#complete_proviruses_vrhyme;#HQ_viruses_vrhyme;#HQ_proviruses_vrhyme" > {output}
+        for ass in {params.assemblies}; do
+            vrhyme="{params.results_dir}/viruses/vrhyme/$(echo $coass)_vRhyme_joined_bins.fasta"
+            checkv="{params.results_dir}/viruses/third_checkv/$(echo $coass)_second_checkv/quality_summary.tsv"
+
+            n_vrhyme=$(grep -q ">" $vrhyme && grep ">" $vrhyme | wc -l || echo 0);
+            n_vrhyme_proviruses=$(grep -q "_fragment" $vrhyme && grep "_fragment" $vrhyme | wc -l || echo 0);
+            n_complete=$(grep -q "Complete" $checkv && grep "Complete" $checkv | wc -l || echo 0);
+            n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
+            n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
+            n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
+            echo "$ass;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
+        done >> {output}
+        """
+
+rule statistics_final_viral_dataset:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_final_viral_dataset.csv")
+    input:
         quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
         quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv"),
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
-        vrhyme = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme.fna"),
-        quality3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "viruses_post_vrhyme_checkv", "quality_summary.tsv"),
+        quality3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv"),
+        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
         viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_with_duplicates.fna"),
         viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_no_duplicates.fna"),
     message: "Computing statistics of the third CheckV"
@@ -110,11 +143,11 @@ rule statistics_third_checkv:
         complete2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
         HQ2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        ncontigsvrhyme=$(grep -q ">" {input.vrhyme} && grep ">" {input.vrhyme} | wc -l || echo 0);
-        complete3=$(grep -q "Complete" {input.quality3} && grep "Complete" {input.quality3} | wc -l || echo 0);
-        HQ3=$(grep -q "High-quality" {input.quality3} && grep "High-quality" {input.quality3} | wc -l || echo 0);
+        ncontigs3=$(find {input.quality3} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete3=$(find {input.quality3} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ3=$(find {input.quality3} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
         total123=$(grep ">" {input.viruses_with_duplicates} | wc -l);
         total123_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
-        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$ncontigsvrhyme;$complete3;$HQ3;$total123;$total123_dedup" >> {output}
+        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$ncontigs3;$complete3;$HQ3;$total123;$total123_dedup" >> {output}
         """

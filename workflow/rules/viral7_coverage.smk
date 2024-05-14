@@ -1,4 +1,4 @@
-# Mapping reads on coassembly with minimap2 for calcations of coverages
+# Mapping all reads on final viral dataset with minimap2 for calculations of coverages
 rule minimap2_for_coverage:
     output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_mapping_for_coverage.bam")
     input:

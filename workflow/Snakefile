@@ -16,8 +16,6 @@ SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 
 # MAGs and viral detection must not be performed on controls
 SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
-SAMPLES_BIO = list(filter(lambda elmt: "Biofilm" in elmt, SAMPLES_NO_CONTROLS))
-SAMPLES_WAT = list(filter(lambda elmt: "Water" in elmt, SAMPLES_NO_CONTROLS))
 
 #COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 #COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
@@ -70,7 +68,8 @@ rule statistics:
         rules.statistics_first_checkv.output,
         rules.statistics_cobra.output,
         rules.statistics_second_checkv.output,
-        rules.statistics_third_checkv.output
+        rules.statistics_third_checkv.output,
+        rules.statistics_final_viral_dataset.output
 
 rule launch_quest:
     input:

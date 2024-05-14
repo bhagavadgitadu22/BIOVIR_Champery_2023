@@ -20,7 +20,7 @@ rule second_checkv:
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_first_checkv.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_second_checkv.log")
     message: "Running the second CheckV per assembly"
     shell:
         """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
@@ -54,8 +54,6 @@ rule seq_HQ_checkv2:
     output:
         fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"),
         fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"),
-        fna_HQ1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_post_second_checkv", "HQ_viruses.fna"),
-        fna_HQ_proviruses1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_post_second_checkv", "HQ_proviruses.fna"),
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
@@ -108,25 +106,24 @@ rule statistics_second_checkv:
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS),
         vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"), assembly=SAMPLES_NO_CONTROLS),
     params:
-        coassemblies = SAMPLES_NO_CONTROLS,
+        assemblies = SAMPLES_NO_CONTROLS,
         results_dir = RESULTS_DIR,
     message: "Computing statistics of the second CheckV"
     shell:
         """
         echo "sample;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra;#contigs_for_vrhyme" > {output}
         for ass in {params.assemblies}; do
-            os.path.join(RESULTS_DIR, "viruses", "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
-            cobra="{params.results_dir}/viruses/cobra/$(echo $coass)_viruses_post_cobra.fna"
-            checkv="{params.results_dir}/viruses/second_checkv/$(echo $coass)_second_checkv/quality_summary.tsv"
-            vrhyme="{params.results_dir}/viruses/prep_vrhyme/$(echo $coass)_for_vRhyme.fna"
+            cobra="{params.results_dir}/viruses/cobra/$(echo $ass)_viruses_post_cobra.fna"
+            checkv="{params.results_dir}/viruses/second_checkv/$(echo $ass)_second_checkv/quality_summary.tsv"
+            vrhyme="{params.results_dir}/viruses/prep_vrhyme/$(echo $ass)_for_vRhyme.fna"
 
-            n_cobra=$(grep -q ">" $vibrant && grep ">" $cobra | wc -l || echo 0);
+            n_cobra=$(grep -q ">" $cobra && grep ">" $cobra | wc -l || echo 0);
             n_cobra_proviruses=$(grep -q "_fragment" $cobra && grep "_fragment" $cobra | wc -l || echo 0);
             n_complete=$(grep -q "Complete" $checkv && grep "Complete" $checkv | wc -l || echo 0);
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
-            nvrhyme=$(grep -q ">" $cobra && grep ">" $vrhyme | wc -l || echo 0);
+            nvrhyme=$(grep -q ">" $vrhyme && grep ">" $vrhyme | wc -l || echo 0);
             echo "$ass;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses;$nvrhyme"
         done >> {output}
         """
