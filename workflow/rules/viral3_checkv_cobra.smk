@@ -1,7 +1,7 @@
 # Merge COBRA results for a CheckV quality check
 rule concat_viruses_cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"), assembly=SAMPLES_NO_CONTROLS)
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"), assembly=SAMPLES_VIR)
     shell:
         """
         cat $dir/COBRA_category_i_self_circular.fasta > {output}
@@ -23,12 +23,12 @@ rule second_checkv:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_second_checkv.log")
     message: "Running the second CheckV per assembly"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from second checkV
 rule list_proviruses_checkv2:
-    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "proviruses.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.fna")
     shell:
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
@@ -57,7 +57,7 @@ rule seq_HQ_checkv2:
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_first_checkv", "HQ_proviruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.txt"),
         
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Extracting sequences of HQ (pro)viruses from second checkV"
@@ -73,8 +73,8 @@ rule regroup_HQ_checkv2:
         all_viruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), assembly=SAMPLES_NO_CONTROLS),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_NO_CONTROLS),
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), assembly=SAMPLES_VIR),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_VIR),
     message: "Concatenating high-quality viruses and proviruses from second CheckV"
     shell:
         """
@@ -102,11 +102,11 @@ rule prep_vrhyme:
 rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
-        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_NO_CONTROLS),
-        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS),
-        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"), assembly=SAMPLES_NO_CONTROLS),
+        cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_VIR),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
+        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"), assembly=SAMPLES_VIR),
     params:
-        assemblies = SAMPLES_NO_CONTROLS,
+        assemblies = SAMPLES_VIR,
         results_dir = RESULTS_DIR,
     message: "Computing statistics of the second CheckV"
     shell:

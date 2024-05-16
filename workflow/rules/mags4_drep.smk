@@ -77,3 +77,12 @@ rule dRep:
         "(date && "
         "dRep dereplicate $(dirname {output.temp}) -p {threads} -comp {params.comp} -con {params.cont} --genomeInfo {input.check} -g {input.bins}/*fa -d && "
         "cp -r {output.temp} {output.final} && date) 2> {log.err} > {log.out}"
+
+rule statistics_mags:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_mags_checkm2BeforedRep.tsv")
+    input: os.path.join(RESULTS_DIR, "bins", "checkm2BeforedRep.tsv")
+    params:
+        comp=config["dRep"]["comp"],
+        cont=config["dRep"]["cont"]
+    shell:
+        """awk -F "," '$2>={params.comp} {input} | awk -F "," $3<={params.cont}' > {output}"""

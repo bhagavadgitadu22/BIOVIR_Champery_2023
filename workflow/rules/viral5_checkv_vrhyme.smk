@@ -10,12 +10,12 @@ rule third_checkv:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_third_checkv.log")
     message: "Running the third CheckV per assembly"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vibrant} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vrhyme} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from third checkV
 rule list_proviruses_checkv3:
-    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "proviruses.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "proviruses.txt")
+    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "proviruses.fna")
     shell:
         """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
 
@@ -44,7 +44,7 @@ rule seq_HQ_checkv3:
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"),
         list_HQ = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_first_checkv", "HQ_proviruses.txt"),
+        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.txt"),
 
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Extracting sequences of HQ (pro)viruses from third checkV"
@@ -60,8 +60,8 @@ rule regroup_HQ_checkv3:
         all_viruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.fna"), assembly=SAMPLES_NO_CONTROLS),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_NO_CONTROLS),
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_viruses.fna"), assembly=SAMPLES_VIR),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_VIR),
     message: "Concatenating high-quality viruses and proviruses from third CheckV"
     shell:
         """
@@ -72,15 +72,15 @@ rule regroup_HQ_checkv3:
 # Constitution of final viral dataset
 rule final_viral_dataset_vrhyme:
     output:
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_no_duplicates.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     input:
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
-        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_viruses.fna"),
-        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv_vrhyme", "all_HQ_proviruses.fna"),
-        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_viruses.fna"),
-        proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv_vrhyme", "all_HQ_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     message: "Establishing final list of viruses (not dereplicated yet)"
     shell:
@@ -93,10 +93,10 @@ rule final_viral_dataset_vrhyme:
 rule statistics_third_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_vRhyme.csv")
     input:
-        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"), assembly=SAMPLES_NO_CONTROLS),
-        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_NO_CONTROLS)
+        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"), assembly=SAMPLES_VIR),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR)
     params:
-        assemblies = SAMPLES_NO_CONTROLS,
+        assemblies = SAMPLES_VIR,
         results_dir = RESULTS_DIR,
     message: "Computing statistics of the second CheckV"
     shell:
@@ -128,8 +128,8 @@ rule statistics_final_viral_dataset:
         quality3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv"),
         viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus_vrhyme", "HQ_viruses_no_duplicates.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     message: "Computing statistics of the third CheckV"
     shell:
         """

@@ -24,17 +24,18 @@ rule rename_contigs:
 rule statistics_megahit:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_megahit.csv")
     input: expand(os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"), assembly=SAMPLES)
+    log: os.path.join(RESULTS_DIR, "logs", "statistics_megahit.log")
     message: "Computing statistics of MEGAHIT for all samples"
     shell:
         """
         echo "File 1000 2000 5000 10000 20000 50000 100000" > {output}
         
         for f in {input}; do 
-            total="$f "
-	        for length in 1000 2000 5000 10000 20000 50000 100000; do 
-		        len=$(awk -v len="$length" '/^>/ { if (length(seq) > len) {print ">"} seq=""; next} {seq = seq $0} END {if (length(seq) > len) {print ">"}}' $f | grep -c "^>"); 
-		        total+="$len "
-	        done
+            total="$(basename $f) "
+	        for length in 1000 2000 5000 10000 20000 50000 100000; do
+                nb_contigs=$(awk -v len="$length" '/^>/ {{ if (length(seq) > len) {{print ">"}} seq=""; next }} {{ seq = seq $0 }} END {{ if (length(seq) > len) {{print ">"}} }}' $f | (grep -q "^>" && grep -c "^>" || echo 0))
+                total+="$nb_contigs "
+            done
 	        echo $total
         done >> {output}
         """

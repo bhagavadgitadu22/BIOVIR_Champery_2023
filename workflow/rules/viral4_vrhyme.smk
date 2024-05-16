@@ -1,7 +1,7 @@
 # Mapping all reads on each assembly with minimap2 for vRhyme
 rule minimap2_for_vrhyme:
     output: 
-        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", "{assembly}_vs_{assembly2}_sorted_mapping_for_vrhyme.bam"),
+        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{assembly}_vs_{assembly2}_sorted_mapping_for_vrhyme.bam"),
         index = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{assembly}_vs_{assembly2}_sorted_mapping_for_vrhyme.bam.bai")
     input:
         assembly = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"),
@@ -22,7 +22,7 @@ rule minimap2_for_vrhyme:
 # Launch vrhyme using all prepared inputs
 rule vrhyme:
     output: directory(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "vRhyme_best_bins_fasta")),
-    input: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping_for_vRhyme.bam"), assembly_2=SAMPLES_NO_CONTROLS)
+    input: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping_for_vrhyme.bam"), assembly_2=SAMPLES_VIR)
     conda: os.path.join(ENV_DIR, "vrhyme.yaml")
     threads: config['vrhyme']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_vrhyme.log")
@@ -39,4 +39,4 @@ rule join_bins_vrhyme:
     shell:
         """(date && python scripts/link_bin_sequences.py -i {input} -o {output.joined} &&
         cat {output.joined}/*.fasta > {output.concat} &&
-        sed -i 's/>/>{wildcards.type}_/g' {output.concat} && date) &> {log}"""
+        sed -i 's/>/>{wildcards.assembly}_/g' {output.concat} && date) &> {log}"""
