@@ -12,7 +12,7 @@ rule minimap2_for_cobra:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_mapping_for_cobra.log")
     message: "Running minimap2 to prepare COBRA"
     shell:
-        """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools sort -@ {threads} -bS -o {output} && date) &> {log}"""
+        """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS | samtools sort -@ {threads} -o {output} && date) &> {log}"""
 
 # Calculate coverages from bam files for COBRA
 rule metabat2_summarize:

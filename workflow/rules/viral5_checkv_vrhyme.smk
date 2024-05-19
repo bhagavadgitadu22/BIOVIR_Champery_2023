@@ -90,11 +90,50 @@ rule final_viral_dataset_vrhyme:
         """
 
 # Compiling final statistics of viral dataset constitution
+rule summaries_vrhyme:
+    output: 
+	    bins = os.path.join(RESULTS_DIR, "statistics", "bins_vRhyme.csv"),
+	    conts = os.path.join(RESULTS_DIR, "statistics", "contigs_vRhyme.csv"),
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "vRhyme_best_bins_fasta"), assembly=SAMPLES_VIR)
+    message: "Computing statistics post vRhyme binning"
+    shell:
+        """
+        echo "sample    bin     members proteins        redundancy" > {output.bins}
+        echo "scaffold    bin" > {output.conts}
+        for vrhyme_best_dir in {input}; do
+            vrhyme_dir=$(dirname $vrhyme_best_dir)
+            summary_file="$(echo $vrhyme_dir)/vRhyme_best_bins.*.summary.tsv"
+            membership_file="$(echo $vrhyme_dir)/vRhyme_best_bins.*.membership.tsv"
+            
+            sample=$(basename $vrhyme_dir | sed 's/_vrhyme//')
+            tail -n +2 $summary_file | sed "s/^/$sample /" >> {output.bins}
+            tail -n +2 $membership_file >> {output.conts}
+        done
+        """
+
+rule statistics_vrhyme:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_vRhyme.csv")
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "vRhyme_best_bins_fasta"), assembly=SAMPLES_VIR)
+    message: "Computing statistics post vRhyme binning"
+    shell:
+        """
+        echo "sample;#bins;#contigs_binned" > {output}
+        for vrhyme_best_dir in {input}; do
+            vrhyme_dir=$(dirname $vrhyme_best_dir)
+            summary_file="$(echo $vrhyme_dir)/vRhyme_best_bins.*.summary.tsv"
+	        membership_file="$(echo $vrhyme_dir)/vRhyme_best_bins.*.membership.tsv"
+
+            bins=$(tail -n +2 $summary_file | wc -l | cut -d " " -f 1)
+	        contigs_binned=$(tail -n +2 $membership_file | wc -l | cut -d " " -f 1) 
+            echo "$(basename $vrhyme_dir);$bins;$contigs_binned"
+        done >> {output}
+        """
+
 rule statistics_third_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_vRhyme.csv")
     input:
         vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"), assembly=SAMPLES_VIR),
-        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR)
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR)
     params:
         assemblies = SAMPLES_VIR,
         results_dir = RESULTS_DIR,
@@ -103,8 +142,8 @@ rule statistics_third_checkv:
         """
         echo "sample;#all_vrhyme;#proviruses_vrhyme;#complete_viruses_vrhyme;#complete_proviruses_vrhyme;#HQ_viruses_vrhyme;#HQ_proviruses_vrhyme" > {output}
         for ass in {params.assemblies}; do
-            vrhyme="{params.results_dir}/viruses/vrhyme/$(echo $coass)_vRhyme_joined_bins.fasta"
-            checkv="{params.results_dir}/viruses/third_checkv/$(echo $coass)_second_checkv/quality_summary.tsv"
+            vrhyme="{params.results_dir}/viruses/vrhyme/$(echo $ass)_vrhyme/$(echo $ass)_vRhyme_joined_bins.fasta"
+            checkv="{params.results_dir}/viruses/third_checkv/$(echo $ass)_third_checkv/quality_summary.tsv"
 
             n_vrhyme=$(grep -q ">" $vrhyme && grep ">" $vrhyme | wc -l || echo 0);
             n_vrhyme_proviruses=$(grep -q "_fragment" $vrhyme && grep "_fragment" $vrhyme | wc -l || echo 0);
@@ -112,20 +151,17 @@ rule statistics_third_checkv:
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
-            echo "$ass;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
+            echo "$ass;$n_vrhyme;$n_vrhyme_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
         done >> {output}
         """
 
 rule statistics_final_viral_dataset:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_final_viral_dataset.csv")
     input:
-        quality1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv"),
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
-        quality2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv"),
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
-        quality3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv"),
         viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
         viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
@@ -133,19 +169,22 @@ rule statistics_final_viral_dataset:
     message: "Computing statistics of the third CheckV"
     shell:
         """
-        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#input_checkv3;#complete_checkv3;#all_HQ_checkv3;#total_checkv123;#total_nodup_checkv123" > {output}
+        quality1=$(dirname {input.viruses_checkv1})
+        quality2=$(dirname {input.viruses_checkv2})
+        quality3=$(dirname {input.viruses_checkv3})
+        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#input_checkv3;#complete_checkv3;#all_HQ_checkv3;#total_checkv123;#total_nodup_checkv123" > {output}
 
-        ncontigs1=$(find {input.quality1} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
-        complete1=$(find {input.quality1} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
-        HQ1=$(find {input.quality1} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        ncontigs1=$(find $quality1 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete1=$(find $quality1 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ1=$(find $quality1 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        ncontigs2=$(find {input.quality2} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
-        complete2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
-        HQ2=$(find {input.quality2} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        ncontigs2=$(find $quality2 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        ncontigs3=$(find {input.quality3} -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
-        complete3=$(find {input.quality3} -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
-        HQ3=$(find {input.quality3} -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        ncontigs3=$(find $quality3 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete3=$(find $quality3 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ3=$(find $quality3 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
         total123=$(grep ">" {input.viruses_with_duplicates} | wc -l);
         total123_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);

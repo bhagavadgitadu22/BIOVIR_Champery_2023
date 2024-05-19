@@ -30,7 +30,7 @@ rule filter_length:
 
 rule mapping_minimap2_for_binning:
     output:
-        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_all", "{assembly}_vs_{assembly2}_sorted_mapping.bam"),
+        sorted = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{assembly}_vs_{assembly2}_sorted_mapping.bam"),
         index = os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{assembly}_vs_{assembly2}_sorted_mapping.bam.bai")
     input:
         read1=rules.filter_n_reads.output.out1,
@@ -46,5 +46,6 @@ rule mapping_minimap2_for_binning:
     shell:
         """(date && 
         minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.cont} {input.read1} {input.read2} | \
-        samtools sort -@ {threads} -bS -o {output.sorted} | \
+        samtools view -@ {threads} -bS | \
+        samtools sort -@ {threads} -o {output.sorted} && \
         samtools index -@ {threads} -o {output.index} {output.sorted} && date) &> {log}"""

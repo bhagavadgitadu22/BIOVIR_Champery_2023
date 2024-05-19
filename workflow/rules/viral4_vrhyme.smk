@@ -16,19 +16,22 @@ rule minimap2_for_vrhyme:
     shell:
         """(date && 
         minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | \
-        samtools sort -@ {threads} -bS -o {output.sorted} && date) | \
+        samtools view -@ {threads} -bS |
+        samtools sort -@ {threads} -o {output.sorted} && \
         samtools index -@ {threads} -o {output.index} {output.sorted} && date) &> {log}"""
 
 # Launch vrhyme using all prepared inputs
 rule vrhyme:
     output: directory(os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "vRhyme_best_bins_fasta")),
-    input: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping_for_vrhyme.bam"), assembly_2=SAMPLES_VIR)
+    input: 
+        ass = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"),
+        bam = expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping_for_vrhyme.bam"), assembly_2=SAMPLES_VIR)
     conda: os.path.join(ENV_DIR, "vrhyme.yaml")
     threads: config['vrhyme']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_vrhyme.log")
     message: "Running vRhyme"
     shell:
-        """(date && vRhyme -i {input} -b {input} -t {threads} -o $(dirname {output}) && date) &> {log}"""
+        """(date && rm -r $(dirname {output}) && vRhyme -i {input.ass} -b {input.bam} -t {threads} -o $(dirname {output}) && date) &> {log}"""
 
 rule join_bins_vrhyme:
     output:
