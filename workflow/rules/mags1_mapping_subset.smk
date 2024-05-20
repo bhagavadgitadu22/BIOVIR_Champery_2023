@@ -4,15 +4,15 @@ rule coverage_subset:
 
 rule filter_n_reads:
     output:
-        out1=temp(os.path.join(RESULTS_DIR, "tempReads", "{sample_2}_sub_R1_cutadapt.fastq.gz")),
-        out2=temp(os.path.join(RESULTS_DIR, "tempReads", "{sample_2}_sub_R2_cutadapt.fastq.gz"))
+        out1=temp(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R1_cutadapt.fastq.gz")),
+        out2=temp(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R2_cutadapt.fastq.gz"))
     input:
-        reads1=os.path.join(RESULTS_DIR, "cutadapt", "{sample_2}_R1_cutadapt.fastq.gz"),
-        reads2=os.path.join(RESULTS_DIR, "cutadapt", "{sample_2}_R2_cutadapt.fastq.gz")
+        reads1=os.path.join(RESULTS_DIR, "cutadapt", "{assembly2}_R1_cutadapt.fastq.gz"),
+        reads2=os.path.join(RESULTS_DIR, "cutadapt", "{assembly2}_R2_cutadapt.fastq.gz")
     params: config["filter_n_reads"]["read_p"]
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config["filter_n_reads"]["threads"]
-    log: os.path.join(RESULTS_DIR, "logs/mapping/reads_subsampled_{sample_2}.log")
+    log: os.path.join(RESULTS_DIR, "logs/mapping/reads_subsampled_{assembly2}.log")
     message: "Subset a proportion X of the reads for each sample.fq.gz pair"
     shell:
         "(date && seqkit sample -j {threads} -p {params} -s 42 -o {output.out1} {input.reads1} && "

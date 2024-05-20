@@ -67,14 +67,14 @@ rule statistics_viruses:
         rules.statistics_first_checkv.output,
         rules.statistics_cobra.output,
         rules.statistics_second_checkv.output,
-        rules.summaries_vrhyme,
-        rules.statistics_vrhyme,
+        rules.summaries_vrhyme.output,
+        rules.statistics_vrhyme.output,
         rules.statistics_third_checkv.output,
         rules.statistics_final_viral_dataset.output,
         rules.statistics_mags.output
 
 rule launch_quest:
     input:
-        stats=rules.statistics.input,
-        mags=rules.launch_mag_quest.input,
-        virus=rules.launch_viral_quest.input
+        rules.statistics_viruses.input,
+        rules.launch_mag_quest.input,
+        rules.launch_viral_quest.input

@@ -1,16 +1,23 @@
-rule third_checkv:
-    output:
-        checkv_quality = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "quality_summary.tsv"),
-        checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "proviruses.fna"),
+rule third_checkv_completeness:
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "completeness.tsv"),
     input:
         vrhyme = os.path.join(RESULTS_DIR, "viruses", "vrhyme", "{assembly}_vrhyme", "{assembly}_vRhyme_joined_bins.fasta"),
         db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_third_checkv.log")
-    message: "Running the third CheckV per assembly"
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_third_checkv_completeness.log")
+    message: "Running the third CheckV per assembly - completeness"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.vrhyme} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv completeness -t {threads} -d $(dirname $(dirname {input.db})) {input.vrhyme} $(dirname {output}) && date) &> {log}"""
+
+rule third_checkv_quality_summary:
+    output: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "complete_genomes.tsv"),
+    input: os.path.join(RESULTS_DIR, "viruses", "third_checkv", "{assembly}_third_checkv", "completeness.tsv")
+    conda: os.path.join(ENV_DIR, "cobra.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_third_checkv_quality_summary.log")
+    message: "Running the third CheckV per assembly - quality_summary"
+    shell:
+        """(date && python scripts/complete_genomes.py {input} {output} && date) &> {log}"""
 
 # Extracting HQ (pro)viruses from third checkV
 rule list_proviruses_checkv3:
@@ -79,13 +86,12 @@ rule final_viral_dataset_vrhyme:
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
-        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv3 = os.path.join(RESULTS_DIR, "viruses", "third_checkv", "all_HQ_viruses.fna")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of viruses (not dereplicated yet)"
+    message: "Establishing final list of viruses (not dereplicated yet) (without proviruses from binned viruses)"
     shell:
         """
-        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} {input.viruses_checkv3} {input.proviruses_checkv3} > {output.viruses_with_duplicates} &&
+        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} {input.viruses_checkv3} > {output.viruses_with_duplicates} &&
         seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
         """
 
