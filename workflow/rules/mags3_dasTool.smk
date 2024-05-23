@@ -4,6 +4,7 @@ rule dastool:
 
 rule prepare_dasTool:
     output:
+        metabatraw=temp(os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/metabat_raw.tsv")),
         metabatout=os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/metabat_das.tsv"),
         concoctout=os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/concoct_das.tsv"),
         metabinnerout=os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/metabinner_das.tsv")
@@ -20,8 +21,8 @@ rule prepare_dasTool:
         "Preparing files for DasTool"
     shell:
         """
-        (date && Fasta_to_Contig2Bin.sh -e fa -i {input.metabat} > {output.metabatout} && 
-        perl -pe 's/metabat./{wildcards.assembly}_metabat_/g' {output.metabatout} > t.txt && mv t.txt {output.metabatout} && 
+        (date && Fasta_to_Contig2Bin.sh -e fa -i {input.metabat} > {output.metabatraw} && 
+        perl -pe 's/metabat./{wildcards.assembly}_metabat_/g' {output.metabatraw} > {output.metabatout} && 
         perl -pe 's/\t/\t{wildcards.assembly}_metabinner_/g' {input.metabinner} > {output.metabinnerout} && 
         perl -pe 's/,/\t{wildcards.assembly}_concoct_/g' {input.concoct} | tail -n +2 > {output.concoctout} && date) 2> {log.err} > {log.out}
         """

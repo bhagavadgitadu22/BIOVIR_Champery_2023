@@ -15,7 +15,7 @@ SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[
 SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 
 # MAGs and viral detection must not be performed on controls
-SAMPLES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, SAMPLES_NO_CONTROLS))
+SAMPLES_MAG = list(filter(lambda elmt: ("T6_S1_Water" not in elmt and "T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
 SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
 
 #COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
