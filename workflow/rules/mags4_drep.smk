@@ -5,7 +5,7 @@ rule dereplicate:
 # Regrouping all MAGs in one folder
 rule cp_mags:
     output: directory(os.path.join(RESULTS_DIR, "bins/renamed_mags"))
-    input: expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/dastool/das_DASTool_summary.tsv"), coassembly = COASSEMBLIES_MAG)
+    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/das_DASTool_summary.tsv"), assembly = SAMPLES_MAG)
     message: "Copy MAGs to another folder"
     shell:
         """(date && mkdir {output} && for file in $(dirname {input}); do cp $file/das_DASTool_bins/*fa {output}; done && date)"""
@@ -77,3 +77,12 @@ rule dRep:
         "(date && "
         "dRep dereplicate $(dirname {output.temp}) -p {threads} -comp {params.comp} -con {params.cont} --genomeInfo {input.check} -g {input.bins}/*fa -d && "
         "cp -r {output.temp} {output.final} && date) 2> {log.err} > {log.out}"
+
+rule statistics_mags:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_mags_checkm2BeforedRep.tsv")
+    input: os.path.join(RESULTS_DIR, "bins", "checkm2BeforedRep.tsv")
+    params:
+        comp=config["dRep"]["comp"],
+        cont=config["dRep"]["cont"]
+    shell:
+        """awk -F "," '$2>={params.comp} {input} | awk -F "," $3<={params.cont}' > {output}"""

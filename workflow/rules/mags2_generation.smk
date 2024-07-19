@@ -1,22 +1,22 @@
 rule mags_generation:
     input:
-        expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/metabat2"), coassembly = COASSEMBLIES_MAG),
-        expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/concoct/concoct_clustering_merged.csv"), coassembly = COASSEMBLIES_MAG),
-        expand(os.path.join(RESULTS_DIR, "bins/{coassembly}/metabinner/metabinner_result.tsv"), coassembly = COASSEMBLIES_MAG)
+        expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metabat2"), assembly = SAMPLES_MAG),
+        expand(os.path.join(RESULTS_DIR, "bins/{assembly}/concoct/concoct_clustering_merged.csv"), assembly = SAMPLES_MAG),
+        expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metabinner/metabinner_result.tsv"), assembly = SAMPLES_MAG)
 
 # First binning tool: metabat2
 rule metabat2_mapping:
     output:
-        os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabat_cov.txt")
+        os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabat_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_MAG)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=SAMPLES_MAG)
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:
         config["metabat2"]["threads"]
     log:
-        out=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{assembly}.err.log")
     message:
         "Running the first part of metabat2 to estimate the coverage"
     shell:
@@ -24,7 +24,7 @@ rule metabat2_mapping:
 
 rule metabat2:
     output:
-        directory(os.path.join(RESULTS_DIR, "bins/{coassembly}/metabat2"))
+        directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metabat2"))
     input:
         contig=rules.filter_length.output,
         cov=rules.metabat2_mapping.output
@@ -33,8 +33,8 @@ rule metabat2:
     threads:
         config["metabat2"]["threads"]
     log:
-        out=os.path.join(RESULTS_DIR, "logs/metabat2/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/metabat2/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/metabat2/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/metabat2/{assembly}.err.log")
     message:
         "Running metabat2 to obtain bins"
     shell:
@@ -43,17 +43,17 @@ rule metabat2:
 # Second binning tool: concoct
 rule concoct_prepare:
     output:
-        bed=os.path.join(RESULTS_DIR,"bins/{coassembly}/{coassembly}_10k.bed"),
-        cont=os.path.join(RESULTS_DIR,"bins/{coassembly}/{coassembly}_10k.fa"),
-        cov=os.path.join(RESULTS_DIR,"bins/{coassembly}/{coassembly}_concoct_cov.txt")
+        bed=os.path.join(RESULTS_DIR,"bins/{assembly}/{assembly}_10k.bed"),
+        cont=os.path.join(RESULTS_DIR,"bins/{assembly}/{assembly}_10k.fa"),
+        cov=os.path.join(RESULTS_DIR,"bins/{assembly}/{assembly}_concoct_cov.txt")
     input:
         contig=rules.filter_length.output,
-        bam=expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_MAG)
+        bam=expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=SAMPLES_MAG)
     conda:
         os.path.join(ENV_DIR, "binning_concoct.yaml")
     log:
-        out=os.path.join(RESULTS_DIR, "logs/concoct_prepare/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/concoct_prepare/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/concoct_prepare/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/concoct_prepare/{assembly}.err.log")
     message:
         "Preparing files for Concoct"
     shell:
@@ -63,7 +63,7 @@ rule concoct_prepare:
 
 rule concoct:
     output:
-        os.path.join(RESULTS_DIR,"bins/{coassembly}/concoct/concoct_clustering_merged.csv")
+        os.path.join(RESULTS_DIR,"bins/{assembly}/concoct/concoct_clustering_merged.csv")
     input:
         contig=rules.concoct_prepare.output.cont,
         cov=rules.concoct_prepare.output.cov
@@ -72,8 +72,8 @@ rule concoct:
     threads:
         config["concoct"]["threads"]
     log:
-        out=os.path.join(RESULTS_DIR, "logs/concoct/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/concoct/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/concoct/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/concoct/{assembly}.err.log")
     message:
         "Running concoct to obtain bins"
     shell:
@@ -93,17 +93,17 @@ rule metabinner_install:
 
 rule metabinner_coverage:
     output:
-        temp=temp(os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabinner_temp.txt")),
-        final=os.path.join(RESULTS_DIR, "bins/{coassembly}/{coassembly}_metabinner_cov.txt")
+        temp=temp(os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabinner_temp.txt")),
+        final=os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabinner_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{coassembly}}_vs_{coassembly_2}_sorted_mapping.bam"), coassembly_2=COASSEMBLIES_MAG)
+        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=SAMPLES_MAG)
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:
         config["metabinner"]["threads"]
     log:
-        out=os.path.join(RESULTS_DIR, "logs/metabinner_mapping/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/metabinner_mapping/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/metabinner_mapping/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/metabinner_mapping/{assembly}.err.log")
     message:
         "Running the first part of metabinner to estimate the coverage"
     shell:
@@ -115,18 +115,18 @@ rule metabinner_coverage:
 
 rule metabinner_prepare:
     output:
-        cont_t=temp(os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.filtered.renamed.contigs_" + str(config["metabinner"]["length"]) + ".fa")),
-        cont=os.path.join(RESULTS_DIR, "bins", "{coassembly}", "{coassembly}_metabinner_" + str(config["metabinner"]["length"]) +".fa"),        
-        kmer_t=temp(os.path.join(RESULTS_DIR, "megahit", "{coassembly}_megahit", "{coassembly}.filtered.renamed.contigs_kmer_4_f" + str(config["metabinner"]["length"]) + ".csv")),
-        kmer=os.path.join(RESULTS_DIR, "bins", "{coassembly}", "{coassembly}_kmer_4_f" + str(config["metabinner"]["length"]) + ".csv")
+        cont_t=temp(os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered.renamed.contigs_" + str(config["metabinner"]["length"]) + ".fa")),
+        cont=os.path.join(RESULTS_DIR, "bins", "{assembly}", "{assembly}_metabinner_" + str(config["metabinner"]["length"]) +".fa"),        
+        kmer_t=temp(os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered.renamed.contigs_kmer_4_f" + str(config["metabinner"]["length"]) + ".csv")),
+        kmer=os.path.join(RESULTS_DIR, "bins", "{assembly}", "{assembly}_kmer_4_f" + str(config["metabinner"]["length"]) + ".csv")
     input:
         contig=rules.filter_length.output,
         bin=rules.metabinner_install.output.dbs
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     log:
-        out=os.path.join(RESULTS_DIR, "logs/metabinner_prepare/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/metabinner_prepare/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/metabinner_prepare/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/metabinner_prepare/{assembly}.err.log")
     message:
         "Prepare fasta and kmer file for Metabinner"
     shell:
@@ -137,7 +137,7 @@ rule metabinner_prepare:
 
 rule metabinner:
     output:
-        os.path.join(RESULTS_DIR, "bins/{coassembly}/metabinner/metabinner_result.tsv")
+        os.path.join(RESULTS_DIR, "bins/{assembly}/metabinner/metabinner_result.tsv")
     input:
         cont=rules.metabinner_prepare.output.cont,
         cov=rules.metabinner_coverage.output.final,
@@ -146,8 +146,8 @@ rule metabinner:
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     log:
-        out=os.path.join(RESULTS_DIR, "logs/metabinner/{coassembly}.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/metabinner/{coassembly}.err.log")
+        out=os.path.join(RESULTS_DIR, "logs/metabinner/{assembly}.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/metabinner/{assembly}.err.log")
     threads:
         config["metabinner"]["threads"]
     message:

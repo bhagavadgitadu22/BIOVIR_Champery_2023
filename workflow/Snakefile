@@ -12,11 +12,15 @@ RESULTS_DIR = config["results_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
-COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
+SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 
 # MAGs and viral detection must not be performed on controls
-COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
-COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
+SAMPLES_MAG = list(filter(lambda elmt: ("T6_S1_Water" not in elmt and "T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
+SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
+
+#COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
+#COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
+#COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
 
 ### Rules to include
 # Assembly
@@ -27,48 +31,50 @@ include:
 
 # Viral detection
 include:
-    "rules/viral_detection_vibrant.smk"
+    "rules/viral1_detection_vibrant.smk"
 include:
-    "rules/viral_cobra.smk"
+    "rules/viral2_cobra.smk"
 include:
-    "rules/viral_post_cobra.smk"
+    "rules/viral3_checkv_cobra.smk"
 include:
-    "rules/viral_dereplication.smk"
+    "rules/viral4_vrhyme.smk"
 include:
-    "rules/viral_coverage.smk"
+    "rules/viral5_checkv_vrhyme.smk"
 include:
-    "rules/viral_taxonomy.smk"
-
-# Alternative binning of viruses
+    "rules/viral6_dereplication.smk"
 include:
-    "rules/viral_vrhyme.smk"
+    "rules/viral7_coverage.smk"
 include:
-    "rules/viral_post_vrhyme.smk"
+    "rules/viral8_taxonomy.smk"
 
 # Binning
 include:
-    "rules/mags_mapping_subset.smk"
+    "rules/mags1_mapping_subset.smk"
 include:
-    "rules/mags_generation.smk"
+    "rules/mags2_generation.smk"
 include:
-    "rules/mags_dasTool.smk"
+    "rules/mags3_dasTool.smk"
 include:
-    "rules/mags_drep.smk"
+    "rules/mags4_drep.smk"
 include:
-    "rules/mags_coverage.smk"
+    "rules/mags5_coverage.smk"
 include:
-    "rules/mags_gtdbtk.smk"
+    "rules/mags6_gtdbtk.smk"
 
 # One rule to rule them all
-rule statistics:
+rule statistics_viruses:
     input:
-        rules.multiqc.output,
         rules.statistics_first_checkv.output,
         rules.statistics_cobra.output,
-        rules.statistics_second_checkv.output
+        rules.statistics_second_checkv.output,
+        rules.summaries_vrhyme.output,
+        rules.statistics_vrhyme.output,
+        rules.statistics_third_checkv.output,
+        rules.statistics_final_viral_dataset.output,
+        rules.statistics_mags.output
 
 rule launch_quest:
     input:
-        stats=rules.statistics.input,
-        mags=rules.launch_mag_quest.input,
-        virus=rules.launch_viral_quest.input
+        rules.statistics_viruses.input,
+        rules.launch_mag_quest.input,
+        rules.launch_viral_quest.input

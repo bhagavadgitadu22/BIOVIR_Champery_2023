@@ -29,7 +29,7 @@ rule minimap2_for_coverage_mags:
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_mapping_for_coverage_mags.log")
     message: "Running minimap2 to calculate coverage of MAGs"
     shell:
-        """(date && minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
+        """(date && minimap2 -ax sr --split-prefix temp_{wildcards.sample} -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 rule sort_mappings_for_coverages_mags:
     output: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam")
@@ -58,14 +58,12 @@ rule coverm_contig_mags:
         min_read_identity=95,
         min_read_coverage=75,
         calculation_method="trimmed_mean",
-    log:
-        os.path.join(RESULTS_DIR, "logs/coverm_mags.log")
-    conda:
-        os.path.join(ENV_DIR, "coverage_viruses.yaml")
-    message:
-        "Getting coverage of the mags for all the samples"
+    log: os.path.join(RESULTS_DIR, "logs/coverm_mags.log")
+    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    threads: config['coverm']['threads']
+    message: "Getting coverage of the mags for all the samples"
     shell:
-        "(date && coverm contig -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
+        "(date && coverm contig -t {threads} -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
 
 rule final_coverage_mags:
     output:
@@ -73,7 +71,7 @@ rule final_coverage_mags:
     input:
         coverage=os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages.tsv"),
         presence=expand(os.path.join(RESULTS_DIR, "bins", "bedtools", "{sample}_coverage_lengths_mags.txt"), sample=SAMPLES),
-    log:
-        os.path.join(RESULTS_DIR, "logs/coverm_filter_mags.log")
+    threads: config['minimap2']['threads']
+    log: os.path.join(RESULTS_DIR, "logs/coverm_filter_mags.log")
     shell:
         """(date && python scripts/discarding_absent_mags_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output.filename} && date) &> {log}"""

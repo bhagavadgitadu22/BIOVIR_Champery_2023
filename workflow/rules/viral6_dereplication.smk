@@ -1,7 +1,7 @@
 # Dereplication of the viruses
 rule blast_before_dereplication:
     output: 
-        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_viruses_vs_all.tsv"),
+        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_viruses_vs_all.tsv")
     input:
         fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna")
     conda: os.path.join(ENV_DIR, "dereplication.yaml")

@@ -27,6 +27,8 @@ blast:
   threads: 4
 genomad:
   threads: 8
+coverm:
+  threads: 30
 
 # Binning
 filter_length:
