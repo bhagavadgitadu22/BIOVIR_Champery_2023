@@ -40,15 +40,13 @@ rule coverm_contig:
     params:
         min_read_identity=95,
         min_read_coverage=75,
-        calculation_method="trimmed_mean",
-    log:
-        os.path.join(RESULTS_DIR, "logs/coverm_virus.log")
-    conda:
-        os.path.join(ENV_DIR, "coverage_viruses.yaml")
-    message:
-        "Getting coverage of the viruses for all the samples"
+        calculation_method="count",
+    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    threads: config['coverm']['threads']
+    log: os.path.join(RESULTS_DIR, "logs/coverm_virus.log")
+    message: "Getting coverage of the viruses for all the samples"
     shell:
-        "(date && coverm contig -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
+        "(date && coverm contig -t {threads} -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
 
 rule final_coverage_viruses:
     output:
@@ -56,7 +54,7 @@ rule final_coverage_viruses:
     input: 
         coverage=os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages.tsv"),
         presence=expand(os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt"), sample=SAMPLES),
-    log:
-        os.path.join(RESULTS_DIR, "logs/coverm_filter.log")
+    threads: config['minimap2']['threads']
+    log: os.path.join(RESULTS_DIR, "logs/coverm_filter.log")
     shell: 
         """(date && python scripts/discarding_absent_viruses_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output.filename} && date) &> {log}"""
