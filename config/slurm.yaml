@@ -4,6 +4,7 @@ __default__:
   nodes: 1
   n: 1
 
+# long jobs
 megahit:
   time: "02-00:00:00"
   qos: "serial"
@@ -22,12 +23,13 @@ metabinner:
   nodes: 1
   n: 1
 
-minimap2:
-  time: "00-02:00:00"
+pharokka_vmags:
+  time: "00-30:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
+# short repetitive jobs
 cutadapt:
   time: "00-01:00:00"
   qos: "serial"
@@ -46,7 +48,7 @@ filter_n_reads:
   nodes: 1
   n: 1
 
-metabat2:
+minimap2:
   time: "00-02:00:00"
   qos: "serial"
   nodes: 1
@@ -54,12 +56,6 @@ metabat2:
 
 samtools:
   time: "00-02:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-coverm:
-  time: "00-30:00:00"
   qos: "serial"
   nodes: 1
   n: 1

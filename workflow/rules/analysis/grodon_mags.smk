@@ -1,0 +1,35 @@
+# Preparation of gRodon environment
+rule create_r_envt_grodon:
+    output: os.path.join(RESULTS_DIR, "grodon_envt.txt")
+    conda: os.path.join(ENV_DIR, "grodon.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "grodon_envt.log")
+    script:
+        """(date && Rscript r_envt_grodon.R && date) &> {log}"""
+
+# Estimation of growth rate of each MAG
+rule grodon_per_mag:
+    output: os.path.join(RESULTS_DIR, "bins", "grodon", "{mag}_grodon_temp10.csv")
+    input: 
+        envt = rules.create_r_envt_grodon.output,
+        cds = os.path.join(RESULTS_DIR, "bins", "bakta", "bakta_{mag}", "{mag}.ffn")
+    log: os.path.join(RESULTS_DIR, "logs", "grodon_{mag}.log")
+    conda: os.path.join(ENV_DIR, "grodon.yaml")
+    message: "Running gRodon on each MAG separately"
+    shell:
+        """(date && Rscript scripts/grodon_script_per_MAG.R {wildcards.mag} {input.cds} {output} && date) &> {log}"""
+
+def outputs_grodon(wildcards):
+    checkpoint_output = checkpoints.merge_contigs_mags.get(**wildcards).output[0]
+    return os.path.join(RESULTS_DIR, "bins", "grodon", "{i}_grodon_temp10.csv",
+        i=glob_wildcards(os.path.join(checkpoint_output, "{i}.fa")).i)
+
+rule outputs_grodon:
+    output: os.path.join(RESULTS_DIR, "bins", "grodon", "all_grodon_temp10.csv")
+    input: outputs_grodon
+    log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
+    message: "Global gRodon"
+    shell:
+        """(date && 
+        echo '"MAG","CUBHE","GC","GCdiv","ConsistencyHE","CUB","CPB","FilteredSequences","nHE","dCUB","OGT","d","LowerCI","UpperCI"' > {output}
+        tail -n +2 {outputs_grodon} >> {output} &&
+        date) &> {log}"""

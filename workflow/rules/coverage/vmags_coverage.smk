@@ -7,7 +7,7 @@ rule minimap2_for_coverage:
         reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
     params:
         reference_bases_dealt_at_once = "16G"
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['minimap2']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_mapping_for_coverage.log")
     message: "Running minimap2 to calculate coverage"
@@ -17,7 +17,7 @@ rule minimap2_for_coverage:
 rule sort_mappings_for_coverages:
     output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_coverage.bam")
     input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_mapping_for_coverage.bam")
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['samtools']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_sorted_mapping_for_coverage.log")
     message: "Sort mappings minimap2 for calculation of coverages"
@@ -28,7 +28,7 @@ rule sort_mappings_for_coverages:
 rule bedtools_genomecov:
     output: os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_dereplicated_viruses.txt")
     input: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{sample}_sorted_mapping_for_coverage.bam"),
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_genomecov_viruses.log")
     message: "Running bedtools genomecov"
     shell:
@@ -41,7 +41,7 @@ rule coverm_contig:
         min_read_identity=95,
         min_read_coverage=75,
         calculation_method="count",
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['coverm']['threads']
     log: os.path.join(RESULTS_DIR, "logs/coverm_virus.log")
     message: "Getting coverage of the viruses for all the samples"

@@ -23,45 +23,28 @@ SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Co
 #COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
 
 ### Rules to include
-# Assembly
-include:
-    "rules/preprocessing.smk"
-include:
-    "rules/assembly.smk"
+# Function to recursively include all .smk files
+def include_smk_files(directory):
+    for root, _, files in os.walk(directory):
+        for file in files:
+            if file.endswith('.smk'):
+                include: os.path.join(root, file)
 
-# Viral detection
-include:
-    "rules/viral1_detection_vibrant.smk"
-include:
-    "rules/viral2_cobra.smk"
-include:
-    "rules/viral3_checkv_cobra.smk"
-include:
-    "rules/viral4_vrhyme.smk"
-include:
-    "rules/viral5_checkv_vrhyme.smk"
-include:
-    "rules/viral6_dereplication.smk"
-include:
-    "rules/viral7_coverage.smk"
-include:
-    "rules/viral8_taxonomy.smk"
+# Include all .smk files from the rules directory and subdirectories
+include_smk_files('rules/')
 
-# Binning
-include:
-    "rules/mags1_mapping_subset.smk"
-include:
-    "rules/mags2_generation.smk"
-include:
-    "rules/mags3_dasTool.smk"
-include:
-    "rules/mags4_drep.smk"
-include:
-    "rules/mags5_coverage.smk"
-include:
-    "rules/mags6_gtdbtk.smk"
-
+### Global rules
 # One rule to rule them all
+rule launch_mag_quest:
+    input:
+        coverages = os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages_filtered.tsv"),
+        taxonomies = os.path.join(RESULTS_DIR, "bins", "gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
+
+rule launch_viral_quest:
+    input:
+        coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages_filtered.tsv"),
+        taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+
 rule statistics_viruses:
     input:
         rules.statistics_first_checkv.output,

@@ -1,8 +1,3 @@
-rule launch_viral_quest:
-    input:
-        coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages_filtered.tsv"),
-        taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
-
 # geNomad for taxonomies of viruses
 rule db_genomad:
     output: os.path.join(RESULTS_DIR, "dbs", "genomad_db", "genomad_marker_metadata.tsv")

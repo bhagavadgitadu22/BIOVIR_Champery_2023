@@ -1,0 +1,8 @@
+name: defensefinder
+channels:
+ - conda-forge
+ - bioconda
+ - defaults
+dependencies:
+ - pip:
+  - mdmparis-defense-finder==1.3.0

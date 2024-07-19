@@ -15,20 +15,12 @@ vibrant:
   threads: 12
 checkv:
   threads: 12
-minimap2:
-  threads: 20
-samtools:
-  threads: 8
 cobra:
   threads: 20
 vrhyme:
   threads: 20
 blast:
   threads: 4
-genomad:
-  threads: 8
-coverm:
-  threads: 30
 
 # Binning
 filter_length:
@@ -52,5 +44,25 @@ dRep:
   threads: 28
   comp: 70
   cont: 10
+
+# Coverage
+minimap2:
+  threads: 20
+samtools:
+  threads: 8
+genomad:
+  threads: 8
+
+# Taxonomy
 gtdbtk:
+  threads: 20
+coverm:
+  threads: 30
+
+# Analysis
+defenseFinder:
+  threads: 4
+bakta:
+  threads: 4
+pharokka:
   threads: 20

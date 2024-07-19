@@ -1,20 +1,3 @@
-# Concatenating MAGs
-rule merge_contigs_mags:
-    output: directory(os.path.join(RESULTS_DIR, "bins/finalMergedBins"))
-    input: os.path.join(RESULTS_DIR, "bins/finalBins")
-    log: os.path.join(RESULTS_DIR, "logs/merge_contigs_mags.log")
-    shell:
-        """(date && mkdir -p {output} &&
-        for f in $(ls {input}); do python scripts/merging_contigs.py {input}/$f {output}/$(basename $f); done && 
-        date) &> {log}"""
-
-rule concatenate_mags:
-    output: os.path.join(RESULTS_DIR, "bins/concat_mags.fa")
-    input: os.path.join(RESULTS_DIR, "bins/finalMergedBins")
-    message: "Concatenating all dereplicated MAGS"
-    shell:
-        """for f in {input}/*.fa; do (cat $f; echo); done > {output}"""
-
 # Mapping reads to MAGs
 rule minimap2_for_coverage_mags:
     output: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_mapping_for_coverage_mags.bam")
@@ -24,7 +7,7 @@ rule minimap2_for_coverage_mags:
         reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{sample}_R2_cutadapt.fastq.gz"),
     params:
         reference_bases_dealt_at_once = "16G"
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['minimap2']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_mapping_for_coverage_mags.log")
     message: "Running minimap2 to calculate coverage of MAGs"
@@ -34,7 +17,7 @@ rule minimap2_for_coverage_mags:
 rule sort_mappings_for_coverages_mags:
     output: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam")
     input: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_mapping_for_coverage_mags.bam")
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['samtools']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_sorted_mapping_for_coverage_mags.log")
     message: "Sort mappings minimap2 for calculation of coverages of MAGs"
@@ -45,7 +28,7 @@ rule sort_mappings_for_coverages_mags:
 rule bedtools_genomecov_mags:
     output: os.path.join(RESULTS_DIR, "bins", "bedtools", "{sample}_coverage_lengths_mags.txt")
     input: os.path.join(RESULTS_DIR, "bins", "minimap2", "{sample}_sorted_mapping_for_coverage_mags.bam"),
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_genomecov_viruses.log")
     message: "Running bedtools genomecov"
     shell:
@@ -59,7 +42,7 @@ rule coverm_contig_mags:
         min_read_coverage=75,
         calculation_method="trimmed_mean",
     log: os.path.join(RESULTS_DIR, "logs/coverm_mags.log")
-    conda: os.path.join(ENV_DIR, "coverage_viruses.yaml")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['coverm']['threads']
     message: "Getting coverage of the mags for all the samples"
     shell:

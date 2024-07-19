@@ -86,3 +86,20 @@ rule statistics_mags:
         cont=config["dRep"]["cont"]
     shell:
         """awk -F "," '$2>={params.comp} {input} | awk -F "," $3<={params.cont}' > {output}"""
+
+# Concatenating MAGs
+checkpoint merge_contigs_mags:
+    output: directory(os.path.join(RESULTS_DIR, "bins/finalMergedBins"))
+    input: os.path.join(RESULTS_DIR, "bins/finalBins")
+    log: os.path.join(RESULTS_DIR, "logs/merge_contigs_mags.log")
+    shell:
+        """(date && mkdir -p {output} &&
+        for f in $(ls {input}); do python scripts/merging_contigs.py {input}/$f {output}/$(basename $f); done && 
+        date) &> {log}"""
+
+rule concatenate_mags:
+    output: os.path.join(RESULTS_DIR, "bins/concat_mags.fa")
+    input: aggregate_input
+    message: "Concatenating all dereplicated MAGS"
+    shell:
+        """cat {input} > {output}"""

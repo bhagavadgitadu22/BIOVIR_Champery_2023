@@ -1,0 +1,10 @@
+name: grodon
+channels:
+ - conda-forge
+ - bioconda
+ - defaults
+dependencies:
+ - r=4.3
+ - r-xml2=1.3.6
+ - r-devtools=2.4.5
+ - r-biocmanager=1.30.23
