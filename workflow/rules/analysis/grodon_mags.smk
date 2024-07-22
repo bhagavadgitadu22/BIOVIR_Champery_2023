@@ -33,3 +33,18 @@ rule outputs_grodon:
         echo '"MAG","CUBHE","GC","GCdiv","ConsistencyHE","CUB","CPB","FilteredSequences","nHE","dCUB","OGT","d","LowerCI","UpperCI"' > {output}
         tail -n +2 {outputs_grodon} >> {output} &&
         date) &> {log}"""
+
+rule growth_per_sample:
+    output: 
+        data = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_rock.pdf"),
+        plot_rock = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_rock.pdf"),
+        plot_coupon = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_coupon.pdf")
+    input: 
+        coverages = rules.final_coverage_mags.output,
+        grodon = rules.outputs_grodon.output
+    log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
+    message: "Plots for gRodon"
+    shell:
+        """(date && 
+        Rscript doubling_time_per_sample.R {input.coverages} {input.grodon} {output.data} {output.plot_rock} {output.plot_coupon} &&
+        date) &> {log}"""

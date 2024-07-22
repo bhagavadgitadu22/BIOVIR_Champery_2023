@@ -40,7 +40,7 @@ rule coverm_contig:
     params:
         min_read_identity=95,
         min_read_coverage=75,
-        calculation_method="count",
+        calculation_method="trimmed_mean",
     conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['coverm']['threads']
     log: os.path.join(RESULTS_DIR, "logs/coverm_virus.log")
