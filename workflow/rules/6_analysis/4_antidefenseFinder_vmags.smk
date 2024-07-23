@@ -11,13 +11,13 @@ rule db_pharokka:
 
 # protein annotation of all vMAGS
 rule pharokka_vmags:
-    output: os.path.join(RESULTS_DIR, "viruses", "pharokka", "{vmag}_CDS.ffn")
+    output: os.path.join(RESULTS_DIR, "viruses", "pharokka", "phanotate.faa")
     input: 
         vmags = rules.viruses_dereplicated.output.fna_viruses_derep,
         db = rules.db_pharokka.output
     log: os.path.join(RESULTS_DIR, "logs", "pharokka.log")
     conda: os.path.join(ENV_DIR, "pharokka.yaml")
-    threads: config["pharokka"]["threads"]
+    threads: config['pharokka']['threads']
     message: "Running pharokka on all vMAGs"
     shell:
         """(date && 
@@ -28,10 +28,14 @@ rule pharokka_vmags:
 # WARNING: Maybe I should ordered instead for --db-type
 rule antiDefenseFinder_all_vmags:
     output: os.path.join(RESULTS_DIR, "viruses", "defenseFinder", "all_vMAGs_defenseFinder.csv")
-    input: rules.pharokka_vmags.output
+    input: 
+        pharokka = rules.pharokka_vmags.output,
+        update = rules.defenseFinder_update.output
     log: os.path.join(RESULTS_DIR, "logs", "vmags_defenseFinder.log")
+    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
+    threads: config['defensefinder']['threads']    
     message: "Global defenseFinder for vMAGs"
     shell:
         """(date && 
-        defense-finder run -w {threads} --db-type unordered --preserve-raw --antidefense -o $(dirname {output}) {input} 
+        defense-finder run -w {threads} --dbtype gembase --preserve-raw --antidefensefinder -o $(dirname {output}) {input.pharokka} 
         && date) &> {log}"""

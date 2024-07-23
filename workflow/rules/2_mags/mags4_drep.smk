@@ -99,7 +99,7 @@ checkpoint merge_contigs_mags:
 
 rule concatenate_mags:
     output: os.path.join(RESULTS_DIR, "bins/concat_mags.fa")
-    input: aggregate_input
+    input: os.path.join(RESULTS_DIR, "bins/finalMergedBins")
     message: "Concatenating all dereplicated MAGS"
     shell:
         """cat {input} > {output}"""

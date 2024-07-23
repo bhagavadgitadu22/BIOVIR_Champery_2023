@@ -1,8 +1,10 @@
 name: defensefinder
 channels:
- - conda-forge
- - bioconda
- - defaults
+  - defaults
+  - conda-forge
+  - bioconda
 dependencies:
- - pip:
-  - mdmparis-defense-finder==1.3.0
+  - hmmer=3.1
+  - pip
+  - pip:
+      - mdmparis-defense-finder==1.3.0

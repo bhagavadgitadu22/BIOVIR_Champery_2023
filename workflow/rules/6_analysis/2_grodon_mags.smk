@@ -11,7 +11,7 @@ rule grodon_per_mag:
     output: os.path.join(RESULTS_DIR, "bins", "grodon", "{mag}_grodon_temp10.csv")
     input: 
         envt = rules.create_r_envt_grodon.output,
-        cds = os.path.join(RESULTS_DIR, "bins", "bakta", "bakta_{mag}", "{mag}.ffn")
+        cds = os.path.join(RESULTS_DIR, "bins", "bakta", "bakta_{mag}", "{mag}.faa")
     log: os.path.join(RESULTS_DIR, "logs", "grodon_{mag}.log")
     conda: os.path.join(ENV_DIR, "grodon.yaml")
     message: "Running gRodon on each MAG separately"
@@ -20,10 +20,11 @@ rule grodon_per_mag:
 
 def outputs_grodon(wildcards):
     checkpoint_output = checkpoints.merge_contigs_mags.get(**wildcards).output[0]
-    return os.path.join(RESULTS_DIR, "bins", "grodon", "{i}_grodon_temp10.csv",
-        i=glob_wildcards(os.path.join(checkpoint_output, "{i}.fa")).i)
+    wildcard_matches = glob_wildcards(os.path.join(checkpoint_output, "{i}.fa"))
+    output_paths = [os.path.join(RESULTS_DIR, "bins", "grodon", f"{i}_grodon_temp10.csv") for i in wildcard_matches.i]
+    return output_paths
 
-rule outputs_grodon:
+rule global_grodon:
     output: os.path.join(RESULTS_DIR, "bins", "grodon", "all_grodon_temp10.csv")
     input: outputs_grodon
     log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
@@ -36,12 +37,12 @@ rule outputs_grodon:
 
 rule growth_per_sample:
     output: 
-        data = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_rock.pdf"),
+        data = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_sample.csv"),
         plot_rock = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_rock.pdf"),
         plot_coupon = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_coupon.pdf")
     input: 
         coverages = rules.final_coverage_mags.output,
-        grodon = rules.outputs_grodon.output
+        grodon = rules.global_grodon.output
     log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
     message: "Plots for gRodon"
     shell:

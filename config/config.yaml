@@ -2,6 +2,7 @@
 reads_dir: "/work/river/BioVir/MergedReads/"
 #reads_dir: "/scratch/boutroux/BioVir/"
 results_dir: "/scratch/boutroux/BioVir/"
+databases_dir: "/work/river/Databases/"
 
 ### Threads
 # Assembly
@@ -60,9 +61,9 @@ coverm:
   threads: 30
 
 # Analysis
-defenseFinder:
-  threads: 4
 bakta:
+  threads: 4
+defensefinder:
   threads: 4
 pharokka:
   threads: 20

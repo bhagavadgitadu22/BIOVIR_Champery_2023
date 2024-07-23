@@ -9,6 +9,7 @@ configfile: "../config/config.yaml"
 ENV_DIR = srcdir("../envs")
 READS_DIR = config["reads_dir"]
 RESULTS_DIR = config["results_dir"]
+DATABASES_DIR = config["databases_dir"]
 
 # Sample variables
 SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
@@ -26,6 +27,7 @@ SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Co
 # Function to recursively include all .smk files
 def include_smk_files(directory):
     for root, _, files in os.walk(directory):
+        files.sort()
         for file in files:
             if file.endswith('.smk'):
                 include: os.path.join(root, file)
