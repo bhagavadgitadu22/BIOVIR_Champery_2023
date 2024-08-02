@@ -44,22 +44,27 @@ rule launch_mag_quest:
 
 rule launch_viral_quest:
     input:
-        coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_viral_coverages_filtered.tsv"),
-        taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+        HQ_coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_HQ_viruses_coverages_filtered.tsv"),
+        HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
+        all_coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_all_viruses_coverages_filtered.tsv"),
 
-rule statistics_viruses:
+rule statistics:
     input:
         rules.statistics_first_checkv.output,
         rules.statistics_cobra.output,
         rules.statistics_second_checkv.output,
-        rules.summaries_vrhyme.output,
-        rules.statistics_vrhyme.output,
-        rules.statistics_third_checkv.output,
         rules.statistics_final_viral_dataset.output,
         rules.statistics_mags.output
 
 rule launch_quest:
     input:
-        rules.statistics_viruses.input,
         rules.launch_mag_quest.input,
-        rules.launch_viral_quest.input
+        rules.launch_viral_quest.input,
+        rules.statistics.input
+
+rule analysis:
+    input:
+        HQ_viruses_grodon = rules.global_grodon.output,
+        mags_defense = rules.defenseFinder_all_mags.output,
+        HQ_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_HQ_viruses", "prodigal-gv_defense_finder_systems.tsv")
+        all_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_all_viruses", "prodigal-gv_defense_finder_systems.tsv")

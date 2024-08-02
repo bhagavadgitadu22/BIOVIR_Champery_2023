@@ -1,12 +1,12 @@
 # Dereplication of the viruses
 rule blast_before_dereplication:
     output: 
-        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_viruses_vs_all.tsv")
+        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_{completeness}_viruses_vs_all.tsv")
     input:
-        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna")
+        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_no_duplicates.fna")
     conda: os.path.join(ENV_DIR, "dereplication.yaml")
     threads: config['blast']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "blast_all_vs_all_viruses.log")
+    log: os.path.join(RESULTS_DIR, "logs", "blast_all_vs_all_{completeness}_viruses.log")
     message: "BLAST all-vs-all of the viruses"
     shell:
         """
@@ -16,13 +16,13 @@ rule blast_before_dereplication:
 
 rule ani_for_dereplication:
     output: 
-        ani_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "ani_not_derep_viruses_vs_all.tsv"),
-        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_not_derep_viruses.tsv"),
+        ani_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "ani_not_derep_{completeness}_viruses_vs_all.tsv"),
+        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_not_derep_{completeness}_viruses.tsv"),
     input:
-        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_viruses_vs_all.tsv"), 
-        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_not_derep_{completeness}_viruses_vs_all.tsv"), 
+        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_no_duplicates.fna"),
     conda: os.path.join(ENV_DIR, "dereplication.yaml")
-    log: os.path.join(RESULTS_DIR, "logs", "ani_for_dereplication_viruses.log")
+    log: os.path.join(RESULTS_DIR, "logs", "ani_for_dereplication_{completeness}_viruses.log")
     message: "ANI for dereplication of the viral dataset"
     shell:
         """
@@ -32,13 +32,13 @@ rule ani_for_dereplication:
 
 rule viruses_dereplicated:
     output:
-        list_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.txt"),
-        fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.fna"),
+        list_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.txt"),
+        fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.fna"),
     input:
-        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
-        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_not_derep_viruses.tsv"),
+        fna_viruses_not_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_no_duplicates.fna"),
+        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_not_derep_{completeness}_viruses.tsv"),
     conda: os.path.join(ENV_DIR, "dereplication.yaml")
-    log: os.path.join(RESULTS_DIR, "logs", "dereplication_viruses.log")
+    log: os.path.join(RESULTS_DIR, "logs", "dereplication_{completeness}_viruses.log")
     message: "Dereplication of the viral dataset"
     shell:
         """
@@ -49,7 +49,7 @@ rule viruses_dereplicated:
 # Checking similarities between viruses kept in case for instance some viruses are included in others
 rule blast_dereplicated_viruses:
     output:
-        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_dereplicated_viruses_vs_all.tsv"),
+        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_dereplicated_HQ_viruses_vs_all.tsv"),
     input: 
         fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_dereplicated.fna")
     conda: os.path.join(ENV_DIR, "dereplication.yaml")

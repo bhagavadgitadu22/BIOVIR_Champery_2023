@@ -26,68 +26,43 @@ rule second_checkv:
     shell:
         """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
-# Extracting HQ (pro)viruses from second checkV
-rule list_proviruses_checkv2:
-    output: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.txt")
-    input: os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.fna")
-    shell:
-        """grep ">" {input} | sed 's/>//g' > {output} || touch {output}"""
-
-rule list_HQ_checkv2:
+# Constitution of final viral datasets
+rule final_vmag_dataset:
     output:
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
-        temp_proviruses = temp(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "temp_HQ_proviruses.txt")),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.txt"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+    input:
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
+    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    message: "Establishing final list of viruses (not dereplicated yet)"
+    shell:
+        """
+        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
+        seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
+        """
+
+# Extract contigs >= 5kb with at least one viral gene according to checkV for second viral dataset
+rule list_viral_contigs_checkv2:
+    output:
+        list_all = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "all_viruses.txt"),
+        list_all_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "all_proviruses.txt"),
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.txt"),
     message: "Extracting list of HQ (pro)viruses from second checkV"
     shell:
         """
-        grep -q -E "No.*High" {input.quality} && grep -E "No.*High" {input.quality} | cut -f 1 > {output.list_HQ} || echo "" > {output.list_HQ};
-
-        grep -q -E "Yes.*High" {input.quality} && grep -E "Yes.*High" {input.quality} | cut -f 1,2 > {output.temp_proviruses} || echo "No contigs" > {output.temp_proviruses}
-        sed -i 's/\t/|.*\//g' {output.temp_proviruses}
-        grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' > {output.list_all};
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' > {output.list_all_proviruses};
         """
 
-rule seq_HQ_checkv2:
+rule final_viral_contigs_dataset:
     output:
-        fna_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"),
-        fna_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"),
-    input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
-        list_HQ = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.txt"),
-        list_HQ_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.txt"),
-        
-    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Extracting sequences of HQ (pro)viruses from second checkV"
-    shell:
-        """
-        seqtk subseq "$(dirname {input.quality})/viruses.fna" {input.list_HQ} > {output.fna_HQ};
-        sed -i 's/ /_/g' "$(dirname {input.quality})/proviruses.fna" && sed -i 's/ /_/g' {input.list_HQ_proviruses} &&
-        seqtk subseq "$(dirname {input.quality})/proviruses.fna" {input.list_HQ_proviruses} > {output.fna_HQ_proviruses};
-        """
-
-rule regroup_HQ_checkv2:
-    output:
-        all_viruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
-        all_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
-    input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_viruses.fna"), assembly=SAMPLES_VIR),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "HQ_proviruses.fna"), assembly=SAMPLES_VIR),
-    message: "Concatenating high-quality viruses and proviruses from second CheckV"
-    shell:
-        """
-        cat {input.list_viruses} > {output.all_viruses}
-        cat {input.list_proviruses} > {output.all_proviruses}
-        """
-
-# Constitution of final viral dataset
-rule final_viral_dataset:
-    output:
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_no_duplicates.fna"),
     input:
         viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
@@ -138,14 +113,16 @@ rule statistics_final_viral_dataset:
         proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        HQ_viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        HQ_viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+        all_viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_with_duplicates.fna"),
+        all_viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_no_duplicates.fna"),
     message: "Computing statistics of final viral dataset"
     shell:
         """
         quality1=$(dirname {input.viruses_checkv1})
         quality2=$(dirname {input.viruses_checkv2})
-        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#total_checkv12;#total_nodup_checkv12" > {output}
+        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#HQ_checkv12;#HQ_nodup_checkv12;#all_checkv12;#all_nodup_checkv12" > {output}
 
         ncontigs1=$(find $quality1 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
         complete1=$(find $quality1 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
@@ -155,7 +132,9 @@ rule statistics_final_viral_dataset:
         complete2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
         HQ2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
 
-        total12=$(grep ">" {input.viruses_with_duplicates} | wc -l);
-        total12_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
-        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$total12;$total12_dedup" >> {output}
+        HQ_total12=$(grep ">" {input.HQ_viruses_with_duplicates} | wc -l);
+        HQ_total12_dedup=$(grep ">" {input.HQ_viruses_no_duplicates} | wc -l);
+        all_total12=$(grep ">" {input.all_viruses_with_duplicates} | wc -l);
+        all_total12_dedup=$(grep ">" {input.all_viruses_no_duplicates} | wc -l);
+        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$HQ_total12;$HQ_total12_dedup;$all_total12;$all_total12_dedup" >> {output}
         """
