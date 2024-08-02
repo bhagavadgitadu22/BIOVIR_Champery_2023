@@ -3,13 +3,13 @@ library(tidyverse)
 ### read inputs
 args = commandArgs(trailingOnly=TRUE)
 input_coverages <- args[1]
-input_grodon <- args[2]
+input_defense <- args[2]
 output_df <- args[3]
 output_plot_rock <- args[4]
 output_plot_coupon <- args[5]
 
-t_covs_bac <- read.csv(input_coverages, sep="\t")
-grodon_MAG_temp10_raw <- read.csv(input_grodon, sep=",", header=TRUE) %>%
+df_covs <- read.csv(input_coverages, sep="\t")
+df_defense <- read.csv(input_grodon, sep=",", header=TRUE) %>%
     rowwise()
 
 ### prepare time labels

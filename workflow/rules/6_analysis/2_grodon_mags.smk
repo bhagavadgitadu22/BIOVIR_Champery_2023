@@ -39,19 +39,3 @@ rule global_grodon:
             tail -n +2 $f
         done >> {output} &&
         date) &> {log}"""
-
-rule growth_per_sample:
-    output: 
-        data = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_sample.csv"),
-        plot_rock = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_rock.pdf"),
-        plot_coupon = os.path.join(RESULTS_DIR, "plots", "grodon", "doubling_time_per_coupon.pdf")
-    input: 
-        coverages = rules.only_final_coverage_mags.output,
-        grodon = rules.global_grodon.output
-    log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
-    conda: os.path.join(ENV_DIR, "R.yaml")
-    message: "Plots for gRodon"
-    shell:
-        """(date && 
-        Rscript scripts/doubling_time_per_sample.R {input.coverages} {input.grodon} {output.data} {output.plot_rock} {output.plot_coupon} &&
-        date) &> {log}"""
