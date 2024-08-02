@@ -49,12 +49,14 @@ rule coverm_contig_mags:
         "(date && coverm contig -t {threads} -b {input} --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage} -m {params.calculation_method} -o {output} && date) &> {log}"
 
 rule final_coverage_mags:
-    output:
-        filename=os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages_filtered.tsv")
+    output: os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages_filtered.tsv")
     input:
         coverage=os.path.join(RESULTS_DIR, "bins", "coverm/coverm_mags_coverages.tsv"),
         presence=expand(os.path.join(RESULTS_DIR, "bins", "bedtools", "{sample}_coverage_lengths_mags.txt"), sample=SAMPLES),
     threads: config['minimap2']['threads']
     log: os.path.join(RESULTS_DIR, "logs/coverm_filter_mags.log")
     shell:
-        """(date && python scripts/discarding_absent_mags_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output.filename} && date) &> {log}"""
+        """(date && python scripts/discarding_absent_mags_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output} && date) &> {log}"""
+
+rule only_final_coverage_mags:
+    output: rules.final_coverage_mags.output

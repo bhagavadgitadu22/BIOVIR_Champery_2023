@@ -1,0 +1,7 @@
+name: R
+channels:
+ - conda-forge
+ - defaults
+dependencies:
+ - r=4.3
+ - r-tidyverse=2.0.0
