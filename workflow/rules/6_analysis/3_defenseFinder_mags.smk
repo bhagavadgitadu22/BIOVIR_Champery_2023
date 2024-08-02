@@ -31,7 +31,7 @@ rule defenseFinder_all_mags:
     message: "Global defenseFinder for MAGs"
     shell:
         """(date && 
-        echo "sys_id    type  subtype   activity  sys_beg   sys_end   protein_in_syst   genes_count   name_of_profiles_in_sys" > {output}
+        echo -e 'sys_id\ttype\tsubtype\tactivity\tsys_beg\tsys_end\tprotein_in_syst\tgenes_count\tname_of_profiles_in_sys' > {output}
         for f in {input}; do 
             tail -n +2 $f
         done >> {output} && 

@@ -83,20 +83,22 @@ rule regroup_HQ_checkv2:
         cat {input.list_proviruses} > {output.all_proviruses}
         """
 
-# Removal of complete viruses and proviruses from COBRA results for vRhyme
-rule prep_vrhyme:
+# Constitution of final viral dataset
+rule final_viral_dataset:
     output:
-        list_vrhyme = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.txt"),
-        fna_vrhyme = os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
     input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
-        fna = os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"),
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Preparing vRhyme input contigs"
+    message: "Establishing final list of viruses (not dereplicated yet)"
     shell:
         """
-        grep -v "_fragment" {input.quality} | grep -v "High-quality" | tail +2 | cut -f 1 > {output.list_vrhyme} &&
-        seqtk subseq {input.fna} {output.list_vrhyme} > {output.fna_vrhyme}
+        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
+        seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
         """
 
 # Statistics of viruses obtained with second CheckV
@@ -106,19 +108,17 @@ rule statistics_second_checkv:
         vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
         cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_VIR),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
-        vrhyme_list = expand(os.path.join(RESULTS_DIR, "viruses", "prep_vrhyme", "{assembly}_for_vRhyme.fna"), assembly=SAMPLES_VIR),
     params:
         assemblies = SAMPLES_VIR,
         results_dir = RESULTS_DIR,
     message: "Computing statistics of the second CheckV"
     shell:
         """
-        echo "sample;#all_vibrant;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra;#contigs_for_vrhyme" > {output}
+        echo "sample;#all_vibrant;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra" > {output}
         for ass in {params.assemblies}; do
             vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).renamed.contigs/VIBRANT_phages_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs.phages_combined.fna"
             cobra="{params.results_dir}/viruses/cobra/$(echo $ass)_viruses_post_cobra.fna"
             checkv="{params.results_dir}/viruses/second_checkv/$(echo $ass)_second_checkv/quality_summary.tsv"
-            vrhyme="{params.results_dir}/viruses/prep_vrhyme/$(echo $ass)_for_vRhyme.fna"
 
             n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
             n_cobra=$(grep -q ">" $cobra && grep ">" $cobra | wc -l || echo 0);
@@ -127,7 +127,35 @@ rule statistics_second_checkv:
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
-            nvrhyme=$(grep -q ">" $vrhyme && grep ">" $vrhyme | wc -l || echo 0);
-            echo "$ass;$n_vibrant;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses;$nvrhyme"
+            echo "$ass;$n_vibrant;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
         done >> {output}
+        """
+
+rule statistics_final_viral_dataset:
+    output: os.path.join(RESULTS_DIR, "statistics", "statistics_final_viral_dataset.csv")
+    input:
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
+    message: "Computing statistics of final viral dataset"
+    shell:
+        """
+        quality1=$(dirname {input.viruses_checkv1})
+        quality2=$(dirname {input.viruses_checkv2})
+        echo "#input_checkv1;#complete_checkv1;#all_HQ_checkv1;#input_checkv2;#complete_checkv2;#all_HQ_checkv2;#total_checkv12;#total_nodup_checkv12" > {output}
+
+        ncontigs1=$(find $quality1 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete1=$(find $quality1 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ1=$(find $quality1 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+
+        ncontigs2=$(find $quality2 -name "quality_summary.tsv" -exec tail -n +2 {{}} \; | wc -l);
+        complete2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "Complete" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+        HQ2=$(find $quality2 -name "quality_summary.tsv" -exec grep -c "High-quality" {{}} \; | awk '{{sum+=$1}} END {{print sum}}');
+
+        total12=$(grep ">" {input.viruses_with_duplicates} | wc -l);
+        total12_dedup=$(grep ">" {input.viruses_no_duplicates} | wc -l);
+        echo "$ncontigs1;$complete1;$HQ1;$ncontigs2;$complete2;$HQ2;$total12;$total12_dedup" >> {output}
         """
