@@ -69,3 +69,5 @@ pharokka:
   threads: 20
 iphop:
   threads: 20
+phatyp:
+  threads: 20

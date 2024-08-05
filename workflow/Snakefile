@@ -45,8 +45,8 @@ rule launch_mag_quest:
 rule launch_viral_quest:
     input:
         HQ_coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_HQ_viruses_coverages_filtered.tsv"),
-        HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv")
-        all_coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_all_viruses_coverages_filtered.tsv"),
+        HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),
+        all_coverages = os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_all_viruses_coverages_filtered.tsv")
 
 rule statistics:
     input:

@@ -14,7 +14,7 @@ rule db_pharokka:
 rule pharokka_viruses:
     output: os.path.join(RESULTS_DIR, "viruses", "pharokka_for_{completeness}_viruses", "prodigal-gv.faa")
     input: 
-        viruses = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.fna"),,
+        viruses = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.fna"),
         db = rules.db_pharokka.output
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_for_{completeness}_viruses.log")
     conda: os.path.join(ENV_DIR, "pharokka.yaml")

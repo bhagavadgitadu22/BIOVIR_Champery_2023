@@ -36,7 +36,7 @@ rule bedtools_genomecov:
 
 rule coverm_contig:
     output: os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_{completeness}_viruses_coverages.tsv")
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{sample}_sorted_mapping_on_{completeness}_for_coverage.bam"), sample=SAMPLES)
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", "{sample}_sorted_mapping_on_{{completeness}}_viruses_for_coverage.bam"), sample=SAMPLES)
     params:
         min_read_identity=95,
         min_read_coverage=75,
@@ -53,7 +53,7 @@ rule final_coverage_viruses:
         filename=os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_{completeness}_viruses_coverages_filtered.tsv")
     input: 
         coverage=os.path.join(RESULTS_DIR, "viruses", "coverm", "coverm_{completeness}_viruses_coverages.tsv"),
-        presence=expand(os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_on_{completeness}_viruses.txt"), sample=SAMPLES),
+        presence=expand(os.path.join(RESULTS_DIR, "viruses", "bedtools", "{sample}_coverage_lengths_on_{{completeness}}_viruses.txt"), sample=SAMPLES),
     threads: config['minimap2']['threads']
     log: os.path.join(RESULTS_DIR, "logs/coverm_filter_{completeness}_viruses.log")
     shell: 

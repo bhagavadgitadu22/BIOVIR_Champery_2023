@@ -58,5 +58,3 @@ rule final_coverage_mags:
     shell:
         """(date && python scripts/discarding_absent_mags_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {output} && date) &> {log}"""
 
-rule only_final_coverage_mags:
-    output: rules.final_coverage_mags.output

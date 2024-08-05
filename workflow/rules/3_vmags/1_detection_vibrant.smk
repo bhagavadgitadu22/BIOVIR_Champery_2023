@@ -94,8 +94,8 @@ rule regroup_viruses_checkv:
         all_viruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "all_{completeness}_viruses.fna"),
         all_proviruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "all_{completeness}_proviruses.fna"),
     input:
-        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "{completeness}_viruses.fna"), assembly=SAMPLES_VIR),
-        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "{completeness}_proviruses.fna"), assembly=SAMPLES_VIR),
+        list_viruses = expand(os.path.join(RESULTS_DIR, "viruses", "{{number}}_checkv", "{assembly}_{{number}}_checkv", "{{completeness}}_viruses.fna"), assembly=SAMPLES_VIR),
+        list_proviruses = expand(os.path.join(RESULTS_DIR, "viruses", "{{number}}_checkv", "{assembly}_{{number}}_checkv", "{{completeness}}_proviruses.fna"), assembly=SAMPLES_VIR),
     message: "Concatenating viruses and proviruses from CheckV"
     shell:
         """
