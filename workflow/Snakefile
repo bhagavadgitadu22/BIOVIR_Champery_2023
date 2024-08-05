@@ -63,8 +63,14 @@ rule launch_quest:
         rules.statistics.input
 
 rule analysis:
+    output: directory(os.path.join(RESULTS_DIR, "main_results", "analysis"))
     input:
         HQ_viruses_grodon = rules.global_grodon.output,
         mags_defense = rules.defenseFinder_all_mags.output,
-        HQ_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_HQ_viruses", "prodigal-gv_defense_finder_systems.tsv")
-        all_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_all_viruses", "prodigal-gv_defense_finder_systems.tsv")
+        HQ_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_HQ_viruses", "prodigal-gv_defense_finder_systems.tsv"),
+        all_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_all_viruses", "prodigal-gv_defense_finder_systems.tsv"),
+        HQ_viruses_iphop = os.path.join(RESULTS_DIR, "viruses", "iphop_for_all_viruses", "Host_prediction_to_genus_m90.csv"),
+        HQ_viruses_phatyp = os.path.join(RESULTS_DIR, "viruses", "phatyp_for_all_viruses", "out"),
+        all_viruses_phatyp = os.path.join(RESULTS_DIR, "viruses", "phatyp_for_all_viruses", "out")
+    shell:
+        """for f in {input}; do cp $f {output}; done"""

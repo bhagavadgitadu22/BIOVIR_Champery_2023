@@ -2,7 +2,6 @@
 rule db_pharokka:
     output: directory(os.path.join(RESULTS_DIR, "dbs", "pharokka_v1.4.0_databases"))
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_db.log")
-    conda: os.path.join(ENV_DIR, "pharokka.yaml")
     message: "Downloading the pharokka database"
     shell:
         """(date && 
@@ -12,7 +11,7 @@ rule db_pharokka:
         date) &> {log}"""
 
 # protein annotation of all viruses
-rule pharokka_vmags:
+rule pharokka_viruses:
     output: os.path.join(RESULTS_DIR, "viruses", "pharokka_for_{completeness}_viruses", "prodigal-gv.faa")
     input: 
         viruses = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.fna"),,
@@ -28,7 +27,7 @@ rule pharokka_vmags:
 
 # defenseFinder on viruses
 # WARNING: Maybe I should ordered instead for --db-type
-rule antiDefenseFinder_all_viruses:
+rule antiDefenseFinder_viruses:
     output: os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_{completeness}_viruses", "prodigal-gv_defense_finder_systems.tsv")
     input: 
         pharokka = os.path.join(RESULTS_DIR, "viruses", "pharokka_for_{completeness}_viruses", "prodigal-gv.faa"),

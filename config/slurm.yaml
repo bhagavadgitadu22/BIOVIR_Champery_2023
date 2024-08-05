@@ -23,7 +23,7 @@ metabinner:
   nodes: 1
   n: 1
 
-pharokka_vmags:
+pharokka_viruses:
   time: "00-30:00:00"
   qos: "serial"
   nodes: 1

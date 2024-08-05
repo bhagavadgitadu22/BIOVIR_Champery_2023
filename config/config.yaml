@@ -67,3 +67,5 @@ defensefinder:
   threads: 4
 pharokka:
   threads: 20
+iphop:
+  threads: 20
