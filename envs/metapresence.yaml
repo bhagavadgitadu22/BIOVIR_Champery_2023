@@ -1,0 +1,8 @@
+name: metapresence
+channels:
+ - anaconda
+ - bioconda
+ - defaults
+dependencies:
+ - numpy
+ - pysam
