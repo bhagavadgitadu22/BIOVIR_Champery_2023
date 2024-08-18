@@ -1,6 +1,6 @@
 ### TO-MODIFY: Location of directories
-reads_dir: "/work/river/BioVir/MergedReads/"
-#reads_dir: "/scratch/boutroux/BioVir/"
+#reads_dir: "/work/river/BioVir/MergedReads/"
+reads_dir: "/scratch/boutroux/BioVir/cutadapt"
 results_dir: "/scratch/boutroux/BioVir/"
 databases_dir: "/work/river/Databases/"
 
@@ -51,14 +51,16 @@ minimap2:
   threads: 20
 samtools:
   threads: 8
-genomad:
-  threads: 8
+bedtools:
+  threads: 4
+coverm:
+  threads: 30
 
 # Taxonomy
 gtdbtk:
   threads: 20
-coverm:
-  threads: 30
+genomad:
+  threads: 8
 
 # Analysis
 bakta:

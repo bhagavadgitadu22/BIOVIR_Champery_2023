@@ -4,7 +4,7 @@ import os
 
 coverage_df = pd.read_csv(sys.argv[1], sep='\t')
 coverage_df.set_index("Contig", inplace=True)
-coverage_df.rename(columns=lambda x: x.replace("_sorted_mapping_for_coverage_mags Trimmed Mean", ""), inplace=True)
+coverage_df.rename(columns=lambda x: x.replace("_filtered_mapping_for_coverage_mags Trimmed Mean", ""), inplace=True)
 
 dir_presence = os.path.dirname(sys.argv[2])
 

@@ -12,7 +12,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Sample variables
-SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1.fastq.gz")))[0]
+SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_R1_cutadapt.fastq.gz")))[0]
 SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 
 # MAGs and viral detection must not be performed on controls
