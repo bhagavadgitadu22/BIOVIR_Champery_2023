@@ -60,7 +60,7 @@ coverm:
 gtdbtk:
   threads: 20
 genomad:
-  threads: 8
+  threads: 20
 
 # Analysis
 bakta:
