@@ -89,3 +89,4 @@ rule final_coverage:
     log: os.path.join(RESULTS_DIR, "logs", "coverm_{method}_filter_for_{completeness}_{kingdom}.log")
     shell:
         """(date && python scripts/discarding_absent_species_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {wildcards.completeness} {wildcards.kingdom} {output} && date) &> {log}"""
+

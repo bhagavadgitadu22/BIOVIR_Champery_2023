@@ -221,7 +221,7 @@ def parseBam(list_of_genomes):
     
     return printing_dict
      
-if __name__ == "__main__":  
+if __name__ == "__main__":
 
     if os.path.isdir(scaffold_input):
         print('reading fasta files')
@@ -238,7 +238,7 @@ if __name__ == "__main__":
     else:
         print('Error: cannot open',scaffold_input,'\naborted')
         exit(1)
-    print('\tdone\n') 
+    print('\tdone\n')
     print('reading bam file')
     try:
         save=pysam.set_verbosity(0) # to avoid missing index error coming up
@@ -251,7 +251,9 @@ if __name__ == "__main__":
             c+=1
             if c==1000:
                 break
-        avreadlen=round(totlen/c)
+        avreadlen = 0
+        if c!=0:
+            avreadlen=round(totlen/c)
         del sam
     except ValueError:
         print('Error: cannot find index for '+sorted_bam+'. Index and bam file should be placed in the same directory.\nAborted')

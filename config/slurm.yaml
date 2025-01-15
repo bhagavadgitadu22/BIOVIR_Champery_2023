@@ -49,7 +49,7 @@ filter_n_reads:
   n: 1
 
 minimap2:
-  time: "00-02:00:00"
+  time: "00-04:00:00"
   qos: "serial"
   nodes: 1
   n: 1
