@@ -81,6 +81,8 @@ rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
         vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
+        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+        combined_list = expand(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"), assembly=SAMPLES_VIR),
         cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_VIR),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
     params:
@@ -92,17 +94,23 @@ rule statistics_second_checkv:
         echo "sample;#all_vibrant;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra" > {output}
         for ass in {params.assemblies}; do
             vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).renamed.contigs/VIBRANT_phages_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs.phages_combined.fna"
+            genomad="{params.results_dir}/viruses/genomad/$(echo $ass).renamed.contigs_summary/$(echo $ass).renamed.contigs_virus.fna"
+            combined="{params.results_dir}/viruses/combined_viruses_for_first_checkv/combined_viruses_$(echo $ass).fna"
+
             cobra="{params.results_dir}/viruses/cobra/$(echo $ass)_viruses_post_cobra.fna"
             checkv="{params.results_dir}/viruses/second_checkv/$(echo $ass)_second_checkv/quality_summary.tsv"
 
             n_vibrant=$(grep -q ">" $vibrant && grep ">" $vibrant | wc -l || echo 0);
+            n_genomad=$(grep -q ">" $genomad && grep ">" $genomad | wc -l || echo 0);
+            n_combined=$(grep -q ">" $combined && grep ">" $combined | wc -l || echo 0);
+
             n_cobra=$(grep -q ">" $cobra && grep ">" $cobra | wc -l || echo 0);
             n_cobra_proviruses=$(grep -q "_fragment" $cobra && grep "_fragment" $cobra | wc -l || echo 0);
             n_complete=$(grep -q "Complete" $checkv && grep "Complete" $checkv | wc -l || echo 0);
             n_complete_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv && grep -E "(_fragment|\|provirus)" $checkv | grep -q "Complete" && grep "Complete" | wc -l || echo 0);
             n_high_quality=$(grep -q -P "High-quality\tHigh-quality" $checkv && grep -P "High-quality\tHigh-quality" $checkv | wc -l || echo 0);
             n_high_quality_proviruses=$(grep -q -E "(_fragment|\|provirus)" $checkv | grep -q -P "High-quality\tHigh-quality" && grep -P "High-quality\tHigh-quality" | wc -l || echo 0);
-            echo "$ass;$n_vibrant;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
+            echo "$ass;$n_vibrant;$n_genomad;$n_combined;$n_cobra;$n_cobra_proviruses;$n_complete;$n_complete_proviruses;$n_high_quality;$n_high_quality_proviruses"
         done >> {output}
         """
 
