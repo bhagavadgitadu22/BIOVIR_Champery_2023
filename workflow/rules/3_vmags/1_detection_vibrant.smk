@@ -86,6 +86,15 @@ rule first_checkv:
     shell:
         """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.combined_viruses} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
+# Statistics of viruses obtained with first CheckV
+rule run_until_first_checkv:
+    output: os.path.join(RESULTS_DIR, "logs", "run_until_first_checkv.done")
+    input:
+        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
+        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+        combined_list = expand(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"), assembly=SAMPLES_VIR),
+        checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_first_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
+
 # Extracting HQ (pro)viruses from checkV
 rule list_proviruses_checkv:
     output: os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "proviruses.txt")

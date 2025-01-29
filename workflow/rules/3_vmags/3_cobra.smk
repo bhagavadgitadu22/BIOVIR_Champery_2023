@@ -2,7 +2,7 @@
 rule minimap2_for_cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_cobra.bam")
     input:
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.all.contigs.fa"),
         reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
         reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
     params:
@@ -37,7 +37,7 @@ rule metabat2_conversion:
 rule cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"),
     input:
-        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
+        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.all.contigs.fa"),
         viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"),
         all_mapping = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_cobra.bam"),
         all_coverage = os.path.join(RESULTS_DIR, "viruses", "metabat2", "{assembly}_contig_depths_converted.txt"),
