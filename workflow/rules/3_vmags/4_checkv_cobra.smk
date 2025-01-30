@@ -26,24 +26,6 @@ rule second_checkv:
     shell:
         """(date && checkv end_to_end -t {threads} -d /work/river/Databases/checkv-db-v1.5 {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
-# Constitution of final viral datasets
-rule final_vmag_dataset:
-    output:
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_no_duplicates.fna"),
-    input:
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
-        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
-    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of HQ viruses (not dereplicated yet)"
-    shell:
-        """
-        cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
-        seqkit rmdup -n {output.viruses_with_duplicates} > {output.viruses_no_duplicates}
-        """
-
 # Extract contigs >= 5kb with at least one viral gene according to checkV for second viral dataset
 rule list_viral_contigs_checkv2:
     output:
@@ -59,17 +41,18 @@ rule list_viral_contigs_checkv2:
         awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' > {output.list_all_proviruses};
         """
 
-rule final_viral_contigs_dataset:
+# Constitution of final viral datasets
+rule final_viral_dataset:
     output:
-        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_with_duplicates.fna"),
-        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_no_duplicates.fna"),
+        viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_with_duplicates.fna"),
+        viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_no_duplicates.fna"),
     input:
-        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_HQ_proviruses.fna"),
-        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
-        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
+        viruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_{completeness}_viruses.fna"),
+        proviruses_checkv1 = os.path.join(RESULTS_DIR, "viruses", "first_checkv", "all_{completeness}_proviruses.fna"),
+        viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_{completeness}_viruses.fna"),
+        proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_{completeness}_proviruses.fna")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of viral contigs (not dereplicated yet)"
+    message: "Establishing final list of HQ viruses (not dereplicated yet)"
     shell:
         """
         cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
