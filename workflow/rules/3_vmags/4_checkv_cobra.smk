@@ -18,13 +18,13 @@ rule second_checkv:
         checkv_proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.fna"),
     input:
         cobra = os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"),
-        db = rules.db_checkv.output,
+        #db = rules.db_checkv.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_second_checkv.log")
     message: "Running the second CheckV per assembly"
     shell:
-        """(date && checkv end_to_end -t {threads} -d $(dirname $(dirname {input.db})) {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d /work/river/Databases/checkv-db-v1.5 {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Constitution of final viral datasets
 rule final_vmag_dataset:
@@ -37,7 +37,7 @@ rule final_vmag_dataset:
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of viruses (not dereplicated yet)"
+    message: "Establishing final list of HQ viruses (not dereplicated yet)"
     shell:
         """
         cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
@@ -52,7 +52,7 @@ rule list_viral_contigs_checkv2:
     input:
         quality = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"),
         proviruses = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "proviruses.txt"),
-    message: "Extracting list of HQ (pro)viruses from second checkV"
+    message: "Extracting list of (pro)viruses from second checkV"
     shell:
         """
         awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' > {output.list_all};
@@ -69,7 +69,7 @@ rule final_viral_contigs_dataset:
         viruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_viruses.fna"),
         proviruses_checkv2 = os.path.join(RESULTS_DIR, "viruses", "second_checkv", "all_HQ_proviruses.fna")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Establishing final list of viruses (not dereplicated yet)"
+    message: "Establishing final list of viral contigs (not dereplicated yet)"
     shell:
         """
         cat {input.viruses_checkv1} {input.proviruses_checkv1} {input.viruses_checkv2} {input.proviruses_checkv2} > {output.viruses_with_duplicates} &&
@@ -81,7 +81,7 @@ rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
         vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
-        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.renamed.contigs", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
         combined_list = expand(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"), assembly=SAMPLES_VIR),
         cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_VIR),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
@@ -94,7 +94,7 @@ rule statistics_second_checkv:
         echo "sample;#all_vibrant;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra" > {output}
         for ass in {params.assemblies}; do
             vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).renamed.contigs/VIBRANT_phages_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs.phages_combined.fna"
-            genomad="{params.results_dir}/viruses/genomad/$(echo $ass).renamed.contigs_summary/$(echo $ass).renamed.contigs_virus.fna"
+            genomad="{params.results_dir}/viruses/genomad/geNomad_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs_summary/$(echo $ass).renamed.contigs_virus.fna"
             combined="{params.results_dir}/viruses/combined_viruses_for_first_checkv/combined_viruses_$(echo $ass).fna"
 
             cobra="{params.results_dir}/viruses/cobra/$(echo $ass)_viruses_post_cobra.fna"
