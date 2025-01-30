@@ -4,4 +4,4 @@ channels:
  - bioconda
  - defaults
 dependencies:
- - genomad=1.7.4
+ - genomad=1.9.0
