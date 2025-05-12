@@ -29,6 +29,12 @@ pharokka_viruses:
   nodes: 1
   n: 1
 
+minimap2_for_cobra:
+  time: "00-30:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
 # short repetitive jobs
 cutadapt:
   time: "00-01:00:00"

@@ -2,13 +2,13 @@
 rule minimap2_for_cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_cobra.bam")
     input:
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.all.contigs.fa"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
         reads1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
         reads2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
     params:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "cobra.yaml")
-    threads: config['minimap2']['threads']
+    threads: config['minimap2_all']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_mapping_for_cobra.log")
     message: "Running minimap2 to prepare COBRA"
     shell:
@@ -37,7 +37,7 @@ rule metabat2_conversion:
 rule cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt"),
     input:
-        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.all.contigs.fa"),
+        all_contigs = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
         viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"),
         all_mapping = os.path.join(RESULTS_DIR, "viruses", "minimap2", "{assembly}_sorted_mapping_for_cobra.bam"),
         all_coverage = os.path.join(RESULTS_DIR, "viruses", "metabat2", "{assembly}_contig_depths_converted.txt"),
@@ -47,7 +47,7 @@ rule cobra:
     message: "Running COBRA"
     shell:
         """(date && mkdir -p $(dirname $(dirname {output})) && rm -r $(dirname {output}) &&
-        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 21 -maxk 255 -o $(dirname {output}) && date) &> {log}"""
+        cobra-meta -t {threads} -f {input.all_contigs} -q {input.viral_contigs} -c {input.all_coverage} -m {input.all_mapping} -a megahit -mink 27 -maxk 127 -o $(dirname {output}) && date) &> {log}"""
 
 # Statistics of viruses obtained post COBRA
 rule statistics_cobra:

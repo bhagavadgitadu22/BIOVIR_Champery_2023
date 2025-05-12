@@ -1,15 +1,21 @@
 # Merge COBRA results for a CheckV quality check
 rule concat_viruses_cobra:
     output: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna")
-    input: os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt")
+    input: 
+        viral_contigs = os.path.join(RESULTS_DIR, "viruses", "prep_cobra", "{assembly}_for_COBRA.fna"),
+        cobra_joints = os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_cobra", "COBRA_joining_summary.txt")
     shell:
         """
-        dir=$(dirname {input})
-        cat $dir/COBRA_category_i_self_circular.fasta > {output}
-        cat $dir/COBRA_category_ii-a_extended_circular_unique.fasta >> {output}
-        cat $dir/COBRA_category_ii-b_extended_partial_unique.fasta >> {output}
-        cat $dir/COBRA_category_ii-c_extended_failed.fasta >> {output}
-        cat $dir/COBRA_category_iii_orphan_end.fasta >> {output}
+        if [ $(wc -l < {input.cobra_joints}) -le 1 ]; then
+            cat {input.viral_contigs} > {output}
+        else
+            dir=$(dirname {input.cobra_joints})
+            cat $dir/COBRA_category_i_self_circular.fasta > {output}
+            cat $dir/COBRA_category_ii-a_extended_circular_unique.fasta >> {output}
+            cat $dir/COBRA_category_ii-b_extended_partial_unique.fasta >> {output}
+            cat $dir/COBRA_category_ii-c_extended_failed.fasta >> {output}
+            cat $dir/COBRA_category_iii_orphan_end.fasta >> {output}
+        fi
         """
 
 rule second_checkv:
@@ -63,8 +69,8 @@ rule final_viral_dataset:
 rule statistics_second_checkv:
     output: os.path.join(RESULTS_DIR, "statistics", "statistics_post_COBRA.csv")
     input:
-        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
-        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.renamed.contigs", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.filtered2000.renamed.contigs", "VIBRANT_phages_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
+        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs_summary", "{assembly}.filtered2000.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
         combined_list = expand(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"), assembly=SAMPLES_VIR),
         cobra_list = expand(os.path.join(RESULTS_DIR, "viruses", "cobra", "{assembly}_viruses_post_cobra.fna"), assembly=SAMPLES_VIR),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "second_checkv", "{assembly}_second_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
@@ -76,8 +82,8 @@ rule statistics_second_checkv:
         """
         echo "sample;#all_vibrant;#all_cobra;#proviruses_cobra;#complete_viruses_cobra;#complete_proviruses_cobra;#HQ_viruses_cobra;#HQ_proviruses_cobra" > {output}
         for ass in {params.assemblies}; do
-            vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).renamed.contigs/VIBRANT_phages_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs.phages_combined.fna"
-            genomad="{params.results_dir}/viruses/genomad/geNomad_$(echo $ass).renamed.contigs/$(echo $ass).renamed.contigs_summary/$(echo $ass).renamed.contigs_virus.fna"
+            vibrant="{params.results_dir}/viruses/vibrant/VIBRANT_$(echo $ass).filtered2000.renamed.contigs/VIBRANT_phages_$(echo $ass).filtered2000.renamed.contigs/$(echo $ass).filtered2000.renamed.contigs.phages_combined.fna"
+            genomad="{params.results_dir}/viruses/genomad/geNomad_$(echo $ass).filtered2000.renamed.contigs/$(echo $ass).filtered2000.renamed.contigs_summary/$(echo $ass).filtered2000.renamed.contigs_virus.fna"
             combined="{params.results_dir}/viruses/combined_viruses_for_first_checkv/combined_viruses_$(echo $ass).fna"
 
             cobra="{params.results_dir}/viruses/cobra/$(echo $ass)_viruses_post_cobra.fna"

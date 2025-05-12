@@ -1,3 +1,13 @@
+rule filter_length_2000:
+    output: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa")
+    input: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa")
+    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
+    threads: config["filter_length"]["threads"]
+    log: os.path.join(RESULTS_DIR, "logs/mapping/assembly_subsampled_{assembly}.log")
+    message: "Remove contigs less than 1.5kb"
+    shell:
+        """(date && seqkit seq -j {threads} --remove-gaps -o {output} -m 2000 {input} && date) &> {log}"""
+
 # VIBRANT: output list of viruses including some proviruses whose names were changed compared to original contigs
 rule db_vibrant:
     output: os.path.join(RESULTS_DIR, "logs/vibrant_db_downloaded.txt")
@@ -8,10 +18,10 @@ rule db_vibrant:
     shell: """(date && download-db.sh && echo "Database downloaded" > {output} && date) &> {log}"""
 
 rule vibrant:
-    output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.filtered2000.renamed.contigs", "VIBRANT_phages_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs.phages_combined.fna")
     input: 
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
-        #db = rules.db_vibrant.output,
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa"),
+        db = rules.db_vibrant.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['vibrant']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_vibrant.log")
@@ -28,14 +38,14 @@ rule db_genomad:
     shell:
         """
         (date && cd $(dirname $(dirname {output})) &&
-        wget -nc https://zenodo.org/records/10594875/files/genomad_db_v1.7.tar.gz && 
+        wget -nc https://zenodo.org/records/14886553/files/genomad_db_v1.9.tar.gz && 
         tar --skip-old-files -zxvf genomad_db_v1.7.tar.gz && date) &> {log}
         """
 
 rule genomad:
-    output: os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.renamed.contigs", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs_summary", "{assembly}.filtered2000.renamed.contigs_virus.fna")
     input: 
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa"),
         db = os.path.join(RESULTS_DIR, "dbs", "genomad_db", "genomad_marker_metadata.tsv"),
     conda: os.path.join(ENV_DIR, "viral_taxonomy.yaml")
     threads: config['genomad']['threads']
@@ -63,8 +73,8 @@ rule combine_vibrant_and_genomad:
         combined_viruses_not_derep = temp(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}_not_derep.fna")),
         combined_viruses = os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"),
     input:
-        vibrant = os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"),
-        genomad = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.renamed.contigs", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"),
+        vibrant = os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.filtered2000.renamed.contigs", "VIBRANT_phages_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs.phages_combined.fna"),
+        genomad = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs_summary", "{assembly}.filtered2000.renamed.contigs_virus.fna"),
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_combined_viruses_for_first_checkv.log")
     message: "Combining viruses for first CheckV"
@@ -90,8 +100,8 @@ rule first_checkv:
 rule run_until_first_checkv:
     output: os.path.join(RESULTS_DIR, "logs", "run_until_first_checkv.done")
     input:
-        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.renamed.contigs", "VIBRANT_phages_{assembly}.renamed.contigs", "{assembly}.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
-        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.renamed.contigs", "{assembly}.renamed.contigs_summary", "{assembly}.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+        vibrant_list = expand(os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.filtered2000.renamed.contigs", "VIBRANT_phages_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs.phages_combined.fna"), assembly=SAMPLES_VIR),
+        genomad_list = expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs_summary", "{assembly}.filtered2000.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
         combined_list = expand(os.path.join(RESULTS_DIR, "viruses", "combined_viruses_for_first_checkv", "combined_viruses_{assembly}.fna"), assembly=SAMPLES_VIR),
         checkv_list = expand(os.path.join(RESULTS_DIR, "viruses", "first_checkv", "{assembly}_first_checkv", "quality_summary.tsv"), assembly=SAMPLES_VIR),
     shell:

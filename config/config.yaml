@@ -17,7 +17,7 @@ vibrant:
 checkv:
   threads: 12
 cobra:
-  threads: 20
+  threads: 30
 vrhyme:
   threads: 20
 blast:
@@ -49,6 +49,8 @@ dRep:
 # Coverage
 minimap2:
   threads: 20
+minimap2_all:
+  threads: 30
 samtools:
   threads: 8
 bedtools:

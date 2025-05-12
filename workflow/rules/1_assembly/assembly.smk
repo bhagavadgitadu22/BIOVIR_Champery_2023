@@ -20,4 +20,3 @@ rule rename_contigs:
     message: "Running renaming of MEGAHIT"
     shell:
         """sed -E 's/>k.*?_/>{wildcards.assembly}_/g' {input} | sed -E 's/ flag=.*$//g' > {output}"""
-

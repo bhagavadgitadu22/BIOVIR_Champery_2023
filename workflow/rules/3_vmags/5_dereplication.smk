@@ -35,7 +35,7 @@ rule viruses_dereplicated:
         list_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.txt"),
         fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_dereplicated.fna"),
     input:
-        fna_viruses_not_derep = rules.ani_for_dereplication.output.fna_viruses_not_derep,
+        fna_viruses_not_derep = rules.ani_for_dereplication.input.fna_viruses_not_derep,
         clustering_results = rules.ani_for_dereplication.output.clustering_results,
     conda: os.path.join(ENV_DIR, "dereplication.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "dereplication_{completeness}_viruses.log")

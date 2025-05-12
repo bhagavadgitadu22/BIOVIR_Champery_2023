@@ -57,7 +57,7 @@ rule statistics:
         rules.statistics_cobra.output,
         rules.statistics_second_checkv.output,
         rules.statistics_final_viral_dataset.output,
-        rules.statistics_mags.output
+        #rules.statistics_mags.output
 
 rule launch_quest:
     input:
