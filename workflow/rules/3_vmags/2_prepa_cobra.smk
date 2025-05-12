@@ -27,16 +27,20 @@ rule list_HQ_checkv:
         grep -q -E -f {output.temp_proviruses} {input.proviruses} && grep -E -f {output.temp_proviruses} "$(dirname {input.quality})/proviruses.txt" > {output.list_HQ_proviruses} || echo "" > {output.list_HQ_proviruses};
         """
 
-# Extracting sequences of HQ viruses and proviruses from checkV
-rule linking_proviruses_files:
+# Extract contigs >= 5kb with at least one viral gene according to checkV
+rule list_viral_contigs_checkv:
     output:
-        txt = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_proviruses.txt"),
-        fna = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_proviruses.fna")
+        list_all = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_viruses.txt"),
+        list_all_proviruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_proviruses.txt"),
     input:
-        txt = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "proviruses.txt"),
-        fna = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "proviruses.fna"),
+        quality = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "quality_summary.tsv"),
+        proviruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "proviruses.txt"),
+    message: "Extracting list of (pro)viruses from first and second checkV"
     shell:
-        """ln -s {input.txt} {input.txt} && ln -s {output.fna} {output.fna}"""
+        """
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' > {output.list_all};
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' > {output.list_all_proviruses};
+        """
 
 rule seq_viruses_checkv:
     output:
