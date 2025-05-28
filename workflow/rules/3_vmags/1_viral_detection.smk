@@ -18,16 +18,18 @@ rule db_vibrant:
     shell: """(date && download-db.sh && echo "Database downloaded" > {output} && date) &> {log}"""
 
 rule vibrant:
-    output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{assembly}.filtered2000.renamed.contigs", "VIBRANT_phages_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs.phages_combined.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{sample}_{type}.filtered2000.renamed.contigs", "VIBRANT_phages_{sample}_{type}.filtered2000.renamed.contigs", "{sample}_{type}.filtered2000.renamed.contigs.phages_combined.fna")
     input: 
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{sample}_{type}_megahit", "{sample}_{type}.filtered2000.renamed.contigs.fa"),
         db = rules.db_vibrant.output,
+    params:
+        virome = lambda wildcards: "-virome" if wildcards.type == "VG" else ""
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['vibrant']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_vibrant.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{sample}_{type}_vibrant.log")
     message: "Running VIBRANT"
     shell:
-        """(date && VIBRANT_run.py -t {threads} -i {input.assembly} -folder $(dirname $(dirname $(dirname {output}))) && date) &> {log}"""
+        """(date && VIBRANT_run.py -t {threads} -i {input.assembly} -folder $(dirname $(dirname $(dirname {output}))) {params.virome} && date) &> {log}"""
 
 # geNomad for extra viruses
 rule db_genomad:
@@ -43,16 +45,18 @@ rule db_genomad:
         """
 
 rule genomad:
-    output: os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered2000.renamed.contigs", "{assembly}.filtered2000.renamed.contigs_summary", "{assembly}.filtered2000.renamed.contigs_virus.fna")
+    output: os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{sample}_{type}.filtered2000.renamed.contigs", "{sample}_{type}.filtered2000.renamed.contigs_summary", "{sample}_{type}.filtered2000.renamed.contigs_virus.fna")
     input: 
-        assembly = os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa"),
+        assembly = os.path.join(RESULTS_DIR, "megahit", "{sample}_{type}_megahit", "{sample}_{type}.filtered2000.renamed.contigs.fa"),
         db = os.path.join(RESULTS_DIR, "dbs", "genomad_db", "genomad_marker_metadata.tsv"),
+    params:
+        virome = lambda wildcards: "metagenome" if wildcards.type == "VG" else "virome"
     conda: os.path.join(ENV_DIR, "viral_taxonomy.yaml")
     threads: config['genomad']['threads']
-    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_genomad.log")
+    log: os.path.join(RESULTS_DIR, "logs", "{sample}_{type}_genomad.log")
     message: "Finding extra viruses with geNomad"
     shell:
-        "(date && genomad end-to-end --threads {threads} --enable-score-calibration --composition metagenome --max-fdr 0.05 {input.assembly} $(dirname $(dirname {output})) $(dirname {input.db}) && date) &> {log}"
+        "(date && genomad end-to-end --threads {threads} --enable-score-calibration --composition {params.virome} --max-fdr 0.05 {input.assembly} $(dirname $(dirname {output})) $(dirname {input.db}) && date) &> {log}"
 
 # First CheckV
 rule db_checkv:

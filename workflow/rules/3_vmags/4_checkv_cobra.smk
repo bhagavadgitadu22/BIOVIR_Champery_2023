@@ -33,7 +33,7 @@ rule second_checkv:
         """(date && checkv end_to_end -t {threads} -d /work/river/Databases/checkv-db-v1.5 {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # Constitution of final viral datasets
-rule final_HQ_viral_dataset:
+rule final_viralcontigs_and_HQ_viral_datasets:
     output:
         viruses_with_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_with_duplicates.fna"),
         viruses_no_duplicates = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "{completeness}_viruses_no_duplicates.fna"),
