@@ -38,8 +38,10 @@ rule list_viral_contigs_checkv:
     message: "Extracting list of (pro)viruses from first and second checkV"
     shell:
         """
-        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' > {output.list_all};
-        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' > {output.list_all_proviruses};
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' | cut -f 1 > {output.list_all};
+        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' | cut -f 1 > {output.list_all_proviruses};
+#        awk '$1>=2' {input.quality} | awk '$3=="No"' | cut -f 1 > {output.list_all};
+#        awk '$1>=2' {input.quality} | awk '$3=="Yes"' | cut -f 1 > {output.list_all_proviruses};
         """
 
 rule seq_viruses_checkv:

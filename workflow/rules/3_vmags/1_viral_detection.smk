@@ -39,7 +39,7 @@ rule db_genomad:
         """
         (date && cd $(dirname $(dirname {output})) &&
         wget -nc https://zenodo.org/records/14886553/files/genomad_db_v1.9.tar.gz && 
-        tar --skip-old-files -zxvf genomad_db_v1.7.tar.gz && date) &> {log}
+        tar --skip-old-files -zxvf genomad_db_v1.9.tar.gz && date) &> {log}
         """
 
 rule genomad:

@@ -32,21 +32,6 @@ rule second_checkv:
     shell:
         """(date && checkv end_to_end -t {threads} -d /work/river/Databases/checkv-db-v1.5 {input.cobra} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
-# Extract contigs >= 5kb with at least one viral gene according to checkV
-rule list_viral_contigs_checkv:
-    output:
-        list_all = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_viruses.txt"),
-        list_all_proviruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "all_proviruses.txt"),
-    input:
-        quality = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "quality_summary.tsv"),
-        proviruses = os.path.join(RESULTS_DIR, "viruses", "{number}_checkv", "{assembly}_{number}_checkv", "proviruses.txt"),
-    message: "Extracting list of (pro)viruses from first and second checkV"
-    shell:
-        """
-        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="No"' > {output.list_all};
-        awk '$1>=2' {input.quality} | awk '$2>=5000' | awk '$3=="Yes"' > {output.list_all_proviruses};
-        """
-
 # Constitution of final viral datasets
 rule final_HQ_viral_dataset:
     output:

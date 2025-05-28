@@ -43,13 +43,24 @@ rule launch_mag_quest:
         coverages_count = os.path.join(RESULTS_DIR, "bins", "coverm", "filtered_coverm_count_for_HQ_bins.tsv"),
         #taxonomies = os.path.join(RESULTS_DIR, "bins", "gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
 
-rule launch_viral_quest:
+rule build_viral_dataset:
+    input:
+        HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),        
+        HQ_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_checkv", "quality_summary.tsv"),
+        all_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_genomad", "all_viruses_dereplicated_annotate", "all_viruses_dereplicated_taxonomy.tsv"),
+        all_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_checkv", "quality_summary.tsv"),
+
+rule build_viral_abundances:
     input:
         HQ_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_HQ_viruses.tsv"),
         HQ_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_HQ_viruses.tsv"),
-        #HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),
-        #all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
-        #all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv"),
+        all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
+        all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv")
+
+rule launch_viral_quest:
+    input:
+        rules.build_viral_dataset.input,
+        rules.build_viral_abundances.input
 
 rule statistics:
     input:

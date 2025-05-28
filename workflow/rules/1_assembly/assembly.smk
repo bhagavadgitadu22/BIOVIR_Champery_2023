@@ -12,7 +12,8 @@ rule megahit:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_megahit.log")
     message: "Running MEGAHIT"
     shell:
-        """(date && megahit --k-min 21 --k-max 255 --k-step 6 -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.assembly} -1 {input.reads1} -2 {input.reads2} && date) &> {log}"""
+#        """(date && megahit --k-min 21 --k-max 255 --k-step 6 -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.assembly} -1 {input.reads1} -2 {input.reads2} && date) &> {log}"""
+        """(date && megahit --presets meta-large -t {threads} -f -o $(dirname {output}) --out-prefix {wildcards.assembly} -1 {input.reads1} -2 {input.reads2} && date) &> {log}"""
 
 rule rename_contigs:
     output: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa")

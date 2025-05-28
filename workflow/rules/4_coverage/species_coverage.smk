@@ -21,7 +21,7 @@ rule minimap2_for_coverage:
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_mapping_for_coverage_{completeness}_{kingdom}.log")
     message: "Running minimap2 to calculate coverage"
     shell:
-        """(date && minimap2 -ax sr --split-prefix temp_{wildcards.sample} -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
+        """(date && minimap2 -ax sr --split-prefix $(dirname {output})/temp_{wildcards.sample}_{wildcards.completeness} -I {params.reference_bases_dealt_at_once} -t {threads} {input.assembly} {input.reads1} {input.reads2} | samtools view -@ {threads} -bS -o {output} && date) &> {log}"""
 
 rule sort_mappings_for_coverage:
     output: os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{sample}_sorted_mapping_for_coverage_{completeness}_{kingdom}.bam")
@@ -89,4 +89,3 @@ rule final_coverage:
     log: os.path.join(RESULTS_DIR, "logs", "coverm_{method}_filter_for_{completeness}_{kingdom}.log")
     shell:
         """(date && python scripts/discarding_absent_species_from_coverages.py {input.coverage} $(echo {input.presence} | cut -d " " -f1) {wildcards.completeness} {wildcards.kingdom} {output} && date) &> {log}"""
-
