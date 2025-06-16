@@ -1,11 +1,7 @@
-rule coverage_subset:
-    input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{assembly}_vs_{assembly_2}_sorted_mapping.bam.bai"), assembly = SAMPLES_MAG, assembly_2 = SAMPLES_MAG)
-
 rule filter_n_reads_all:
     input:
-        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R1_cutadapt.fastq.gz"), assembly2 = SAMPLES_MAG),
-        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R2_cutadapt.fastq.gz"), assembly2 = SAMPLES_MAG)
+        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R1_cutadapt.fastq.gz"), assembly = SAMPLES_MAG),
+        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R2_cutadapt.fastq.gz"), assembly = SAMPLES_MAG)
 
 rule filter_n_reads:
     output:
