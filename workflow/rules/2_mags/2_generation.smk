@@ -12,7 +12,7 @@ rule metabat2_mapping:
     output:
         os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabat_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=get_closest(wildcards.assembly))
+        lambda wildcards: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly=[wildcards.assembly], assembly_2=get_closest(wildcards.assembly))
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:
@@ -51,7 +51,7 @@ rule concoct_prepare:
         cov=os.path.join(RESULTS_DIR,"bins/{assembly}/{assembly}_concoct_cov.txt")
     input:
         contig=rules.filter_length.output,
-        bam=expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=get_closest(wildcards.assembly))
+        bam=lambda wildcards: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly=[wildcards.assembly], assembly_2=get_closest(wildcards.assembly))
     conda:
         os.path.join(ENV_DIR, "binning_concoct.yaml")
     log:
@@ -99,7 +99,7 @@ rule metabinner_coverage:
         temp=temp(os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabinner_temp.txt")),
         final=os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabinner_cov.txt")
     input:
-        expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly_2=get_closest(wildcards.assembly))
+        lambda wildcards: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"), assembly=[wildcards.assembly], assembly_2=get_closest(wildcards.assembly))
     conda:
         os.path.join(ENV_DIR, "binning_meta.yaml")
     threads:

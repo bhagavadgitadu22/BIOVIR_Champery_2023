@@ -1,7 +1,7 @@
 rule filter_n_reads_all:
     input:
-        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R1_cutadapt.fastq.gz"), assembly = SAMPLES_MAG),
-        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R2_cutadapt.fastq.gz"), assembly = SAMPLES_MAG)
+        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R1_cutadapt.fastq.gz"), assembly2 = SAMPLES_MAG),
+        expand(os.path.join(RESULTS_DIR, "tempReads", "{assembly2}_sub_R2_cutadapt.fastq.gz"), assembly2 = SAMPLES_MAG)
 
 rule filter_n_reads:
     output:

@@ -29,7 +29,8 @@ SAMPLES_MAG = ["Alaska_GL156_DN_MG","Alaska_GL156_UP_MG","Alaska_GL157_DN_MG","A
                 "GL53_Up","GL102_UP","GL79_DN","GL56_Down","GL124_DN","GL6_UpB","GL6_Up","GL96_DN","GL5_Down","GL111_UP"]
 
 # Load the sample pairs table
-df = pd.read_csv("/scratch/boutroux/BioVir/logs/list_of_closest_samples_for_binning.tsv", sep="\t")
+import pandas as pd
+df = pd.read_csv("/scratch/boutroux/BioVir/logs/list_of_closest_samples_for_binning.tsv", sep="\t", header=None)
 
 # Build a dictionary: {sample1: [sample2, sample3, ...]}
 pairs_dict = {
