@@ -1,10 +1,13 @@
+rule filter_length_2000_all:
+    input: expand(os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa"), assembly=SAMPLES)
+
 rule filter_length_2000:
     output: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered2000.renamed.contigs.fa")
     input: os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.renamed.contigs.fa")
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config["filter_length"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs/mapping/assembly_subsampled_{assembly}.log")
-    message: "Remove contigs less than 1.5kb"
+    message: "Remove contigs less than 2.0kb"
     shell:
         """(date && seqkit seq -j {threads} --remove-gaps -o {output} -m 2000 {input} && date) &> {log}"""
 
@@ -21,7 +24,9 @@ rule vibrant:
     output: os.path.join(RESULTS_DIR, "viruses", "vibrant", "VIBRANT_{sample}_{type}.filtered2000.renamed.contigs", "VIBRANT_phages_{sample}_{type}.filtered2000.renamed.contigs", "{sample}_{type}.filtered2000.renamed.contigs.phages_combined.fna")
     input: 
         assembly = os.path.join(RESULTS_DIR, "megahit", "{sample}_{type}_megahit", "{sample}_{type}.filtered2000.renamed.contigs.fa"),
-        db = rules.db_vibrant.output,
+        #db = rules.db_vibrant.output,
+        db = "/work/river/Databases/Vibrant/databases",
+        db2 = "/work/river/Databases/Vibrant/files"
     params:
         virome = lambda wildcards: "-virome" if wildcards.type == "VG" else ""
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
@@ -29,7 +34,7 @@ rule vibrant:
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_{type}_vibrant.log")
     message: "Running VIBRANT"
     shell:
-        """(date && VIBRANT_run.py -t {threads} -i {input.assembly} -folder $(dirname $(dirname $(dirname {output}))) {params.virome} && date) &> {log}"""
+        """(date && VIBRANT_run.py -t {threads} -i {input.assembly} -d {input.db} -m {input.db2} -folder $(dirname $(dirname $(dirname {output}))) {params.virome} && date) &> {log}"""
 
 # geNomad for extra viruses
 rule db_genomad:

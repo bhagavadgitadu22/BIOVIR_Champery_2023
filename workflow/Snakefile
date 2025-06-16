@@ -47,7 +47,7 @@ rule build_viral_dataset:
 rule build_viral_abundances:
     input:
         all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
-        all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv")
+        all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv"),
         HQ_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_HQ_viruses.tsv"),
         HQ_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_HQ_viruses.tsv"),
 

@@ -28,7 +28,8 @@ filter_length:
   threads: 4
 filter_n_reads:
   threads: 7
-  read_p: 0.1
+  read_proportion: 0.1
+  read_max: 10000000
 metabat2:
   threads: 14
 concoct:
