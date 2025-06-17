@@ -1,51 +1,40 @@
 rule dereplicate:
     input:
         expand(os.path.join(RESULTS_DIR, "bins/finalBins"))
+    output:
+        touch("status/dereplicate.done")
 
-# Regrouping all MAGs in one folder
-rule cp_mags:
-    output: directory(os.path.join(RESULTS_DIR, "bins/renamed_mags"))
-    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/dastool/das_DASTool_summary.tsv"), assembly = SAMPLES_MAG)
-    message: "Copy MAGs to another folder"
-    shell:
-        """(date && mkdir {output} && for file in $(dirname {input}); do cp $file/das_DASTool_bins/*fa {output}; done && date)"""
-
-# Checking bin quality
-rule db_checkm:
-    output: os.path.join(RESULTS_DIR, "dbs", "CheckM2_database", "uniref100.KO.1.dmnd")
-    log: os.path.join(RESULTS_DIR, "logs/checkm_db.log")
-    conda: os.path.join(ENV_DIR, "binning_drep.yaml")
-    message: "Downloading the CheckM database"
-    shell:
-        """(date && checkm2 database --download --path $(dirname $(dirname {output})) && date) &> {log}"""
-
-rule checkm2:
+# Dereplication using CheckM results
+rule checkmBeforeDrep:
+    input:
+        os.path.join(RESULTS_DIR, "bins/mags_before_drep/MDMCleaner.done")
     output:
         tsv=os.path.join(RESULTS_DIR, "bins/checkm2/quality_report.tsv")
-    input:
-        bins=rules.cp_mags.output,
-        db=rules.db_checkm.output
-    conda: os.path.join(ENV_DIR, "binning_drep.yaml")
+    conda:
+        os.path.join(ENV_DIR, "checkm2.yaml")
     log:
-        out=os.path.join(RESULTS_DIR, "logs/checkm2.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/checkm2.err.log")
-    threads: config["checkm2"]["threads"]
+        out=os.path.join(RESULTS_DIR, "logs/checkm_beforeDrep.out.log"),
+        err=os.path.join(RESULTS_DIR, "logs/checkm_beforeDrep.err.log")
+    threads:
+        config["checkm2"]["threads"]
     params:
-        ext=config["checkm2"]["extension"]
+        ext=config["checkm2"]["extension"],
+        db=config["checkm2"]["db"],
+        checkm2=os.path.join(SUBMODULES, "bin/checkm2"),
     message:
         "Running CheckM2 for directory renamed bins"
     shell:
-        "(date && export CHECKM2DB={input.db} && "
-        "checkm2 predict --threads {threads} -x {params.ext} --input {input.bins} --output-directory $(dirname {output.tsv}) --force && "
+        "(date && "
+        "export CHECKM2DB={params.db} && "
+        "{params.checkm2} predict --threads {threads} -x fasta --input $(dirname {input}) --output-directory $(dirname {output.tsv}) --force && "
         "date) 2> {log.err} > {log.out}"
 
-# Dereplication using CheckM results
 rule dRep_prepare:
     output:
         final=os.path.join(RESULTS_DIR, "bins/checkm2BeforedRep.tsv"),
         temp=temp(os.path.join(RESULTS_DIR, "bins/checkm2_temp.tsv"))
     input:
-        checkm=rules.checkm2.output.tsv
+        checkm=rules.checkmBeforeDrep.output.tsv
     message:
         "Adjusting CheckM output for input to dRep"
     shell:
@@ -59,7 +48,7 @@ rule dRep:
         temp=directory(os.path.join(RESULTS_DIR, "bins/dRep/dereplicated_genomes")),
         final=directory(os.path.join(RESULTS_DIR, "bins/finalBins"))
     input:
-        bins=rules.checkm2.input.bins,
+        bins=rules.checkmBeforeDrep.input,
         check=os.path.join(RESULTS_DIR, "bins/checkm2BeforedRep.tsv")
     conda:
         os.path.join(ENV_DIR, "binning_drep.yaml")
