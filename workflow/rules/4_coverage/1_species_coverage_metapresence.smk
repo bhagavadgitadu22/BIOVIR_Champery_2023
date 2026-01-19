@@ -31,7 +31,7 @@ rule sort_mappings_for_coverage:
     log: os.path.join(RESULTS_DIR, "logs", "{sample}_sorted_mapping_for_coverage_{completeness}_{kingdom}.log")
     message: "Sort mappings minimap2 for calculation of coverages"
     shell:
-        """(date && samtools sort -@ {threads} -o {output} {input} && date) &> {log}"""
+        """(date && samtools view -@ {threads} -b -F 4 {input} | samtools sort -@ {threads} -o {output} && date) &> {log}"""
 
 rule filter_mappings_for_coverage:
     output: os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{sample}_filtered_mapping_for_coverage_{completeness}_{kingdom}.bam")

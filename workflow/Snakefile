@@ -20,22 +20,23 @@ SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
 SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
 
 # for binning using euclidian proximity
-SAMPLES_MAG = ["Alaska_GL156_DN_MG","Alaska_GL156_UP_MG","Alaska_GL157_DN_MG","Alaska_GL157_UP_MG","Alaska_GL158_DN_MG","Alaska_GL158_UP_MG",
-                "Alaska_GL159_DN_MG","Alaska_GL161_DN_MG","Alaska_GL161_UP_MG","Alaska_GL163_DN_MG","Alaska_GL163_UP_MG","Alaska_GL164_DN_MG",
-                "Alaska_GL164_UP_MG","Alaska_GL167_UP_MG","Alaska_GL168_DN_MG","Alaska_GL168_UP_MG","Alaska_GL170_DN_MG","Alaska_GL157_DN_VG",
-                "Alps_Trift_MID_MG","Alps_GL26_DN_VG","Caucasus_GL47_DN_VG","Chile_GL151_UP_MG","Chile_GL153_DN_MG","Chile_GL153_UP_MG",
-                "Chile_GL155_DN_MG","Chile_GL150_UPandDN_VG","Chile_GL152_DN_VG","Ecuador_GL73_DN_VG","Greenland_GL36_DN_VG",
-                "Kirzhigistan_GL122_UPandDN_VG","Nepal_GL115_DN_VG","Norway_GL93_UPandDN_VG","NZ_GL13_DN_VG","Uganda_GL140_DN_VG","GL72_UP",
-                "GL53_Up","GL102_UP","GL79_DN","GL56_Down","GL124_DN","GL6_UpB","GL6_Up","GL96_DN","GL5_Down","GL111_UP"]
+#SAMPLES_MAG = ["Alaska_GL156_DN_MG","Alaska_GL156_UP_MG","Alaska_GL157_DN_MG","Alaska_GL157_UP_MG","Alaska_GL158_DN_MG","Alaska_GL158_UP_MG",
+#                "Alaska_GL159_DN_VG","Alaska_GL161_DN_MG","Alaska_GL161_UP_MG","Alaska_GL163_DN_MG","Alaska_GL163_UP_MG","Alaska_GL164_DN_MG",
+#                "Alaska_GL164_UP_MG","Alaska_GL167_UP_MG","Alaska_GL168_DN_MG","Alaska_GL168_UP_MG","Alaska_GL170_DN_MG","Alaska_GL157_DN_VG",
+#                "Alps_Trift_MID_MG","Alps_GL26_DN_VG","Caucasus_GL47_DN_VG","Chile_GL151_UP_MG","Chile_GL153_DN_MG","Chile_GL153_UP_MG",
+#                "Chile_GL155_DN_MG","Chile_GL150_UPandDN_VG","Chile_GL152_DN_VG","Ecuador_GL73_DN_VG","Greenland_GL36_DN_VG",
+#                "Kirzhigistan_GL122_UPandDN_VG","Nepal_GL115_DN_VG","Norway_GL93_UPandDN_VG","NZ_GL13_DN_VG","Uganda_GL140_DN_VG","GL72_UP",
+#                "GL53_Up","GL102_UP","GL79_DN","GL56_Down","GL124_DN","GL6_UpB","GL6_Up","GL96_DN","GL5_Down"]
+SAMPLES_MAG = SAMPLES_NO_CONTROLS
 
 # Load the sample pairs table
 import pandas as pd
-df = pd.read_csv("/scratch/boutroux/BioVir/logs/list_of_closest_samples_for_binning.tsv", sep="\t", header=None)
+#df = pd.read_csv("/scratch/boutroux/BioVir/logs/list_of_closest_samples_for_binning.tsv", sep="\t", header=None)
 
 # Build a dictionary: {sample1: [sample2, sample3, ...]}
-pairs_dict = {
-    row[0]: row[1:].dropna().tolist() for _, row in df.iterrows()
-}
+#pairs_dict = {
+#    row[0]: row[1:].dropna().tolist() for _, row in df.iterrows()
+#}
 
 #COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
 #COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
@@ -61,6 +62,13 @@ rule build_viral_dataset:
         all_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_checkv", "quality_summary.tsv"),
         HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),        
         HQ_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_checkv", "quality_summary.tsv"),
+
+rule build_all_viral_abundances:
+    input:
+        metapresence_all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
+        metapresence_all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv"),
+        bedtools_all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "bedtools_filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
+        bedtools_all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "bedtools_filtered_coverm_count_for_all_viruses.tsv"),
 
 rule build_viral_abundances:
     input:

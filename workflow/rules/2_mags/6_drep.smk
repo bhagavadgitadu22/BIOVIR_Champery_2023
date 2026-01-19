@@ -7,26 +7,25 @@ rule dereplicate:
 # Dereplication using CheckM results
 rule checkmBeforeDrep:
     input:
-        os.path.join(RESULTS_DIR, "bins/mags_before_drep/MDMCleaner.done")
+        mdm=os.path.join(RESULTS_DIR, "bins/mags_before_drep/MDMCleaner.done"),
+        db=rules.db_checkm.output
     output:
         tsv=os.path.join(RESULTS_DIR, "bins/checkm2/quality_report.tsv")
     conda:
-        os.path.join(ENV_DIR, "checkm2.yaml")
+        os.path.join(ENV_DIR, "binning_drep.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/checkm_beforeDrep.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/checkm_beforeDrep.err.log")
     threads:
         config["checkm2"]["threads"]
     params:
-        ext=config["checkm2"]["extension"],
-        db=config["checkm2"]["db"],
-        checkm2=os.path.join(SUBMODULES, "bin/checkm2"),
+        ext=config["checkm2"]["extension"]
     message:
         "Running CheckM2 for directory renamed bins"
     shell:
         "(date && "
-        "export CHECKM2DB={params.db} && "
-        "{params.checkm2} predict --threads {threads} -x fasta --input $(dirname {input}) --output-directory $(dirname {output.tsv}) --force && "
+        "export CHECKM2DB={input.db} && "
+        "checkm2 predict --threads {threads} -x fa --input $(dirname {input.mdm}) --output-directory $(dirname {output.tsv}) --force && "
         "date) 2> {log.err} > {log.out}"
 
 rule dRep_prepare:
@@ -48,7 +47,7 @@ rule dRep:
         temp=directory(os.path.join(RESULTS_DIR, "bins/dRep/dereplicated_genomes")),
         final=directory(os.path.join(RESULTS_DIR, "bins/finalBins"))
     input:
-        bins=rules.checkmBeforeDrep.input,
+        bins=rules.checkmBeforeDrep.input.mdm,
         check=os.path.join(RESULTS_DIR, "bins/checkm2BeforedRep.tsv")
     conda:
         os.path.join(ENV_DIR, "binning_drep.yaml")
@@ -64,7 +63,7 @@ rule dRep:
         "Running dRep on all MAGs"
     shell:
         "(date && "
-        "dRep dereplicate $(dirname {output.temp}) -p {threads} -comp {params.comp} -con {params.cont} --genomeInfo {input.check} -g {input.bins}/*fa -d && "
+        "dRep dereplicate $(dirname {output.temp}) -p {threads} -comp {params.comp} -con {params.cont} --genomeInfo {input.check} -g $(dirname {input.bins})/*.fa -d && "
         "cp -r {output.temp} {output.final} && date) 2> {log.err} > {log.out}"
 
 rule statistics_mags:
@@ -89,6 +88,7 @@ checkpoint merge_contigs_mags:
 rule concatenate_mags:
     output: os.path.join(RESULTS_DIR, "bins", "concat_mags.fa")
     input: os.path.join(RESULTS_DIR, "bins", "finalMergedBins")
+    log: os.path.join(RESULTS_DIR, "concat/merge_contigs_mags.log")
     message: "Concatenating all dereplicated MAGS"
     shell:
-        """cat {input} > {output}"""
+        """(date && (for f in {input}/*.fa; do echo; cat "$f"; done) > {output} && date) &> {log}"""

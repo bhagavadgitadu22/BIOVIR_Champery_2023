@@ -42,6 +42,8 @@ dasTool:
 checkm2:
   threads: 20
   extension: "fa"
+mdmcleaner:
+  threads: 8
 dRep:
   threads: 28
   comp: 70

@@ -8,8 +8,8 @@ rule mdmcleaner_all:
 # MDMcleaner database and config file
 rule mdmcleaner_db:
     output:
-        db=os.path.join(DB_DIR, "MDMcleaner/"),
-        conf=os.path.join(DB_DIR, "mdmcleaner.config")
+        db=os.path.join(DATABASES_DIR, "MDMcleaner/"),
+        conf=os.path.join(DATABASES_DIR, "mdmcleaner.config")
     log:
         os.path.join(RESULTS_DIR, "logs/mdmcleaner_db.log")
     conda:
@@ -27,15 +27,15 @@ rule mdmcleaner:
     output:
         out=directory(os.path.join(RESULTS_DIR, "bins/MDMcleaner/{magsT}")),
         done=os.path.join(RESULTS_DIR, "bins/MDMcleaner/{magsT}.done"),
-        renamed=os.path.join(RESULTS_DIR, "bins/mags_before_drep/{magsT}.fasta.gz"),
-        final=os.path.join(RESULTS_DIR, "bins/mags_before_drep/{magsT}.fasta")
+        renamed=os.path.join(RESULTS_DIR, "bins/mags_before_drep/{magsT}.fa.gz"),
+        final=os.path.join(RESULTS_DIR, "bins/mags_before_drep/{magsT}.fa")
     input:
         file=rules.cp_mags.output,
         config=rules.mdmcleaner_db.output.conf
     threads:
         config["mdmcleaner"]["threads"]
     params:
-        final=os.path.join(RESULTS_DIR, "bins/MDMcleaner/{magsT}/{magsT}/{magsT}_filtered_kept_contigs.fasta.gz"),
+        final=os.path.join(RESULTS_DIR, "bins/MDMcleaner/{magsT}/{magsT}/{magsT}_filtered_kept_contigs.fa.gz"),
         prefix="{magsT}"
     conda:
         os.path.join(ENV_DIR, "mdmcleaner.yaml")
@@ -57,7 +57,7 @@ rule mdmcleaner:
 
 def get_file_names(wildcards):
     ck_output = checkpoints.get_filtered_mags.get(**wildcards).output[0]
-    return expand(os.path.join(RESULTS_DIR,"bins/mags_before_drep/{magsT}.fasta"),
+    return expand(os.path.join(RESULTS_DIR,"bins/mags_before_drep/{magsT}.fa"),
         magsT=glob_wildcards(os.path.join(ck_output, '{magsT}.fa')).magsT)
 
 rule check_rename:

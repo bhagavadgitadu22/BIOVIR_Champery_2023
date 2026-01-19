@@ -48,7 +48,7 @@ rule get_list_mags:
 
 rule cp_mags:
     input:
-        expand(os.path.join(RESULTS_DIR, "bins/{sample}/DasTool/das_DASTool_summary.tsv"), sample = SAMPLES_MAG)
+        expand(os.path.join(RESULTS_DIR, "bins/{sample}/dastool/das_DASTool_summary.tsv"), sample = SAMPLES_MAG)
     output:
         temp(directory(os.path.join(RESULTS_DIR, "bins/renamed_mags")))
     message:
