@@ -1,7 +1,7 @@
 ### TO-MODIFY: Location of directories
 #reads_dir: "/work/river/BioVir/MergedReads/"
-reads_dir: "/scratch/boutroux/BioVir/cutadapt"
-results_dir: "/scratch/boutroux/BioVir/"
+reads_dir: "/scratch/boutroux/Zhe_viruses/reads"
+results_dir: "/scratch/boutroux/Zhe_viruses/results_dir"
 databases_dir: "/work/river/Databases/"
 
 ### Threads
@@ -16,12 +16,10 @@ vibrant:
   threads: 12
 checkv:
   threads: 12
-cobra:
-  threads: 30
-vrhyme:
-  threads: 20
 blast:
   threads: 4
+beren:
+  threads: 12
 
 # Binning
 filter_length:

@@ -5,8 +5,8 @@ rule cutadapt:
         cut2 = os.path.join(RESULTS_DIR, "cutadapt", "{sample}_R2_cutadapt.fastq.gz"),
         json = os.path.join(RESULTS_DIR, "cutadapt", "{sample}_cutadapt.json"),
     input:
-        read1 = os.path.join(READS_DIR, "{sample}_R1.fastq.gz"),
-        read2 = os.path.join(READS_DIR, "{sample}_R2.fastq.gz"),
+        read1 = os.path.join(READS_DIR, "{sample}_1.fq.gz"),
+        read2 = os.path.join(READS_DIR, "{sample}_2.fq.gz"),
     params:
         adapter_fwd = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA",
         adapter_rev = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT",
