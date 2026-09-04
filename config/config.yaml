@@ -1,7 +1,8 @@
 ### TO-MODIFY: Location of directories
-#reads_dir: "/work/river/BioVir/MergedReads/"
-reads_dir: "/scratch/boutroux/Zhe_viruses/reads"
-results_dir: "/scratch/boutroux/Zhe_viruses/results_dir"
+samples_file: "../data/samples.tsv"
+binning_file: "../data/binning_groups.tsv"
+
+results_dir: "/scratch/boutroux/BioVir"
 databases_dir: "/work/river/Databases/"
 
 ### Threads
@@ -10,43 +11,51 @@ cutadapt:
   threads: 4
 megahit:
   threads: 30
+filter_length:
+  threads: 4
 
 # Viral detection
-vibrant:
-  threads: 12
+genomad:
+  threads: 20
 checkv:
   threads: 12
 blast:
-  threads: 4
-beren:
   threads: 12
 
 # Binning
-filter_length:
-  threads: 4
-filter_n_reads:
-  threads: 7
-  read_proportion: 0.1
-  read_max: 10000000
 metabat2:
-  threads: 14
-concoct:
+  threads: 12
+comebin:
   threads: 20
-metabinner:
-  length: 2000
+binny:
   threads: 20
-dasTool:
+  mem_per_core_gb: 8
+  database: "{databases_dir}/binny"
+metawrap:
   threads: 14
+  completeness: 0
+  contamination: 100
+  repository: "https://github.com/masalgar/metaWRAP.git"
+  commit: "fc04201"
+  checkm2_version: "1.0.1"
 checkm2:
   threads: 20
   extension: "fa"
-mdmcleaner:
-  threads: 8
+  database: "{databases_dir}/checkm2/CheckM2_database/uniref100.KO.1.dmnd"
+gunc:
+  threads: 20
+  database: "{databases_dir}/progenomes_2.1"
 dRep:
   threads: 28
   comp: 70
   cont: 10
+  ani: 0.95
+  coverage: 0.30
 
+# Taxonomy
+gtdbtk:
+  threads: 20
+  
 # Coverage
 minimap2:
   threads: 20
@@ -58,12 +67,6 @@ bedtools:
   threads: 4
 coverm:
   threads: 30
-
-# Taxonomy
-gtdbtk:
-  threads: 20
-genomad:
-  threads: 20
 
 # Analysis
 bakta:

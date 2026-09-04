@@ -7,45 +7,52 @@ configfile: "../config/config.yaml"
 
 # Directories
 ENV_DIR = srcdir("../envs")
-READS_DIR = config["reads_dir"]
+
+SAMPLES_FILE = config["samples_file"]
+BINNING_FILE = config["binning_file"]
+
 RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
+# Expand the shared database-root placeholder used by tool-specific paths.
+for tool in ("binny", "checkm2", "gunc"):
+    if "database" in config.get(tool, {}):
+        config[tool]["database"] = config[tool]["database"].replace(
+            "{databases_dir}", DATABASES_DIR.rstrip("/")
+        )
+
 # Sample variables
-SAMPLES = list(glob_wildcards(os.path.join(READS_DIR, "{sample}_1.fq.gz")))[0]
-SAMPLES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, SAMPLES))
+with open(SAMPLES_FILE) as f:
+    SAMPLE_R1 = {
+        sample: r1
+        for sample, r1 in (
+            line.rstrip("\n").split("\t")[:2]
+            for line in f
+            if line.strip()
+        )
+    }
+
+SAMPLES = list(SAMPLE_R1.keys())
+SAMPLES_NO_CONTROLS = [sample for sample in SAMPLES if "Control" not in sample]
 
 # MAGs and viral detection must not be performed on controls
-#SAMPLES_MAG = list(filter(lambda elmt: ("T6_S1_Water" not in elmt and "T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
-SAMPLES_VIR = list(filter(lambda elmt: ("T5_S1_Coupon" not in elmt and "T5_S2_Coupon" not in elmt), SAMPLES_NO_CONTROLS))
-
-# for binning using euclidian proximity
-#SAMPLES_MAG = ["Alaska_GL156_DN_MG","Alaska_GL156_UP_MG","Alaska_GL157_DN_MG","Alaska_GL157_UP_MG","Alaska_GL158_DN_MG","Alaska_GL158_UP_MG",
-#                "Alaska_GL159_DN_VG","Alaska_GL161_DN_MG","Alaska_GL161_UP_MG","Alaska_GL163_DN_MG","Alaska_GL163_UP_MG","Alaska_GL164_DN_MG",
-#                "Alaska_GL164_UP_MG","Alaska_GL167_UP_MG","Alaska_GL168_DN_MG","Alaska_GL168_UP_MG","Alaska_GL170_DN_MG","Alaska_GL157_DN_VG",
-#                "Alps_Trift_MID_MG","Alps_GL26_DN_VG","Caucasus_GL47_DN_VG","Chile_GL151_UP_MG","Chile_GL153_DN_MG","Chile_GL153_UP_MG",
-#                "Chile_GL155_DN_MG","Chile_GL150_UPandDN_VG","Chile_GL152_DN_VG","Ecuador_GL73_DN_VG","Greenland_GL36_DN_VG",
-#                "Kirzhigistan_GL122_UPandDN_VG","Nepal_GL115_DN_VG","Norway_GL93_UPandDN_VG","NZ_GL13_DN_VG","Uganda_GL140_DN_VG","GL72_UP",
-#                "GL53_Up","GL102_UP","GL79_DN","GL56_Down","GL124_DN","GL6_UpB","GL6_Up","GL96_DN","GL5_Down"]
+SAMPLES_VIR = SAMPLES_NO_CONTROLS
 SAMPLES_MAG = SAMPLES_NO_CONTROLS
 
-# Load the sample pairs table
+# Load the sample pairs table for binning
 import pandas as pd
-#df = pd.read_csv("/scratch/boutroux/BioVir/logs/list_of_closest_samples_for_binning.tsv", sep="\t", header=None)
+df = pd.read_csv(BINNING_FILE, sep="\t", header=0)
 
-# Build a dictionary: {sample1: [sample2, sample3, ...]}
-#pairs_dict = {
-#    row[0]: row[1:].dropna().tolist() for _, row in df.iterrows()
-#}
-
-#COASSEMBLIES = list(set([re.sub(r'_S\d', '', sample) for sample in SAMPLES]))
-#COASSEMBLIES_NO_CONTROLS = list(filter(lambda elmt: "Control" not in elmt, COASSEMBLIES))
-#COASSEMBLIES_MAG = list(filter(lambda elmt: "T6_Water" not in elmt, COASSEMBLIES_NO_CONTROLS))
+pairs_dict = {
+    row["Sample name"]: [s.strip() for s in row["Samples to bin"].split(";")]
+    for _, row in df.iterrows()
+}
 
 ### Rules to include
 # Function to recursively include all .smk files
 def include_smk_files(directory):
-    for root, _, files in os.walk(directory):
+    for root, dirs, files in os.walk(directory):
+        dirs.sort()
         files.sort()
         for file in files:
             if file.endswith('.smk'):
@@ -58,8 +65,9 @@ include_smk_files('rules/')
 # One rule to rule them all
 rule build_viral_dataset:
     input:
-        all_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_genomad", "all_viruses_dereplicated_annotate", "all_viruses_dereplicated_taxonomy.tsv"),
+        all_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_genomad", "all_viruses_annotate", "all_viruses_taxonomy.tsv"),
         all_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_checkv", "quality_summary.tsv"),
+        statistics = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "statistics_viral_dataset.tsv"),
         #HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),        
         #HQ_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_checkv", "quality_summary.tsv"),
 

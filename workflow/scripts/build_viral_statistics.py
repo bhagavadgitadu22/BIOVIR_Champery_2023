@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Combine viral quality, taxonomy, correction, and clustering statistics."""
+
+import argparse
+import csv
+from pathlib import Path
+
+COLUMNS = [
+    "vOTU name", "Contig length (bp)", "CheckV gene count",
+    "CheckV viral genes", "CheckV host genes", "Number of tRNAs",
+    "CheckV quality", "MIUVIG quality", "CheckV completeness",
+    "CheckV completeness_method", "geNomad provirus", "geNomad taxonomy",
+    "Contig length post correction (bp)", "Concatemer correction (bp)",
+    "DTR correction (bp)", "Cluster representative", "Cluster size",
+]
+
+def value(row, *names, default="NA"):
+    for name in names:
+        if name in row and row[name] not in (None, ""):
+            return row[name]
+    return default
+
+def keyed_table(path, *key_names):
+    with open(path, newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        return {value(row, *key_names): row for row in reader}
+
+def correction_data(paths):
+    removed = {}
+    corrected_lengths = {}
+    for path in paths:
+        with open(path, newline="") as handle:
+            for row in csv.DictReader(handle):
+                contig = value(row, "contig_id")
+                if contig == "NA":
+                    continue
+                if value(row, "status") == "corrected":
+                    bp = int(row["original_length"]) - int(row["corrected_length"])
+                else:
+                    bp = 0
+                if contig in removed and removed[contig] != bp:
+                    raise ValueError(f"Conflicting correction values for {contig}")
+                removed[contig] = bp
+                corrected_length = int(row["corrected_length"])
+                if contig in corrected_lengths and corrected_lengths[contig] != corrected_length:
+                    raise ValueError(f"Conflicting corrected lengths for {contig}")
+                corrected_lengths[contig] = corrected_length
+    return removed, corrected_lengths
+
+def clusters(path):
+    result = {}
+    with open(path) as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            representative, members_text = line.rstrip("\n").split("\t", 1)
+            members = [member for member in members_text.split(",") if member]
+            for member in members:
+                if member in result:
+                    raise ValueError(f"Contig occurs in multiple clusters: {member}")
+                result[member] = (representative, len(members))
+    return result
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkv", required=True)
+    parser.add_argument("--genomad-summary", required=True)
+    parser.add_argument("--genomad-taxonomy", required=True)
+    parser.add_argument("--concatemer-report", required=True)
+    parser.add_argument("--dtr-report", required=True)
+    parser.add_argument("--clusters", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+
+    checkv = keyed_table(args.checkv, "contig_id")
+    summary = keyed_table(args.genomad_summary, "seq_name", "contig_id")
+    taxonomy = keyed_table(args.genomad_taxonomy, "seq_name", "contig_id")
+    concatemer, _ = correction_data([args.concatemer_report])
+    dtr, corrected_lengths = correction_data([args.dtr_report])
+    cluster = clusters(args.clusters)
+
+    missing_clusters = set(checkv) - set(cluster)
+    if missing_clusters:
+        preview = ", ".join(sorted(missing_clusters)[:5])
+        raise ValueError(f"{len(missing_clusters)} CheckV contigs lack a cluster ({preview})")
+
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+    with open(args.output, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        for contig, cv in checkv.items():
+            gs = summary.get(contig, {})
+            gt = taxonomy.get(contig, {})
+            representative, size = cluster[contig]
+            coordinates = value(gs, "coordinates", default="NA")
+            genomad_provirus = value(gs, "provirus", "is_provirus", default="NA")
+            if genomad_provirus == "NA" and coordinates != "NA":
+                genomad_provirus = "Yes"
+            elif genomad_provirus == "NA" and gs:
+                genomad_provirus = "No"
+            row = {
+                "vOTU name": contig,
+                "Contig length (bp)": value(cv, "contig_length", "length"),
+                "CheckV gene count": value(cv, "gene_count"),
+                "CheckV viral genes": value(cv, "viral_genes"),
+                "CheckV host genes": value(cv, "host_genes"),
+                "Number of tRNAs": value(cv, "num_trnas", "number_of_trnas", "trna_count", "tRNAs", default=value(gs, "n_trnas", "num_trnas")),
+                "CheckV quality": value(cv, "checkv_quality"),
+                "MIUVIG quality": value(cv, "miuvig_quality"),
+                "CheckV completeness": value(cv, "completeness"),
+                "CheckV completeness_method": value(cv, "completeness_method"),
+                "geNomad provirus": genomad_provirus,
+                "geNomad taxonomy": value(gt, "taxonomy", default=value(gs, "taxonomy")),
+                "Contig length post correction (bp)": corrected_lengths.get(contig, "NA"),
+                "Concatemer correction (bp)": concatemer.get(contig, 0),
+                "DTR correction (bp)": dtr.get(contig, 0),
+                "Cluster representative": representative,
+                "Cluster size": size,
+            }
+            writer.writerow(row)
+
+if __name__ == "__main__":
+    main()

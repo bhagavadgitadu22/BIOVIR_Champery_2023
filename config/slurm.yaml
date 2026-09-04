@@ -11,13 +11,13 @@ megahit:
   nodes: 1
   n: 1
 
-concoct:
-  time: "03-00:00:00"
+genomad:
+  time: "02-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
-metabinner:
+metawrap_refinement:
   time: "02-00:00:00"
   qos: "serial"
   nodes: 1
@@ -35,7 +35,7 @@ minimap2_for_cobra:
   nodes: 1
   n: 1
 
-mdmcleaner_db:
+gunc_run:
   time: "00-30:00:00"
   qos: "serial"
   nodes: 1

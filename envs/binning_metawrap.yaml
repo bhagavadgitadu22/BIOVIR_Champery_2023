@@ -1,0 +1,8 @@
+name: binning_metawrap
+channels:
+  - ursky
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - ursky::metawrap-mg=1.3.2
