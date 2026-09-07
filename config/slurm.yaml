@@ -23,13 +23,7 @@ metawrap_refinement:
   nodes: 1
   n: 1
 
-pharokka_viruses:
-  time: "00-30:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-minimap2_for_cobra:
+pharokka:
   time: "00-30:00:00"
   qos: "serial"
   nodes: 1

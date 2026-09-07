@@ -1,0 +1,8 @@
+name: binning_meta
+channels:
+ - conda-forge
+ - bioconda
+ - defaults
+dependencies:
+ - comebin=1.1.0
+

@@ -14,15 +14,7 @@ megahit:
 filter_length:
   threads: 4
 
-# Viral detection
-genomad:
-  threads: 20
-checkv:
-  threads: 12
-blast:
-  threads: 12
-
-# Binning
+# Bacterial binning
 metabat2:
   threads: 12
 comebin:
@@ -51,6 +43,14 @@ dRep:
   cont: 10
   ani: 0.95
   coverage: 0.30
+
+# Viral detection
+genomad:
+  threads: 20
+checkv:
+  threads: 12
+blast:
+  threads: 12
 
 # Taxonomy
 gtdbtk:

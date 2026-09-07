@@ -35,31 +35,19 @@ rule taxonomy_all_viruses:
         """
 
 # CheckV quality of all viruses
-rule db_checkv:
-    output: os.path.join(RESULTS_DIR, "dbs", "checkv-db-v1.5", "genome_db", "checkv_reps.dmnd")
-    log: os.path.join(RESULTS_DIR, "logs/checkv_db.log")
-    conda: os.path.join(ENV_DIR, "viral_detection.yaml")
-    message: "Downloading the CheckV database"
-    shell:
-        """
-        (date && mkdir -p $(dirname $(dirname {output})) && cd $(dirname $(dirname $(dirname {output}))) &&
-        wget -nc https://portal.nersc.gov/CheckV/checkv-db-v1.5.tar.gz &&
-        tar --skip-old-files -zxvf checkv-db-v1.5.tar.gz && 
-        cd checkv-db-v1.5/genome_db && diamond makedb --in checkv_reps.faa --db checkv_reps && date) &> {log}
-        """
-
 rule checkv_all_viruses:
     output:
         checkv_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_checkv", "quality_summary.tsv"),
     input: 
         #db = rules.db_checkv.output,
+        db = "/work/river/Databases/checkv-db-v1.5",
         fna_viruses_not_derep = rules.all_combined_viruses.output,
     conda: os.path.join(ENV_DIR, "viral_detection.yaml")
     threads: config['checkv']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "final_checkv_for_all_viruses.log")
     message: "Running final CheckV"
     shell:
-        """(date && checkv end_to_end -t {threads} -d /work/river/Databases/checkv-db-v1.5 {input.fna_viruses_not_derep} $(dirname {output.checkv_quality}) && date) &> {log}"""
+        """(date && checkv end_to_end -t {threads} -d {input.db} {input.fna_viruses_not_derep} $(dirname {output.checkv_quality}) && date) &> {log}"""
 
 # get statistics about the viruses
 rule statistics_viral_dataset:

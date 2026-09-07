@@ -5,6 +5,5 @@ channels:
  - defaults
 dependencies:
  - metabat2=2.15
- - comebin=1.1.0
  - binny=2.2.18
 

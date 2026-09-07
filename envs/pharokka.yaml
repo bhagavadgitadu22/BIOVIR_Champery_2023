@@ -4,5 +4,4 @@ channels:
   - bioconda
   - defaults
 dependencies:
-  - pharokka=1.7.3
-  - biopython=1.80
+  - pharokka=1.10.1

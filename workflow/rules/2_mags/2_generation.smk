@@ -73,7 +73,7 @@ rule comebin:
         contig=rules.filter_length_1000.output,
         bamdir=rules.prepare_comebin_bams.output
     conda:
-        os.path.join(ENV_DIR, "binning_meta.yaml")
+        os.path.join(ENV_DIR, "binning_comebin.yaml")
     threads:
         config["comebin"]["threads"]
     log:
