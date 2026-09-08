@@ -50,7 +50,7 @@ rule metawrap_refinement:
     input:
         metabat=rules.metabat2.output,
         comebin=rules.comebin.output,
-        binny=rules.binny.output,
+        metacat=rules.metacat_cluster.output.folder,
         metawrap=rules.install_metawrap_checkm2.output.source,
         checkm2=rules.install_metawrap_checkm2_env.output.checkm2,
         mamba=rules.install_metawrap_checkm2_env.output.mamba
@@ -68,7 +68,7 @@ rule metawrap_refinement:
         out=os.path.join(RESULTS_DIR, "logs/metawrap/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metawrap/{assembly}.err.log")
     message:
-        "Refining MetaBAT2, COMEBin and Binny bins with MetaWRAP"
+        "Refining MetaBAT2, COMEBin and MetaCAT bins with MetaWRAP"
     shell:
         """
         (date &&
@@ -77,7 +77,7 @@ rule metawrap_refinement:
         export PATH={input.metawrap}/bin:$(dirname {input.mamba}):$PATH &&
         test "$(git -C {input.metawrap} rev-parse --short=7 HEAD)" = "{params.fork_commit}" &&
         metawrap bin_refinement -o {params.outdir} -t {threads} \
-            -A {input.metabat} -B {input.comebin}/comebin_res/comebin_res_bins -C {input.binny}/bins \
+            -A {input.metabat} -B {input.comebin} -C {input.metacat} \
             -c {params.completeness} -x {params.contamination} &&
         date) 2> {log.err} > {log.out}
         """

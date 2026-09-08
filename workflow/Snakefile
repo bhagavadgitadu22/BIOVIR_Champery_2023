@@ -15,7 +15,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("binny", "checkm2", "gunc"):
+for tool in ("checkm2", "gunc"):
     if "database" in config.get(tool, {}):
         config[tool]["database"] = config[tool]["database"].replace(
             "{databases_dir}", DATABASES_DIR.rstrip("/")
@@ -62,15 +62,14 @@ def include_smk_files(directory):
 include_smk_files('rules/')
 
 ### Global rules
-# One rule to rule them all
-rule build_viral_dataset:
-    input:
-        all_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_genomad", "all_viruses_annotate", "all_viruses_taxonomy.tsv"),
-        all_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_checkv", "quality_summary.tsv"),
-        statistics = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "statistics_viral_dataset.tsv"),
-        #HQ_taxonomies = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_genomad", "HQ_viruses_dereplicated_annotate", "HQ_viruses_dereplicated_taxonomy.tsv"),        
-        #HQ_quality = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "HQ_viruses_checkv", "quality_summary.tsv"),
+# Make viral and MAG dataset
+rule build_mag_dataset:
+    input: rules.statistics_mag_dataset.output.statistics
 
+rule build_viral_dataset:
+    input: rules.statistics_viral_dataset.output.statistics
+
+# Make abundance tables and calculate USCG abundance
 rule build_all_viral_abundances:
     input:
         metapresence_all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
@@ -85,31 +84,29 @@ rule build_viral_abundances:
         HQ_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_HQ_viruses.tsv"),
         HQ_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_HQ_viruses.tsv"),
 
-rule launch_viral_quest:
-    input:
-        rules.build_viral_dataset.input,
-        rules.build_viral_abundances.input
-
+# One rule to rule them all
 rule launch_mag_quest:
     input:
         coverages_trimmed_mean = os.path.join(RESULTS_DIR, "bins", "coverm", "filtered_coverm_trimmed_mean_for_HQ_bins.tsv"),
         coverages_count = os.path.join(RESULTS_DIR, "bins", "coverm", "filtered_coverm_count_for_HQ_bins.tsv"),
         #taxonomies = os.path.join(RESULTS_DIR, "bins", "gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
 
+rule launch_viral_quest:
+    input:
+        rules.build_viral_dataset.input,
+        rules.build_viral_abundances.input
+
 rule launch_quest:
     input:
         rules.launch_mag_quest.input,
         rules.launch_viral_quest.input
 
+# Additional analysis rules
 rule analysis:
-    output: directory(os.path.join(RESULTS_DIR, "main_results", "analysis"))
     input:
-        HQ_viruses_grodon = rules.global_grodon.output,
+        viral_lifestyle = rules.phastyle.output,
         mags_defense = rules.defenseFinder_all_mags.output,
-        HQ_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_HQ_viruses", "prodigal-gv_defense_finder_systems.tsv"),
-        all_viruses_defense = os.path.join(RESULTS_DIR, "viruses", "defenseFinder_for_all_viruses", "prodigal-gv_defense_finder_systems.tsv"),
-        HQ_viruses_iphop = os.path.join(RESULTS_DIR, "viruses", "iphop_for_all_viruses", "Host_prediction_to_genus_m90.csv"),
-        HQ_viruses_phatyp = os.path.join(RESULTS_DIR, "viruses", "phatyp_for_all_viruses", "out"),
-        all_viruses_phatyp = os.path.join(RESULTS_DIR, "viruses", "phatyp_for_all_viruses", "out")
-    shell:
-        """for f in {input}; do cp $f {output}; done"""
+        viral_defense = rules.antiDefenseFinder_viruses.output,
+        genus_host_predictions = rules.iphop_prediction.output.genus,
+        genome_host_predictions = rules.iphop_prediction.output.genome,
+        grodon = rules.global_grodon.output

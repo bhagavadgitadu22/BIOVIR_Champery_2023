@@ -6,14 +6,10 @@ rule gtdbtk_pre_drep:
     input:
         bins=rules.collect_all_checkm2_bins.output.bins,
         db="/work/river/Databases/GTDBTk/release232/"
-    log:
-        os.path.join(RESULTS_DIR, "logs/gtdbtk_pre_drep.log")
-    conda:
-        os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
-    threads:
-        config["gtdbtk"]["threads"]
-    message:
-        "Assigning GTDB-Tk taxonomy to MAGs before dereplication"
+    log: os.path.join(RESULTS_DIR, "logs/gtdbtk_pre_drep.log")
+    conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
+    threads: config["gtdbtk"]["threads"]
+    message: "Assigning GTDB-Tk taxonomy to MAGs before dereplication"
     shell:
         """
         (date && export GTDBTK_DATA_PATH={input.db} &&

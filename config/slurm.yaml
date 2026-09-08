@@ -3,15 +3,10 @@ __default__:
   qos: "serial"
   nodes: 1
   n: 1
+  extra: ""
 
 # long jobs
 megahit:
-  time: "02-00:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-genomad:
   time: "02-00:00:00"
   qos: "serial"
   nodes: 1
@@ -23,13 +18,19 @@ metawrap_refinement:
   nodes: 1
   n: 1
 
-pharokka:
+gunc_run:
   time: "00-30:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
-gunc_run:
+genomad:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+pharokka:
   time: "00-30:00:00"
   qos: "serial"
   nodes: 1
@@ -48,12 +49,6 @@ filter_length:
   nodes: 1
   n: 1
 
-filter_n_reads:
-  time: "00-01:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
 minimap2:
   time: "00-04:00:00"
   qos: "serial"
@@ -65,3 +60,32 @@ samtools:
   qos: "serial"
   nodes: 1
   n: 1
+
+# GPU jobs
+comebin:
+  time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+
+metacat_cluster:
+  time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+
+phastyle:
+  time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+
+empathi:
+  time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 --mem=140G"

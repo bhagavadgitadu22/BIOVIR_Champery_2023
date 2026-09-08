@@ -1,8 +1,10 @@
 name: binning_meta
 channels:
+ - pytorch
+ - nvidia
  - conda-forge
  - bioconda
  - defaults
 dependencies:
  - comebin=1.1.0
-
+ - pytorch-gpu

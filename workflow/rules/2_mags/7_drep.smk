@@ -45,11 +45,11 @@ rule dRep:
 
 rule final_mag_datasets:
     output:
-        report=os.path.join(RESULTS_DIR, "bins/final_MAG_report.tsv"),
-        representatives=directory(os.path.join(RESULTS_DIR, "bins/finalBins")),
-        hq=directory(os.path.join(RESULTS_DIR, "bins/finalBins_HQ")),
-        representative_names=os.path.join(RESULTS_DIR, "bins/final_representative_MAG_names.txt"),
-        hq_names=os.path.join(RESULTS_DIR, "bins/final_HQ_MAG_names.txt")
+        report=os.path.join(RESULTS_DIR, "bins/final_set_bins/final_MAG_report.tsv"),
+        representatives=directory(os.path.join(RESULTS_DIR, "bins/final_set_bins/finalBins")),
+        hq=directory(os.path.join(RESULTS_DIR, "bins/final_set_bins/finalBins_HQ")),
+        representative_names=os.path.join(RESULTS_DIR, "bins/final_set_bins/final_representative_MAG_names.txt"),
+        hq_names=os.path.join(RESULTS_DIR, "bins/final_set_bins/final_HQ_MAG_names.txt")
     input:
         drep=rules.dRep.output.work,
         report=rules.pre_drep_report.output.report,
@@ -61,9 +61,9 @@ rule final_mag_datasets:
 
 checkpoint merge_contigs_mags:
     output:
-        directory(os.path.join(RESULTS_DIR, "bins/finalMergedBins"))
+        directory(os.path.join(RESULTS_DIR, "bins/final_set_bins/finalMergedBins"))
     input:
-        os.path.join(RESULTS_DIR, "bins/finalBins")
+        os.path.join(RESULTS_DIR, "bins/final_set_bins/finalBins")
     log:
         os.path.join(RESULTS_DIR, "logs/merge_contigs_mags.log")
     shell:
@@ -76,12 +76,32 @@ checkpoint merge_contigs_mags:
 
 rule concatenate_mags:
     output:
-        os.path.join(RESULTS_DIR, "bins/concat_mags.fa")
+        os.path.join(RESULTS_DIR, "bins/final_set_bins/concat_mags.fa")
     input:
-        os.path.join(RESULTS_DIR, "bins/finalMergedBins")
+        os.path.join(RESULTS_DIR, "bins/final_set_bins/finalMergedBins")
     log:
         os.path.join(RESULTS_DIR, "logs/concat/merge_contigs_mags.log")
     message:
         "Concatenating all dereplicated MAGs"
     shell:
         """(date && (for fasta in {input}/*.fa; do echo; cat "$fasta"; done) > {output} && date) &> {log}"""
+
+rule statistics_mag_dataset:
+    output:
+        statistics = os.path.join(RESULTS_DIR, "bins", "final_set_bins", "statistics_mag_dataset.tsv"),
+    input:
+        checkm=rules.collect_all_checkm2_bins.output.quality,
+        gtdbtk_bac=rules.gtdbtk_pre_drep.output.bac,
+        gtdbtk_arc=rules.gtdbtk_pre_drep.output.arc,
+        clusters=rules.dRep.output.work
+    conda: os.path.join(ENV_DIR, "dereplication.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
+    message: "Combining CheckM2, GTDB-Tk, and dRep statistics for every MAG"
+    shell:
+        """(date && python scripts/build_mag_statistics.py \
+            --checkm {input.checkm:q} \
+            --gtdbtk-bac {input.gtdbtk_bac:q} \
+            --gtdbtk-arc {input.gtdbtk_arc:q} \
+            --clusters {input.clusters:q}/data_tables/Cdb.csv \
+            --representatives {input.clusters:q}/dereplicated_genomes \
+            --output {output.statistics:q} && date) &> {log:q}"""

@@ -18,11 +18,11 @@ filter_length:
 metabat2:
   threads: 12
 comebin:
-  threads: 20
-binny:
-  threads: 20
-  mem_per_core_gb: 8
-  database: "{databases_dir}/binny"
+  threads: 8
+  device: "cuda"
+metacat:
+  threads: 8
+  engine: "gpu"
 metawrap:
   threads: 14
   completeness: 0
@@ -30,6 +30,8 @@ metawrap:
   repository: "https://github.com/masalgar/metaWRAP.git"
   commit: "fc04201"
   checkm2_version: "1.0.1"
+
+# Bacterial quality control
 checkm2:
   threads: 20
   extension: "fa"
@@ -43,6 +45,8 @@ dRep:
   cont: 10
   ani: 0.95
   coverage: 0.30
+gtdbtk:
+  threads: 20
 
 # Viral detection
 genomad:
@@ -52,15 +56,9 @@ checkv:
 blast:
   threads: 12
 
-# Taxonomy
-gtdbtk:
-  threads: 20
-  
 # Coverage
 minimap2:
   threads: 20
-minimap2_all:
-  threads: 30
 samtools:
   threads: 8
 bedtools:
@@ -75,7 +73,14 @@ defensefinder:
   threads: 4
 pharokka:
   threads: 20
+defensefinder_virus:
+  threads: 20
+checkamg:
+  threads: 20
 iphop:
   threads: 20
-phatyp:
+
+empathi:
   threads: 20
+phastyle:
+  threads: 8

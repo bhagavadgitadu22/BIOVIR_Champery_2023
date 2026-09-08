@@ -1,0 +1,7 @@
+name: checkamg
+channels:
+  - defaults
+  - conda-forge
+  - bioconda
+dependencies:
+  - checkamg=1.1.1
