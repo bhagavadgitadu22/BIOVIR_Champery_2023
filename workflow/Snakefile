@@ -15,11 +15,15 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gunc"):
+for tool in (
+    "checkm2", "gunc", "gtdbtk", "genomad", "checkv", "bakta",
+    "pharokka", "checkamg", "iphop",
+):
     if "database" in config.get(tool, {}):
-        config[tool]["database"] = config[tool]["database"].replace(
-            "{databases_dir}", DATABASES_DIR.rstrip("/")
-        )
+        database = config[tool]["database"]
+        database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
+        database = database.replace("{databases_dir}", DATABASES_DIR.rstrip("/"))
+        config[tool]["database"] = database
 
 # Sample variables
 with open(SAMPLES_FILE) as f:
@@ -48,15 +52,15 @@ pairs_dict = {
     for _, row in df.iterrows()
 }
 
+def get_binning_group(assembly):
+    """Return the samples contributing differential coverage to one assembly."""
+    return pairs_dict[assembly]
+
 ### Rules to include
 # Function to recursively include all .smk files
 def include_smk_files(directory):
-    for root, dirs, files in os.walk(directory):
-        dirs.sort()
-        files.sort()
-        for file in files:
-            if file.endswith('.smk'):
-                include: os.path.join(root, file)
+    for path in sorted(Path(directory).rglob("*.smk")):
+        include: str(path)
 
 # Include all .smk files from the rules directory and subdirectories
 include_smk_files('rules/')
@@ -69,44 +73,79 @@ rule build_mag_dataset:
 rule build_viral_dataset:
     input: rules.statistics_viral_dataset.output.statistics
 
-# Make abundance tables and calculate USCG abundance
-rule build_all_viral_abundances:
+# Calculate viral and MAG abundances (normalised by USCG)
+rule build_normalised_abundances:
     input:
-        metapresence_all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
-        metapresence_all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv"),
-        bedtools_all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "bedtools_filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
-        bedtools_all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "bedtools_filtered_coverm_count_for_all_viruses.tsv"),
-
-rule build_viral_abundances:
-    input:
-        all_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_all_viruses.tsv"),
-        all_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_all_viruses.tsv"),
-        HQ_coverages_trimmed_mean = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_trimmed_mean_for_HQ_viruses.tsv"),
-        HQ_coverages_count = os.path.join(RESULTS_DIR, "viruses", "coverm", "filtered_coverm_count_for_HQ_viruses.tsv"),
-
-# One rule to rule them all
-rule launch_mag_quest:
-    input:
-        coverages_trimmed_mean = os.path.join(RESULTS_DIR, "bins", "coverm", "filtered_coverm_trimmed_mean_for_HQ_bins.tsv"),
-        coverages_count = os.path.join(RESULTS_DIR, "bins", "coverm", "filtered_coverm_count_for_HQ_bins.tsv"),
-        #taxonomies = os.path.join(RESULTS_DIR, "bins", "gtdbtk_final/classify/gtdbtk.bac120.summary.tsv")
-
-rule launch_viral_quest:
-    input:
-        rules.build_viral_dataset.input,
-        rules.build_viral_abundances.input
-
-rule launch_quest:
-    input:
-        rules.launch_mag_quest.input,
-        rules.launch_viral_quest.input
+        expand(
+            os.path.join(
+                RESULTS_DIR, "{kingdom}", "thebigbam",
+                "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv",
+            ), kingdom=["bins", "viruses"],
+        )
 
 # Additional analysis rules
 rule analysis:
     input:
         viral_lifestyle = rules.phastyle.output,
-        mags_defense = rules.defenseFinder_all_mags.output,
-        viral_defense = rules.antiDefenseFinder_viruses.output,
+        mags_defense = rules.defenseFinder_all_mags.output.systems,
+        viral_defense = rules.antiDefenseFinder_viruses.output.systems,
+        mag_annotations = rules.combine_mag_annotations.output,
+        viral_annotations = rules.combined_viral_annotations.output,
         genus_host_predictions = rules.iphop_prediction.output.genus,
         genome_host_predictions = rules.iphop_prediction.output.genome,
-        grodon = rules.global_grodon.output
+        grodon = rules.global_grodon.output,
+        gfa_component = rules.gfa_component_vs_virus.output.patterns,
+        gfa_virus_links = rules.gfa_virus_vs_virus.output.linked_votus,
+        cds_annotations = expand(
+            os.path.join(
+                RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_cds_characs.tsv"
+            ),
+            kingdom=["bins", "viruses"],
+        ),
+        cds_mapping_patterns = expand(
+            os.path.join(
+                RESULTS_DIR, "{kingdom}", "thebigbam",
+                "thebigbam_cds_mapping_patterns.tsv",
+            ),
+            kingdom=["bins", "viruses"],
+        )
+
+# Inventory only the explicitly declared final scientific products.
+rule create_output_manifest:
+    input:
+        mag_dataset=rules.statistics_mag_dataset.output.statistics,
+        mag_report=rules.final_mag_datasets.output.report,
+        mag_representatives=rules.final_mag_datasets.output.representatives,
+        near_complete_mag_representatives=rules.final_mag_datasets.output.hq,
+        mag_representative_names=rules.final_mag_datasets.output.representative_names,
+        near_complete_mag_names=rules.final_mag_datasets.output.hq_names,
+        mag_inventory=rules.representative_mag_inventory.output.inventory,
+        viral_dataset=rules.statistics_viral_dataset.output.statistics,
+        viral_representatives=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
+        viral_clusters=rules.ani_for_dereplication.output.clustering_results,
+        viral_representative_names=rules.viruses_dereplicated.output.list_viruses_derep,
+        concatemer_report=rules.fix_circular_viral_contigs.output.concatemer_report,
+        dtr_report=rules.fix_circular_viral_contigs.output.dtr_report,
+        assembly_statistics=rules.statistics_assemblies_all.output,
+        uscg_summary=rules.summary_stats_uscg.output.summary,
+        normalised_abundances=expand(
+            os.path.join(
+                RESULTS_DIR, "{kingdom}", "thebigbam",
+                "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv",
+            ),
+            kingdom=["bins", "viruses"],
+        ),
+        analysis=rules.analysis.input
+    output:
+        manifest=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "manifest.tsv"),
+        files=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "files.txt"),
+        checksums=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "SHA256SUMS"),
+        ready=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "READY")
+    params:
+        results_dir=RESULTS_DIR,
+        scan_results_dir=False,
+        allow_empty=True
+    message:
+        "Creating a checked manifest of final scientific results"
+    script:
+        "scripts/build_transfer_manifest.py"

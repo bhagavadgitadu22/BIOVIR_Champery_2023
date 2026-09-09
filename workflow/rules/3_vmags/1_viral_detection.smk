@@ -1,8 +1,8 @@
 rule all_combined_viruses:
     output: os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses.fna"),
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{sample}.filtered1000.renamed.contigs", "{sample}.filtered.renamed.contigs_summary", "{sample}.filtered.renamed.contigs_virus.fna"), sample=SAMPLES_VIR),
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
     log: os.path.join(RESULTS_DIR, "logs", "combining_all_viral_sequences.log")
-    message: "Combining all viral sequences from all samples and removing duplicates"
+    message: "Combining all viral sequences from all samples"
     shell:
         """(date && cat {input} > {output} && date) &> {log}"""
 
@@ -14,8 +14,7 @@ rule genomad:
         fasta = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"),
     input: 
         assembly = rules.filter_length_1000.output,
-        #db = rules.db_genomad.output,
-        db = "/work/river/Databases/genomad_db/genomad_marker_metadata.tsv",
+        db = config["genomad"]["database"]
     params:
         virome = lambda wildcards: "virome" if "VG" in wildcards.assembly else "metagenome"
     conda: os.path.join(ENV_DIR, "viral_taxonomy.yaml")

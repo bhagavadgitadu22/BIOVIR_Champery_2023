@@ -1,4 +1,4 @@
-name: binning_dereplication
+name: binning_drep
 channels:
  - conda-forge
  - bioconda

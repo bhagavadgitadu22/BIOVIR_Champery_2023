@@ -5,7 +5,7 @@ rule gtdbtk_pre_drep:
         arc=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/gtdbtk/classify/gtdbtk.ar53.summary.tsv")
     input:
         bins=rules.collect_all_checkm2_bins.output.bins,
-        db="/work/river/Databases/GTDBTk/release232/"
+        db=config["gtdbtk"]["database"]
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk_pre_drep.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -34,4 +34,4 @@ rule pre_drep_report:
     message:
         "Building the annotated report for all MAGs supplied to dRep"
     script:
-        "../../scripts/build_pre_drep_report.py"
+        "scripts/build_pre_drep_report.py"

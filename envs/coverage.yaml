@@ -1,4 +1,4 @@
-name: viral_coverage
+name: coverage
 channels:
  - conda-forge
  - bioconda

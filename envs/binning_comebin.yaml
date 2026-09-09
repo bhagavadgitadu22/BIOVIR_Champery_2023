@@ -1,4 +1,4 @@
-name: binning_meta
+name: binning_comebin
 channels:
  - pytorch
  - nvidia
@@ -7,4 +7,5 @@ channels:
  - defaults
 dependencies:
  - comebin=1.1.0
- - pytorch-gpu
+ - pytorch=2.13.0
+ - pytorch-cuda=11.8

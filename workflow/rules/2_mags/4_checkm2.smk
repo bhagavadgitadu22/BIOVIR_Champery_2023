@@ -36,4 +36,4 @@ rule collect_all_checkm2_bins:
     message:
         "Collecting all refined MAGs and CheckM2 scores with unique names"
     script:
-        "../../scripts/collect_all_checkm2_bins.py"
+        "scripts/collect_all_checkm2_bins.py"

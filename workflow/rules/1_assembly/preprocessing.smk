@@ -6,7 +6,7 @@ rule cutadapt:
         json = os.path.join(RESULTS_DIR, "cutadapt", "{sample}_cutadapt.json"),
     input:
         read1=lambda wc: SAMPLE_R1[wc.sample],
-        read2=lambda wc: SAMPLE_R1[wc.sample].replace("_R1.fastq.gz", "_R2.fastq.gz"),
+        read2=lambda wc: SAMPLE_R1[wc.sample].replace("_R1.fastq.gz", "_R2.fastq.gz").replace("_R1_001.fastq.gz", "_R2_001.fastq.gz"),
     params:
         adapter_fwd = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA",
         adapter_rev = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT",

@@ -1,0 +1,130 @@
+# Explicit boundaries for moving GPU inputs and outputs between clusters.
+GPU_MAG_ASSEMBLIES = expand(
+    os.path.join(
+        RESULTS_DIR, "megahit", "{assembly}_megahit",
+        "{assembly}.filtered.renamed.contigs.fa",
+    ),
+    assembly=SAMPLES_MAG,
+)
+
+GPU_MAG_BINNING_BAMS = sorted({
+    os.path.join(
+        RESULTS_DIR,
+        "bins", "minimap2", "pairs_merged",
+        f"{assembly}_vs_{sample}_sorted_mapping.bam",
+    )
+    for assembly in SAMPLES_MAG
+    for sample in get_binning_group(assembly)
+})
+
+GPU_MAG_BINNING_BAM_INDEXES = [f"{bam}.bai" for bam in GPU_MAG_BINNING_BAMS]
+
+GPU_MAG_RESULTS = {
+    "comebin": expand(
+        os.path.join(
+            RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"
+        ),
+        assembly=SAMPLES_MAG,
+    ),
+    "metacat": expand(
+        os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/bins"),
+        assembly=SAMPLES_MAG,
+    ),
+}
+
+
+rule prepare_gpu_transfer_mags:
+    input:
+        assemblies=GPU_MAG_ASSEMBLIES,
+        bams=GPU_MAG_BINNING_BAMS,
+        indexes=GPU_MAG_BINNING_BAM_INDEXES
+    output:
+        manifest=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "manifest.tsv"),
+        files=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "files.txt"),
+        checksums=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "SHA256SUMS"),
+        ready=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "READY")
+    params:
+        results_dir=RESULTS_DIR
+    message:
+        "Verifying MAG-binning inputs required on the GPU cluster"
+    script:
+        "scripts/build_transfer_manifest.py"
+
+
+rule prepare_gpu_transfer_viruses:
+    input:
+        viruses=rules.fix_circular_viral_contigs.output.corrected,
+        viral_proteins=rules.pharokka.output.faa
+    output:
+        manifest=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "manifest.tsv"),
+        files=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "files.txt"),
+        checksums=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "SHA256SUMS"),
+        ready=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "READY")
+    params:
+        results_dir=RESULTS_DIR
+    message:
+        "Verifying viral-analysis inputs required on the GPU cluster"
+    script:
+        "scripts/build_transfer_manifest.py"
+
+
+rule prepare_gpu_transfer:
+    input:
+        mags=rules.prepare_gpu_transfer_mags.output.ready,
+        viruses=rules.prepare_gpu_transfer_viruses.output.ready
+
+
+rule gpu_analysis_mags:
+    input:
+        comebin=GPU_MAG_RESULTS["comebin"],
+        metacat=GPU_MAG_RESULTS["metacat"]
+
+
+rule gpu_analysis_viruses:
+    input:
+        phastyle=rules.phastyle.output,
+        empathi=rules.empathi.output
+
+
+rule gpu_analysis:
+    input:
+        mags=rules.gpu_analysis_mags.input,
+        viruses=rules.gpu_analysis_viruses.input
+
+
+rule prepare_cpu_return_mags:
+    input:
+        rules.gpu_analysis_mags.input
+    output:
+        manifest=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "mags", "manifest.tsv"),
+        files=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "mags", "files.txt"),
+        checksums=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "mags", "SHA256SUMS"),
+        ready=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "mags", "READY")
+    params:
+        results_dir=RESULTS_DIR
+    message:
+        "Verifying MAG-binning GPU results required by the CPU workflow"
+    script:
+        "scripts/build_transfer_manifest.py"
+
+
+rule prepare_cpu_return_viruses:
+    input:
+        rules.gpu_analysis_viruses.input
+    output:
+        manifest=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "viruses", "manifest.tsv"),
+        files=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "viruses", "files.txt"),
+        checksums=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "viruses", "SHA256SUMS"),
+        ready=os.path.join(RESULTS_DIR, "transfer", "to_cpu", "viruses", "READY")
+    params:
+        results_dir=RESULTS_DIR
+    message:
+        "Verifying viral GPU results required by the CPU workflow"
+    script:
+        "scripts/build_transfer_manifest.py"
+
+
+rule prepare_cpu_return:
+    input:
+        mags=rules.prepare_cpu_return_mags.output.ready,
+        viruses=rules.prepare_cpu_return_viruses.output.ready

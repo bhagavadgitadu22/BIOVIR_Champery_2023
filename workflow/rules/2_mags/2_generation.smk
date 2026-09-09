@@ -4,9 +4,6 @@ rule mags_generation:
         expand(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"), assembly = SAMPLES_MAG),
         expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/bins"), assembly = SAMPLES_MAG)
 
-def get_binning_group(assembly):
-    return pairs_dict[assembly]
-
 def get_binning_bams(wildcards):
     return expand(
         os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"),
@@ -21,7 +18,7 @@ rule metabat2_mapping:
     input:
         get_binning_bams
     conda:
-        os.path.join(ENV_DIR, "binning_meta.yaml")
+        os.path.join(ENV_DIR, "binning_metabat2.yaml")
     threads:
         config["metabat2"]["threads"]
     log:
@@ -39,7 +36,7 @@ rule metabat2:
         contig=rules.filter_length_1000.output,
         cov=rules.metabat2_mapping.output
     conda:
-        os.path.join(ENV_DIR, "binning_meta.yaml")
+        os.path.join(ENV_DIR, "binning_metabat2.yaml")
     threads:
         config["metabat2"]["threads"]
     log:
@@ -94,7 +91,7 @@ rule metacat_install:
     params:
         prefix=os.path.join(RESULTS_DIR, "software", "metacat"),
         wheel="https://github.com/liu-congcong/MetaCAT/releases/download/v1.0.6/metacat-1.0.6-py3-none-any.whl",
-        cupy="cupy-cuda12x"
+        cupy="cupy-cuda12x==13.3.0"
     conda:
         os.path.join(ENV_DIR, "binning_metacat.yaml")
     log:

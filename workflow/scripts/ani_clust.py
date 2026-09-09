@@ -1,6 +1,39 @@
 #!/usr/bin/env python
 
-import time, resource, platform, sys, argparse, gzip
+import time, resource, platform, sys, argparse, gzip, csv
+
+
+CHECKV_QUALITY_RANK = {
+    "not-determined": 0,
+    "undetermined": 0,
+    "low-quality": 1,
+    "medium-quality": 2,
+    "high-quality": 3,
+    "complete": 4,
+}
+
+
+def parse_checkv(path):
+    """Return CheckV quality and completeness keyed by contig ID."""
+    scores = {}
+    with open(path, newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        required = {"contig_id", "checkv_quality", "completeness"}
+        missing = required - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError("Missing CheckV column(s): " + ", ".join(sorted(missing)))
+        for row in reader:
+            contig_id = row["contig_id"].strip()
+            if not contig_id:
+                continue
+            quality = row["checkv_quality"].strip().lower().replace("_", "-").replace(" ", "-")
+            raw_completeness = row["completeness"].strip().rstrip("%")
+            try:
+                completeness = float(raw_completeness)
+            except ValueError:
+                completeness = -1.0
+            scores[contig_id] = (CHECKV_QUALITY_RANK.get(quality, 0), completeness)
+    return scores
 
 def parse_seqs(path):
     handle = gzip.open(path) if path.split('.')[-1] == 'gz' else open(path)
@@ -41,6 +74,8 @@ def parse_arguments():
         help="""Path to nucleotide sequences""")
     parser.add_argument('--ani', type=str, required=True, metavar='PATH',
         help="""Path to tab-delimited file with fields: [qname, tname, num_alns, ani, qcov, tcov]""")
+    parser.add_argument('--checkv', type=str, required=True, metavar='PATH',
+        help="""Path to CheckV quality_summary.tsv used to select representatives""")
     parser.add_argument('--out', type=str, required=True, metavar='BASENAME',
         help="""Path to output file""")
     parser.add_argument('--exclude', type=str, metavar='PATH',
@@ -65,7 +100,7 @@ args = parse_arguments()
 
 # list seqs, sorted by length
 print("\nreading sequences...")
-seqs = {}
+seq_lengths = {}
 exclude = set([_.rstrip() for _ in open(args['exclude'])]) if args['exclude'] else None
 keep = set([_.rstrip() for _ in open(args['keep'])]) if args['keep'] else None
 for index, r in enumerate(parse_seqs(args['fna'])):
@@ -77,10 +112,16 @@ for index, r in enumerate(parse_seqs(args['fna'])):
     elif keep and id not in keep:
         continue
     else:
-        seqs[id] = len(seq)
-seqs = [x[0] for x in sorted(seqs.items(), key=lambda x: x[1], reverse=True)]
+        seq_lengths[id] = len(seq)
+seqs = [x[0] for x in sorted(seq_lengths.items(), key=lambda x: x[1], reverse=True)]
 print("%s sequences retained from fna" % len(seqs))
 log_time(start)
+
+checkv_scores = parse_checkv(args['checkv'])
+missing_checkv = set(seqs) - set(checkv_scores)
+if missing_checkv:
+    preview = ", ".join(sorted(missing_checkv)[:5])
+    raise ValueError("%s sequences lack CheckV results (%s)" % (len(missing_checkv), preview))
 
 # store edges
 print("\nstoring edges...")
@@ -129,10 +170,28 @@ for seq_id in seqs:
 print("%s total clusters" % len(clust_to_seqs))
 log_time(start)
 
+# Preserve the length-seeded cluster membership above, but select the strongest
+# biological representative within each cluster. ID is the final deterministic
+# tie-breaker (ascending), hence the explicit min after negating numeric scores.
+representative_clusters = []
+for mem_ids in clust_to_seqs.values():
+    representative = min(
+        mem_ids,
+        key=lambda member: (
+            -checkv_scores[member][0],
+            -checkv_scores[member][1],
+            -seq_lengths[member],
+            member,
+        ),
+    )
+    ordered_members = [representative] + sorted(member for member in mem_ids if member != representative)
+    representative_clusters.append((representative, ordered_members))
+representative_clusters.sort(key=lambda cluster: cluster[0])
+
 # write
 print("\nwriting clusters...")
 out = open(args['out'], 'w')
-for seq_id, mem_ids in clust_to_seqs.items():
+for seq_id, mem_ids in representative_clusters:
     out.write(seq_id + '\t' + ','.join(mem_ids)+'\n')
 log_time(start)
 

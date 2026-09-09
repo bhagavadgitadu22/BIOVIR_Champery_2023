@@ -1,7 +1,7 @@
-name: binning_meta
+name: binning_gtdbtk
 channels:
  - conda-forge
  - bioconda
  - defaults
 dependencies:
- - gtdbtk=2.3.2
+ - gtdbtk=2.7.2

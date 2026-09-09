@@ -1,11 +1,6 @@
 rule gunc_run:
     output:
-        report=os.path.join(
-            RESULTS_DIR,
-            "bins/qc/gunc/GUNC."
-            + os.path.basename(config["gunc"]["database"].rstrip("/"))
-            + ".maxCSS_level.tsv",
-        )
+        report=os.path.join(RESULTS_DIR, "bins/qc/gunc/GUNC." + os.path.basename(config["gunc"]["database"].rstrip("/")) + ".maxCSS_level.tsv")
     input:
         bins=rules.collect_all_checkm2_bins.output.bins
     params:

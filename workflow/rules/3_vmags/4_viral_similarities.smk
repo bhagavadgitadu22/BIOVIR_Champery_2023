@@ -3,8 +3,8 @@ rule blast_dereplicated_viruses:
     output:
         blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_dereplicated_viruses_vs_all.tsv"),
     input: 
-        fna_viruses_derep = rules.viruses_dereplicated.output.fna_viruses_derep
-    conda: os.path.join(ENV_DIR, "dereplication.yaml")
+        fna_viruses_derep = rules.all_combined_viruses.output
+    conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
     threads: config['blast']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "blast_between_dereplicated_viruses.log")
     message: "Checking similarities of dereplicated viruses"

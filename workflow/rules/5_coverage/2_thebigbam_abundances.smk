@@ -1,0 +1,59 @@
+# Mapping reads to MAGs
+def choose_input_file(wildcards):
+    if wildcards.kingdom == "bins":
+        return rules.final_mag_datasets.output.representatives
+    elif wildcards.kingdom == "viruses":
+        return rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses
+
+rule thebigbam_mapping:
+    output: 
+        bam = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam"),
+        bai = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam.bai")
+    input:
+        assembly = choose_input_file,
+        read1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
+        read2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
+    params:
+        reference_bases_dealt_at_once = "16G",
+        min_read_identity = config['coverm']['min_read_identity'],
+        min_read_coverage = config['coverm']['min_read_coverage'],
+        circular = lambda wildcards: "--circular" if "viruses" in wildcards.kingdom else ""
+    conda: os.path.join(ENV_DIR, "thebigbam.yaml")
+    threads: config['minimap2']['threads']
+    log: os.path.join(RESULTS_DIR, "logs", "{assembly}_mapping_for_coverage_{kingdom}.log")
+    message: "Running minimap2 to calculate coverage"
+    shell:
+        """(date &&
+        thebigbam mapping-per-sample -t {threads} \
+            -r1 {input.read1:q} -r2 {input.read2:q} -a {input.assembly:q} \
+            --min-read-percent-identity {params.min_read_identity} \
+            --min-read-aligned-percent {params.min_read_coverage} \
+            {params.circular} -o {output.bam:q} &&
+        date) &> {log}"""
+
+rule thebigbam_calculate:
+    output: 
+        db = os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_{kingdom}.db")
+    input:
+        annotation = lambda wildcards: rules.combined_viral_annotations.output if "viruses" in wildcards.kingdom else rules.combine_mag_annotations.output,
+        bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam"), assembly=SAMPLES)
+    params:
+        min_aligned_fraction = lambda wildcards: "" if "viruses" in wildcards.kingdom else "--min_aligned_fraction 10"
+    conda: os.path.join(ENV_DIR, "thebigbam.yaml")
+    threads: config['thebigbam_calculate']['threads']
+    log: os.path.join(RESULTS_DIR, "logs", "thebigbam_calculate_for_{kingdom}.log")
+    shell:
+        """(date &&
+        thebigbam calculate -t {threads} -b {input.bam:q} -g {input.annotation:q} -o {output.db:q} --time --blast {params.min_aligned_fraction} &&
+        date) &> {log}"""
+
+rule thebigbam_export:
+    output: os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}.tsv")
+    input:
+        db = rules.thebigbam_calculate.output.db
+    params:
+        metric = "trimmed_mean",
+    threads: config['thebigbam_mapping']['threads']
+    log: os.path.join(RESULTS_DIR, "logs", "thebigbam_trimmed_mean_coverage_for_{kingdom}.log")
+    shell:
+        """(date && thebigbam export -d {input.db} --metric {params.metric} -o {output} && date) &> {log}"""

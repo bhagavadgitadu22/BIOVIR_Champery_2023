@@ -35,10 +35,10 @@ metawrap:
 checkm2:
   threads: 20
   extension: "fa"
-  database: "{databases_dir}/checkm2/CheckM2_database/uniref100.KO.1.dmnd"
+  database: "${databases_dir}/checkm2/v1.1/CheckM2_database"
 gunc:
   threads: 20
-  database: "{databases_dir}/progenomes_2.1"
+  database: "${databases_dir}/gunc/progenomes_2.1"
 dRep:
   threads: 28
   comp: 70
@@ -47,40 +47,57 @@ dRep:
   coverage: 0.30
 gtdbtk:
   threads: 20
+  database: "${databases_dir}/GTDBTk/release232/"
 
 # Viral detection
 genomad:
   threads: 20
+  database: "${databases_dir}/genomad_db/genomad_marker_metadata.tsv"
 checkv:
   threads: 12
+  database: "${databases_dir}/checkv-db-v1.5"
 blast:
   threads: 12
 
 # Coverage
+pyrodigal:
+  threads: 12
+hmmsearch:
+  threads: 12
 minimap2:
-  threads: 20
+  threads: 12
 samtools:
   threads: 8
-bedtools:
-  threads: 4
 coverm:
-  threads: 30
+  threads: 20
+  min_read_identity: 90
+  min_read_coverage: 75
+thebigbam_mapping:
+  threads: 12
+thebigbam_calculate:
+  threads: 20
 
 # Analysis
 bakta:
   threads: 4
+  database: "${databases_dir}/Bakta_v6/db"
 defensefinder:
   threads: 4
 pharokka:
   threads: 20
+  database: "${databases_dir}/pharokka_db"
 defensefinder_virus:
   threads: 20
 checkamg:
   threads: 20
+  database: "${databases_dir}/checkAMG_db/CheckAMG_db_v1_20260128"
 iphop:
   threads: 20
+  database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"
 
 empathi:
   threads: 20
+  revision: "7e9cccc00b29e11db1c0bfa066167e8026ef981c"
 phastyle:
   threads: 8
+  image: "obalasz/phastyle:v1.1"

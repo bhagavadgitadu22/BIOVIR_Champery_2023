@@ -19,7 +19,25 @@ metawrap_refinement:
   n: 1
 
 gunc_run:
-  time: "00-30:00:00"
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+checkm2:
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+gtdbtk_pre_drep:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+dRep:
+  time: "02-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1
@@ -30,8 +48,74 @@ genomad:
   nodes: 1
   n: 1
 
+blast_before_dereplication:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+blast_dereplicated_viruses:
+  time: "01-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+fix_circular_viral_contigs:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+checkv_all_viruses:
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
 pharokka:
-  time: "00-30:00:00"
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+antiDefenseFinder_viruses:
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+checkamg:
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+denovo_gtdbtk_bacteria:
+  time: "03-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+denovo_gtdbtk_archaea:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+create_iphop_db:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+iphop_prediction:
+  time: "02-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+thebigbam_calculate:
+  time: "01-06:00:00"
   qos: "serial"
   nodes: 1
   n: 1
@@ -43,20 +127,44 @@ cutadapt:
   nodes: 1
   n: 1
 
-filter_length:
+filter_length_1000:
   time: "00-01:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
-minimap2:
-  time: "00-04:00:00"
+mapping_minimap2_for_binning:
+  time: "00-12:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
-samtools:
-  time: "00-02:00:00"
+thebigbam_mapping:
+  time: "00-12:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+minimap2_marker_mapping:
+  time: "00-12:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+metabat2:
+  time: "01-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+metacat_cov:
+  time: "01-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+metacat_seed:
+  time: "01-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1

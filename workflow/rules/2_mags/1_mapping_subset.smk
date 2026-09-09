@@ -16,6 +16,6 @@ rule mapping_minimap2_for_binning:
     shell:
         """(date && 
         minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.cont} {input.read1} {input.read2} | \
-        samtools sort -@ {threads} -o {output.sorted} && \
-        samtools index -@ {threads} -o {output.index} {output.sorted} && \
+        samtools sort -@ {threads} -o {output.sorted} &&
+        samtools index -@ {threads} -o {output.index} {output.sorted} &&
         date) &> {log}"""
