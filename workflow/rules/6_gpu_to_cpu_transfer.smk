@@ -7,17 +7,21 @@ GPU_MAG_ASSEMBLIES = expand(
     assembly=SAMPLES_MAG,
 )
 
-GPU_MAG_BINNING_BAMS = sorted({
-    os.path.join(
-        RESULTS_DIR,
-        "bins", "minimap2", "pairs_merged",
-        f"{assembly}_vs_{sample}_sorted_mapping.bam",
-    )
-    for assembly in SAMPLES_MAG
-    for sample in get_binning_group(assembly)
-})
+def gpu_mag_binning_bams(wildcards):
+    """Resolve binning groups only when the MAG transfer branch is requested."""
+    return sorted({
+        os.path.join(
+            RESULTS_DIR,
+            "bins", "minimap2", "pairs_merged",
+            f"{assembly}_vs_{sample}_sorted_mapping.bam",
+        )
+        for assembly in SAMPLES_MAG
+        for sample in get_binning_group(assembly)
+    })
 
-GPU_MAG_BINNING_BAM_INDEXES = [f"{bam}.bai" for bam in GPU_MAG_BINNING_BAMS]
+
+def gpu_mag_binning_bam_indexes(wildcards):
+    return [f"{bam}.bai" for bam in gpu_mag_binning_bams(wildcards)]
 
 GPU_MAG_RESULTS = {
     "comebin": expand(
@@ -36,8 +40,8 @@ GPU_MAG_RESULTS = {
 rule prepare_gpu_transfer_mags:
     input:
         assemblies=GPU_MAG_ASSEMBLIES,
-        bams=GPU_MAG_BINNING_BAMS,
-        indexes=GPU_MAG_BINNING_BAM_INDEXES
+        bams=gpu_mag_binning_bams,
+        indexes=gpu_mag_binning_bam_indexes
     output:
         manifest=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "manifest.tsv"),
         files=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "mags", "files.txt"),

@@ -7,6 +7,13 @@ revision, but each may configure a different `results_dir`.
 The transfer and execution targets are split into `mags` and `viruses`. The
 unsuffixed targets remain convenient aggregates that run both branches.
 
+The viral branch does not read MAG binning groups. If MAG bins already exist
+and only viral GPU work is needed, use the `_viruses` targets below; old or
+missing entries in `binning_file` will not prevent the workflow from loading.
+The binning groups are validated only when a rule that generates MAG bins or
+`prepare_gpu_transfer_mags` is requested. The unsuffixed aggregate targets
+include the MAG branch and therefore still require valid binning groups.
+
 ## CPU to GPU
 
 On the CPU cluster, choose the branch needed. For MAG binning:

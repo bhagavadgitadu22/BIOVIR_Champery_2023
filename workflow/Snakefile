@@ -54,7 +54,15 @@ pairs_dict = {
 
 def get_binning_group(assembly):
     """Return the samples contributing differential coverage to one assembly."""
-    return pairs_dict[assembly]
+    try:
+        return pairs_dict[assembly]
+    except KeyError:
+        raise KeyError(
+            f"No binning group is configured for assembly {assembly!r} in "
+            f"{BINNING_FILE!r}. This is required only by rules that generate "
+            "MAG bins or prepare their GPU inputs; targets using existing bins "
+            "and viral-only GPU targets do not require it."
+        ) from None
 
 ### Rules to include
 # Function to recursively include all .smk files
