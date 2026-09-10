@@ -6,9 +6,7 @@ import csv
 import re
 from pathlib import Path
 
-
 MAPPING_SUFFIX = re.compile(r"_mapping_for_coverage_(?:bins|viruses)$")
-
 
 def sample_name(column):
     """Convert a theBIGbam BAM-derived column name back to the workflow sample."""
@@ -16,7 +14,6 @@ def sample_name(column):
     if name.endswith(".bam"):
         name = name[:-4]
     return MAPPING_SUFFIX.sub("", name)
-
 
 def read_factors(path, statistic):
     with open(path, newline="") as handle:
@@ -40,13 +37,12 @@ def read_factors(path, statistic):
         raise ValueError(f"No USCG normalisation factors found in {path}")
     return factors
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--abundance", required=True)
     parser.add_argument("--uscg", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--statistic", default="MeanUSCG")
+    parser.add_argument("--statistic", default="MedianUSCG")
     args = parser.parse_args()
 
     factors = read_factors(args.uscg, args.statistic)
@@ -62,9 +58,7 @@ def main():
         samples = [sample_name(column) for column in header[1:]]
         missing = [sample for sample in samples if sample not in factors]
         if missing:
-            raise ValueError(
-                "No USCG factor for abundance sample(s): " + ", ".join(missing)
-            )
+            raise ValueError("No USCG factor for abundance sample(s): " + ", ".join(missing))
 
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -84,7 +78,6 @@ def main():
                     else:
                         normalised.append(str(float(raw_value) / factors[sample]))
                 writer.writerow(normalised)
-
 
 if __name__ == "__main__":
     main()

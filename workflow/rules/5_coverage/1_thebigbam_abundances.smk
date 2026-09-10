@@ -6,13 +6,13 @@ def choose_input_file(wildcards):
         return rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses
 
 rule thebigbam_mapping:
-    output: 
-        bam = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam"),
-        bai = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam.bai")
     input:
         assembly = choose_input_file,
         read1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
-        read2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
+        read2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz")
+    output: 
+        bam = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam"),
+        bai = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam.bai")
     params:
         reference_bases_dealt_at_once = "16G",
         min_read_identity = config['coverm']['min_read_identity'],
@@ -32,11 +32,11 @@ rule thebigbam_mapping:
         date) &> {log}"""
 
 rule thebigbam_calculate:
-    output: 
-        db = os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_{kingdom}.db")
     input:
         annotation = lambda wildcards: rules.combined_viral_annotations.output if "viruses" in wildcards.kingdom else rules.combine_mag_annotations.output,
         bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam"), assembly=SAMPLES)
+    output: 
+        db = os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_{kingdom}.db")
     params:
         min_aligned_fraction = lambda wildcards: "" if "viruses" in wildcards.kingdom else "--min_aligned_fraction 10"
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
@@ -48,9 +48,9 @@ rule thebigbam_calculate:
         date) &> {log}"""
 
 rule thebigbam_export:
-    output: os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}.tsv")
     input:
         db = rules.thebigbam_calculate.output.db
+    output: os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}.tsv")
     params:
         metric = "trimmed_mean",
     threads: config['thebigbam_mapping']['threads']

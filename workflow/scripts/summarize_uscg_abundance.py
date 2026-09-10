@@ -6,9 +6,7 @@ import csv
 import statistics
 from pathlib import Path
 
-
 PREFIX = "counts_per_category_uscg_"
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -47,7 +45,6 @@ def main():
                 len(rows),
                 sum(int(row["Gene_count"]) > 1 for row in rows),
             ])
-
 
 if __name__ == "__main__":
     main()

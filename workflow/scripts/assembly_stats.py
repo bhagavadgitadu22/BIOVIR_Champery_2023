@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 import argparse
 import gzip
 
@@ -18,19 +17,17 @@ def count_fastq_reads(path):
 
     if n_lines % 4 != 0:
         raise ValueError(f"{path}: FASTQ line count is not divisible by 4")
-
+    
     return n_lines // 4
 
 def fasta_stats(path):
     lengths = []
     gc_counts = []
-
     seq = []
 
     def store_sequence(sequence):
         if not sequence:
             return
-
         sequence = "".join(sequence).upper()
         lengths.append(len(sequence))
         gc_counts.append(sequence.count("G") + sequence.count("C"))
@@ -38,13 +35,11 @@ def fasta_stats(path):
     with open_file(path) as f:
         for line in f:
             line = line.strip()
-
             if line.startswith(">"):
                 store_sequence(seq)
                 seq = []
             else:
                 seq.append(line)
-
         store_sequence(seq)
 
     return lengths, gc_counts
@@ -60,15 +55,13 @@ def gc_percent(lengths, gc_counts):
 def n50_l50(lengths):
     if not lengths:
         return 0, 0
-
+    
     lengths = sorted(lengths, reverse=True)
     half = sum(lengths) / 2
-
     cumulative = 0
 
     for i, length in enumerate(lengths, start=1):
         cumulative += length
-
         if cumulative >= half:
             return length, i
 

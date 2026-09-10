@@ -1,12 +1,13 @@
-rule gfa_component_vs_virus:
+rule gfa_reports_per_sample:
     input:
         gfa=rules.fastg2gfa.output,
         viral_statistics=rules.statistics_viral_dataset.output.statistics,
         mag_directory=rules.collect_all_checkm2_bins.output.bins,
         mag_statistics=rules.statistics_mag_dataset.output.statistics
     output:
-        patterns=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_patterns.tsv"),
-        linked_votus=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_linked_votus.tsv")
+        components=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_components.tsv"),
+        viruses=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
+        pairs=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv")
     params:
         min_length=1000
     conda:
@@ -14,7 +15,7 @@ rule gfa_component_vs_virus:
     log:
         os.path.join(RESULTS_DIR, "logs", "gfa_patterns", "{assembly}.log")
     message:
-        "Summarizing the assembly-graph context of viral representatives in {wildcards.assembly}"
+        "Building component, per-vOTU, and vOTU-pair GFA reports for {wildcards.assembly}"
     shell:
         """
         (date && python scripts/gfa_pattern_report.py \
@@ -24,35 +25,43 @@ rule gfa_component_vs_virus:
             --mag-statistics {input.mag_statistics:q} \
             --sample {wildcards.assembly:q} \
             --min-length {params.min_length} \
-            --output {output.patterns:q} \
-            --links-output {output.linked_votus:q} && date) &> {log:q}
+            --components-output {output.components:q} \
+            --viruses-output {output.viruses:q} \
+            --pairs-output {output.pairs:q} && date) &> {log:q}
         """
 
-rule gfa_virus_vs_virus:
+
+rule gfa_component_characteristics:
     input:
-        patterns=expand(
-            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_patterns.tsv"),
-            assembly=SAMPLES_VIR,
-        ),
-        linked_votus=expand(
-            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_linked_votus.tsv"),
+        expand(
+            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_components.tsv"),
             assembly=SAMPLES_VIR,
         )
     output:
-        patterns=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_viral_gfa_patterns.tsv"),
-        linked_votus=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_linked_votus.tsv")
-    log:
-        os.path.join(RESULTS_DIR, "logs", "gfa_patterns", "combine.log")
-    message:
-        "Combining viral assembly-graph reports"
-    shell:
-        """
-        (date &&
-        patterns_tmp={output.patterns:q}.tmp &&
-        links_tmp={output.linked_votus:q}.tmp &&
-        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.patterns:q} > "$patterns_tmp" &&
-        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.linked_votus:q} > "$links_tmp" &&
-        mv "$patterns_tmp" {output.patterns:q} &&
-        mv "$links_tmp" {output.linked_votus:q} &&
-        date) &> {log:q}
-        """
+        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_components.tsv")
+    script:
+        "scripts/combine_tsv.py"
+
+
+rule gfa_component_vs_virus:
+    input:
+        expand(
+            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
+            assembly=SAMPLES_VIR,
+        )
+    output:
+        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_component_vs_virus.tsv")
+    script:
+        "scripts/combine_tsv.py"
+
+
+rule gfa_virus_vs_virus:
+    input:
+        expand(
+            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv"),
+            assembly=SAMPLES_VIR,
+        )
+    output:
+        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_virus_vs_virus.tsv")
+    script:
+        "scripts/combine_tsv.py"

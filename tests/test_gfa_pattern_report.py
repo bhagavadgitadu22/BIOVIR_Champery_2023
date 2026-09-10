@@ -12,115 +12,135 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+def viral_record(identifier, representative=None, length="1000"):
+    return {
+        "virus_id": identifier,
+        "node": identifier.split("_", 1)[1].split("|provirus", 1)[0],
+        "row": {
+            "Cluster representative": representative or identifier,
+            "Contig length (bp)": length,
+            "Contig length post correction (bp)": length,
+        },
+    }
+
+
 class GfaPatternReportTests(unittest.TestCase):
-    def test_oriented_links_components_and_short_bridge(self):
+    def test_parse_gfa_deduplicates_edges_and_preserves_oriented_ends(self):
         with tempfile.TemporaryDirectory() as directory:
             gfa = Path(directory) / "graph.gfa"
             gfa.write_text(
-                "S\tv\t" + "A" * 1200 + "\n"
-                "S\tleft\t" + "C" * 1100 + "\n"
-                "S\tright\t" + "G" * 1300 + "\n"
-                "S\tshort\t" + "T" * 100 + "\n"
-                "S\tremote\t*\tLN:i:1400\n"
-                "L\tleft\t+\tv\t+\t0M\n"
-                "L\tv\t+\tright\t+\t0M\n"
-                "L\tright\t+\tshort\t+\t0M\n"
-                "L\tshort\t+\tremote\t+\t0M\n"
-            )
-            lengths, adjacency, sides = MODULE.parse_gfa(gfa)
-            self.assertEqual(sides["v"]["left"], {"left"})
-            self.assertEqual(sides["v"]["right"], {"right"})
-            component_by_node, components = MODULE.connected_components(adjacency)
-            self.assertIn("remote", components[component_by_node["v"]])
-            self.assertEqual(lengths["remote"], 1400)
-
-    def test_provirus_mapping_and_report_metrics(self):
-        lengths = {"v": 1200, "left": 1100, "right": 1300, "short": 100, "remote": 1400}
-        adjacency = {
-            "v": {"left", "right"}, "left": {"v"}, "right": {"v", "short"},
-            "short": {"right", "remote"}, "remote": {"short"},
-        }
-        sides = {node: {"left": set(), "right": set()} for node in lengths}
-        sides["v"] = {"left": {"left"}, "right": {"right"}}
-        viral_nodes = {"v"}
-        representatives = [(
-            "S_v|provirus_2_1100", "v",
-            {"Contig length (bp)": "1099", "Contig length post correction (bp)": "1000"},
-        )]
-        memberships = defaultdict(set, {"left": {"S__mag1"}, "right": {"S__mag1"}, "remote": {"S__mag2"}})
-        stats = {
-            "S__mag1": {
-                "GTDB-Tk taxonomy": "d__Bacteria;p__P;c__C;o__O;f__F;g__G;s__one",
-                "dRep cluster": "1", "Cluster representative": "S__mag1",
-            },
-            "S__mag2": {
-                "GTDB-Tk taxonomy": "d__Bacteria;p__P;c__C;o__Other;f__;g__;s__",
-                "dRep cluster": "2", "Cluster representative": "S__mag2",
-            },
-        }
-        rows = MODULE.build_rows(
-            "S", lengths, adjacency, sides, viral_nodes, representatives,
-            memberships, stats, 1000,
-        )
-        row = rows[0]
-        self.assertEqual(row["component_members_ge_1kb"], 4)
-        self.assertEqual(row["component_bp_ge_1kb"], 5000)
-        self.assertEqual(row["viral_contigs_ge_1kb"], 1)
-        self.assertEqual(row["mag_count"], 2)
-        self.assertEqual(row["dominant_mag"], "S__mag1")
-        self.assertEqual(row["left_right_same_mag"], "true")
-        self.assertEqual(row["deepest_shared_taxonomic_rank"], "species")
-        self.assertEqual(MODULE.raw_segment("S_v|provirus_2_1100", "S"), "v")
-
-    def test_missing_graph_segment_is_retained(self):
-        lengths = {"present": 1000}
-        adjacency = {"present": set()}
-        sides = {"present": {"left": set(), "right": set()}}
-        reps = [("S_missing", "missing", {"Contig length (bp)": "1000", "Contig length post correction (bp)": "900"})]
-        row = MODULE.build_rows("S", lengths, adjacency, sides, {"missing"}, reps, defaultdict(set), {}, 1000)[0]
-        self.assertEqual(row["graph_segment_found"], "false")
-        self.assertEqual(row["component_id"], "NA")
-
-    def test_duplicate_reciprocal_links_and_self_loop_are_deduplicated(self):
-        with tempfile.TemporaryDirectory() as directory:
-            gfa = Path(directory) / "graph.gfa"
-            gfa.write_text(
-                "S\ta\tAAAA\nS\tb\tCCCC\n"
+                "S\ta\tAAAA\nS\tb\t*\tLN:i:8\n"
                 "L\ta\t+\tb\t+\t0M\nL\ta\t+\tb\t+\t0M\n"
                 "L\tb\t-\ta\t-\t0M\nL\ta\t+\ta\t+\t0M\n"
             )
-            _, adjacency, sides = MODULE.parse_gfa(gfa)
+            lengths, adjacency, sides, edges = MODULE.parse_gfa(gfa)
+            self.assertEqual(lengths["b"], 8)
+            self.assertEqual(edges, {("a", "a"), ("a", "b")})
             self.assertEqual(adjacency["a"], {"a", "b"})
             self.assertEqual(sides["a"]["right"], {"a", "b"})
 
-    def test_missing_taxonomy_and_multi_mag_assignment_are_explicit(self):
+    def test_component_report_includes_isolated_and_virus_free_components(self):
+        lengths = {"v": 1200, "m": 1800, "short": 100, "isolated": 700}
+        adjacency = {"v": {"short"}, "short": {"v", "m"}, "m": {"short"}, "isolated": set()}
+        edges = {("short", "v"), ("m", "short")}
+        memberships = defaultdict(set, {"m": {"S__mag1"}})
+        stats = {"S__mag1": {
+            "GTDB-Tk taxonomy": "d__Bacteria;p__P;c__C;o__O;f__F;g__G;s__one",
+            "dRep cluster": "1", "Cluster representative": "S__mag1",
+        }}
+        rows = MODULE.build_component_rows(
+            "S", lengths, adjacency, edges, {"v"}, memberships, stats, 1000,
+        )
+        self.assertEqual(len(rows), 2)
+        connected = next(row for row in rows if row["graph_segment_count"] == 3)
+        self.assertEqual(connected["segments_ge_1kb"], 2)
+        self.assertEqual(connected["bp_ge_1kb"], 3000)
+        self.assertEqual(connected["dominant_mag"], "S__mag1")
+        isolated = next(row for row in rows if row["component_id"] == "isolated")
+        self.assertEqual(isolated["segments_ge_1kb"], 0)
+
+    def test_majority_taxonomy_counts_multiassigned_segment_once_when_agreed(self):
+        lengths = {"m": 1000, "u": 500}
+        memberships = defaultdict(set, {"m": {"m1", "m2"}})
         stats = {
-            "m1": {"GTDB-Tk taxonomy": "Unclassified", "dRep cluster": "1", "Cluster representative": "m1"},
+            "m1": {"GTDB-Tk taxonomy": "d__Bacteria;p__P", "dRep cluster": "1", "Cluster representative": "m1"},
             "m2": {"GTDB-Tk taxonomy": "d__Bacteria;p__P", "dRep cluster": "2", "Cluster representative": "m2"},
         }
-        self.assertEqual(MODULE.deepest_shared_taxonomy({"m1"}, {"m2"}, stats), ("none", "none"))
-        lengths = {"v": 1000, "n": 1000}
-        adjacency = {"v": {"n"}, "n": {"v"}}
-        sides = {"v": {"left": {"n"}, "right": set()}, "n": {"left": set(), "right": {"v"}}}
-        memberships = defaultdict(set, {"n": {"m1", "m2"}})
-        reps = [("S_v", "v", {"Contig length (bp)": "1000", "Contig length post correction (bp)": "1000"})]
-        row = MODULE.build_rows("S", lengths, adjacency, sides, {"v"}, reps, memberships, stats, 1000)[0]
-        self.assertEqual(row["multi_mag_assignment_in_component"], "true")
-        self.assertEqual(row["neighbor_taxonomy_ambiguous"], "true")
+        self.assertEqual(
+            MODULE.majority_taxonomy({"m", "u"}, lengths, memberships, stats, 1500),
+            ("phylum", "p__P", 1000, "0.666667"),
+        )
+        stats["m2"]["GTDB-Tk taxonomy"] = "d__Bacteria;p__Q"
+        self.assertEqual(
+            MODULE.majority_taxonomy({"m", "u"}, lengths, memberships, stats, 1500),
+            ("domain", "d__Bacteria", 1000, "0.666667"),
+        )
 
-    def test_linked_votus_are_expanded_annotated_and_deduplicated(self):
-        adjacency = {"a": {"b"}, "b": {"a"}}
-        votus = {
-            "a": [("S_a", "S_rep_a"), ("S_a|provirus_1_900", "S_rep_p")],
-            "b": [("S_b", "S_rep_b")],
+    def test_per_virus_report_keeps_nonrepresentatives_and_missing_segments(self):
+        lengths = {"v": 1200, "left": 1100, "right": 1300}
+        adjacency = {"v": {"v", "left", "right"}, "left": {"v"}, "right": {"v"}}
+        sides = {
+            "v": {"left": {"left"}, "right": {"v", "right"}},
+            "left": {"left": set(), "right": {"v"}},
+            "right": {"left": {"v"}, "right": set()},
         }
-        rows = MODULE.build_link_rows(adjacency, votus)
-        self.assertEqual(rows, [
-            {"votu1_representative": "S_rep_a", "votu2_representative": "S_rep_b", "votu1": "S_a", "votu2": "S_b"},
-            {"votu1_representative": "S_rep_p", "votu2_representative": "S_rep_b", "votu1": "S_a|provirus_1_900", "votu2": "S_b"},
-        ])
+        edges = {("v", "v"), ("left", "v"), ("right", "v")}
+        memberships = defaultdict(set, {"left": {"m1"}, "right": {"m1"}})
+        stats = {"m1": {
+            "GTDB-Tk taxonomy": "d__Bacteria;p__P;c__C", "dRep cluster": "1",
+            "Cluster representative": "m1",
+        }}
+        records = [viral_record("S_v", "S_rep"), viral_record("S_missing", "S_rep")]
+        components = MODULE.build_component_rows("S", lengths, adjacency, edges, {"v", "missing"}, memberships, stats, 1000)
+        rows = MODULE.build_virus_rows(
+            "S", lengths, adjacency, sides, {"v", "missing"}, records,
+            memberships, stats, 1000, components,
+        )
+        present = next(row for row in rows if row["virus_id"] == "S_v")
+        self.assertEqual(present["is_cluster_representative"], "false")
+        self.assertEqual(present["parent_segment_has_self_link"], "true")
+        self.assertEqual(present["direct_graph_link_count"], 2)
+        self.assertEqual(present["neighbor_deepest_shared_taxonomic_rank"], "class")
+        missing = next(row for row in rows if row["virus_id"] == "S_missing")
+        self.assertEqual(missing["graph_segment_found"], "false")
+        self.assertEqual(missing["component_id"], "NA")
 
-    def test_full_cli_writes_header_for_sample_without_representatives(self):
+    def test_pair_report_uses_shortest_path_and_reports_equal_paths(self):
+        lengths = {node: 1000 for node in ("a", "b", "c", "d")}
+        adjacency = {"a": {"b", "c"}, "b": {"a", "d"}, "c": {"a", "d"}, "d": {"b", "c"}}
+        sides = {
+            "a": {"left": set(), "right": {"b", "c"}},
+            "b": {"left": {"a"}, "right": {"d"}},
+            "c": {"left": {"a"}, "right": {"d"}},
+            "d": {"left": {"b", "c"}, "right": set()},
+        }
+        memberships = defaultdict(set, {"b": {"m1"}})
+        rows = MODULE.build_pair_rows(
+            "S", lengths, adjacency, sides, {"a", "d"},
+            [viral_record("S_a"), viral_record("S_d")], memberships, 1000,
+        )
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["shortest_path_edge_count"], 2)
+        self.assertEqual(row["equally_short_path_count"], 2)
+        self.assertEqual(row["shortest_path_ambiguous"], "true")
+        self.assertEqual(row["canonical_path_segments"], "a;b;d")
+        self.assertEqual(row["intermediate_mag_segments_ge_1kb"], 1)
+        self.assertEqual(row["votu1_link_end"], "right")
+        self.assertEqual(row["votu2_link_end"], "left")
+
+    def test_pair_report_flags_distinct_votus_on_same_parent(self):
+        lengths, adjacency = {"a": 1000}, {"a": set()}
+        sides = {"a": {"left": set(), "right": set()}}
+        records = [viral_record("S_a"), viral_record("S_a|provirus_1_900")]
+        row = MODULE.build_pair_rows(
+            "S", lengths, adjacency, sides, {"a"}, records, defaultdict(set), 1000,
+        )[0]
+        self.assertEqual(row["same_parent_segment"], "true")
+        self.assertEqual(row["shortest_path_edge_count"], 0)
+        self.assertEqual(row["votu1_link_end"], "NA")
+
+    def test_full_cli_writes_all_headers_without_sample_viruses(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "graph.gfa").write_text("S\tnode\t" + "A" * 1000 + "\n")
@@ -129,14 +149,18 @@ class GfaPatternReportTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerow({"vOTU name": "OTHER_node", "Cluster representative": "OTHER_node", "Contig length (bp)": 1000, "Contig length post correction (bp)": 1000})
             with (root / "mags.tsv").open("w", newline="") as handle:
-                writer = csv.DictWriter(handle, fieldnames=["MAG name", "GTDB-Tk taxonomy", "dRep cluster", "Cluster representative"], delimiter="\t")
-                writer.writeheader()
+                csv.DictWriter(handle, fieldnames=["MAG name", "GTDB-Tk taxonomy", "dRep cluster", "Cluster representative"], delimiter="\t").writeheader()
             (root / "mags").mkdir()
-            output = root / "out.tsv"
-            links_output = root / "links.tsv"
-            MODULE.main(["--gfa", str(root / "graph.gfa"), "--viral-statistics", str(root / "viruses.tsv"), "--mag-directory", str(root / "mags"), "--mag-statistics", str(root / "mags.tsv"), "--sample", "S", "--output", str(output), "--links-output", str(links_output)])
-            self.assertEqual(len(output.read_text().splitlines()), 1)
-            self.assertEqual(len(links_output.read_text().splitlines()), 1)
+            outputs = [root / name for name in ("components.tsv", "viruses-out.tsv", "pairs.tsv")]
+            MODULE.main([
+                "--gfa", str(root / "graph.gfa"), "--viral-statistics", str(root / "viruses.tsv"),
+                "--mag-directory", str(root / "mags"), "--mag-statistics", str(root / "mags.tsv"),
+                "--sample", "S", "--components-output", str(outputs[0]),
+                "--viruses-output", str(outputs[1]), "--pairs-output", str(outputs[2]),
+            ])
+            self.assertEqual(len(outputs[0].read_text().splitlines()), 2)
+            self.assertEqual(len(outputs[1].read_text().splitlines()), 1)
+            self.assertEqual(len(outputs[2].read_text().splitlines()), 1)
 
 
 if __name__ == "__main__":

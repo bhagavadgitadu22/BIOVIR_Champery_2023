@@ -1,9 +1,9 @@
 # Dereplication of the viruses
 rule blast_before_dereplication:
-    output: 
-        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_all_viruses_not_dereplicated.tsv")
     input:
         fna_viruses_not_derep = rules.all_combined_viruses.output
+    output: 
+        blast_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "blastn_all_viruses_not_dereplicated.tsv")
     conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
     threads: config['blast']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "blast_all_vs_all_viruses.log")
@@ -17,33 +17,31 @@ rule blast_before_dereplication:
         """
 
 rule ani_for_dereplication:
-    output: 
-        ani_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "ani_all_viruses_not_dereplicated.tsv"),
-        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_all_viruses_not_dereplicated.tsv"),
     input:
         blast_results = rules.blast_before_dereplication.output.blast_results, 
         fna_viruses_not_derep = rules.all_combined_viruses.output,
-        checkv = os.path.join(
-            RESULTS_DIR, "viruses", "viral_characteristics", "checkv",
-            "quality_summary.tsv",
-        )
+        checkv = os.path.join(RESULTS_DIR, "viruses", "viral_characteristics", "checkv", "quality_summary.tsv")
+    output: 
+        ani_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "ani_all_viruses_not_dereplicated.tsv"),
+        clustering_results = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "clusters_all_viruses_not_dereplicated.tsv"),
     conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "ani_for_dereplication_of_all_viruses.log")
     message: "ANI for dereplication of the viral dataset"
     shell:
         """
         (date && python scripts/ani_calc.py -i {input.blast_results} -o {output.ani_results} &&
-        python scripts/ani_clust.py --fna {input.fna_viruses_not_derep} --ani {output.ani_results} --checkv {input.checkv} --out {output.clustering_results} --min_ani 95 --min_tcov 85 --min_qcov 0 &&
+        python scripts/ani_clust.py --fna {input.fna_viruses_not_derep} --ani {output.ani_results} --checkv {input.checkv} \
+            --out {output.clustering_results} --min_ani 95 --min_tcov 85 --min_qcov 0 &&
         date) &> {log}
         """
 
 rule viruses_dereplicated:
-    output:
-        list_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_dereplicated.txt"),
-        fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_dereplicated.fna"),
     input:
         fna_viruses_not_derep = rules.all_combined_viruses.output,
         clustering_results = rules.ani_for_dereplication.output.clustering_results,
+    output:
+        list_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_dereplicated.txt"),
+        fna_viruses_derep = os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses_dereplicated.fna"),
     conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "dereplication_all_viruses.log")
     message: "Dereplication of the viral dataset"

@@ -6,6 +6,6 @@ channels:
 dependencies:
  - pyrodigal=3.6.3.post1
  - hmmer=3.4
- - seqtk=1.5
- - seqkit=0.8.1
+ - seqtk=1.4
+ - seqkit=2.6.1
  

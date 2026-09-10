@@ -5,7 +5,6 @@ import argparse
 import csv
 from pathlib import Path
 
-
 def read_best_hits(path):
     best = {}
     with Path(path).open() as handle:
@@ -25,12 +24,9 @@ def read_best_hits(path):
                 ) from error
             candidate = (score, -evalue, category)
             current = best.get(gene)
-            if current is None or candidate[:2] > current[:2] or (
-                candidate[:2] == current[:2] and category < current[2]
-            ):
+            if current is None or candidate[:2] > current[:2] or (candidate[:2] == current[:2] and category < current[2]):
                 best[gene] = candidate
     return best
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +45,6 @@ def main():
         for gene in sorted(hits):
             score, negative_evalue, category = hits[gene]
             writer.writerow([gene, category, -negative_evalue, score])
-
 
 if __name__ == "__main__":
     main()

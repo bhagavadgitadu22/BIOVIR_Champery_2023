@@ -13,10 +13,10 @@ rule phastyle_install:
 
 # GPU
 rule phastyle:
-    output: os.path.join(RESULTS_DIR, "viruses", "viral_characteristics", "phastyle", "output_predictions.tsv")
     input: 
         viruses = rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         phastyle_sif = rules.phastyle_install.output,
+    output: os.path.join(RESULTS_DIR, "viruses", "viral_characteristics", "phastyle", "output_predictions.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "phastyle_viruses.log")
     conda: os.path.join(ENV_DIR, "phastyle.yaml")
     threads: config['phastyle']['threads']    

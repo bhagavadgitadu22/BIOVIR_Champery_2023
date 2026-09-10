@@ -57,7 +57,7 @@ rule prepare_gpu_transfer_mags:
 
 rule prepare_gpu_transfer_viruses:
     input:
-        viruses=rules.fix_circular_viral_contigs.output.corrected,
+        viruses=rules.combine_corrected_viral_contigs.output.corrected,
         viral_proteins=rules.pharokka.output.faa
     output:
         manifest=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "manifest.tsv"),

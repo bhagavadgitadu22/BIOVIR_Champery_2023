@@ -60,7 +60,7 @@ blast_dereplicated_viruses:
   nodes: 1
   n: 1
 
-fix_circular_viral_contigs:
+fix_circular_viral_contigs_per_sample:
   time: "02-00:00:00"
   qos: "serial"
   nodes: 1
@@ -78,7 +78,7 @@ pharokka:
   nodes: 1
   n: 1
 
-antiDefenseFinder_viruses:
+antiDefenseFinder_virus_shard:
   time: "01-06:00:00"
   qos: "serial"
   nodes: 1

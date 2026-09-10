@@ -50,7 +50,7 @@ class UscgProcessingTests(unittest.TestCase):
                 row = next(csv.DictReader(handle, delimiter="\t"))
             self.assertEqual(row["Observed_marker_categories"], "2")
             self.assertEqual(row["Duplicated_marker_categories"], "1")
-            self.assertEqual(float(row["MeanUSCG"]), 7.5)
+            self.assertEqual(float(row["MedianUSCG"]), 7.5)
 
 
 if __name__ == "__main__":

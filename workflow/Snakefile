@@ -15,10 +15,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in (
-    "checkm2", "gunc", "gtdbtk", "genomad", "checkv", "bakta",
-    "pharokka", "checkamg", "iphop",
-):
+for tool in ("checkm2", "gunc", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
@@ -74,6 +71,10 @@ def include_smk_files(directory):
 include_smk_files('rules/')
 
 ### Global rules
+# Make all assemblies
+rule build_assemblies:
+    input: rules.statistics_assemblies_all.output
+
 # Make viral and MAG dataset
 rule build_mag_dataset:
     input: rules.statistics_mag_dataset.output.statistics
@@ -85,10 +86,19 @@ rule build_viral_dataset:
 rule build_normalised_abundances:
     input:
         expand(
-            os.path.join(
-                RESULTS_DIR, "{kingdom}", "thebigbam",
-                "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv",
-            ), kingdom=["bins", "viruses"],
+            os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv"),
+            kingdom=["bins", "viruses"],
+        )
+
+rule build_mapping_patterns:
+    input:
+        tbb_viral_annotations=expand(
+            os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_characs.tsv"),
+            kingdom=["viruses"],
+        ),
+        tbb_viral_mappings=expand(
+            os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_cds_mapping_patterns.tsv"),
+            kingdom=["bins", "viruses"],
         )
 
 # Additional analysis rules
@@ -102,21 +112,11 @@ rule analysis:
         genus_host_predictions = rules.iphop_prediction.output.genus,
         genome_host_predictions = rules.iphop_prediction.output.genome,
         grodon = rules.global_grodon.output,
-        gfa_component = rules.gfa_component_vs_virus.output.patterns,
-        gfa_virus_links = rules.gfa_virus_vs_virus.output.linked_votus,
-        cds_annotations = expand(
-            os.path.join(
-                RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_cds_characs.tsv"
-            ),
-            kingdom=["bins", "viruses"],
-        ),
-        cds_mapping_patterns = expand(
-            os.path.join(
-                RESULTS_DIR, "{kingdom}", "thebigbam",
-                "thebigbam_cds_mapping_patterns.tsv",
-            ),
-            kingdom=["bins", "viruses"],
-        )
+        gfa_components = rules.gfa_component_characteristics.output,
+        gfa_component_vs_virus = rules.gfa_component_vs_virus.output,
+        gfa_virus_vs_virus = rules.gfa_virus_vs_virus.output,
+        tbb_viral_annotations = rules.build_mapping_patterns.input.tbb_viral_annotations,
+        tbb_viral_mappings = rules.build_mapping_patterns.input.tbb_viral_mappings
 
 # Inventory only the explicitly declared final scientific products.
 rule create_output_manifest:
@@ -132,17 +132,11 @@ rule create_output_manifest:
         viral_representatives=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         viral_clusters=rules.ani_for_dereplication.output.clustering_results,
         viral_representative_names=rules.viruses_dereplicated.output.list_viruses_derep,
-        concatemer_report=rules.fix_circular_viral_contigs.output.concatemer_report,
-        dtr_report=rules.fix_circular_viral_contigs.output.dtr_report,
+        concatemer_report=rules.combine_corrected_viral_contigs.output.concatemer_report,
+        dtr_report=rules.combine_corrected_viral_contigs.output.dtr_report,
         assembly_statistics=rules.statistics_assemblies_all.output,
         uscg_summary=rules.summary_stats_uscg.output.summary,
-        normalised_abundances=expand(
-            os.path.join(
-                RESULTS_DIR, "{kingdom}", "thebigbam",
-                "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv",
-            ),
-            kingdom=["bins", "viruses"],
-        ),
+        normalised_abundances=rules.build_normalised_abundances.input,
         analysis=rules.analysis.input
     output:
         manifest=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "manifest.tsv"),

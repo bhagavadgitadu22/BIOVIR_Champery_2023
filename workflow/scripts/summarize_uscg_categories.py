@@ -6,7 +6,6 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-
 CATEGORY_ALIASES = {
     "Ribosomal_L24e": "ribosomal_L24",
     "Ribosomal_S17e": "Ribosomal_S17",
@@ -14,7 +13,6 @@ CATEGORY_ALIASES = {
     "Ribosomal_S3Ae": "Ribosomal_S3_C",
     "Ribosomal_S8e": "Ribosomal_S8",
 }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -62,7 +60,6 @@ def main():
         writer.writerow(["Category", "Sum", "Gene_count"])
         for category in sorted(sums):
             writer.writerow([category, sums[category], gene_counts[category]])
-
 
 if __name__ == "__main__":
     main()

@@ -1,20 +1,19 @@
 # protein annotation of all viruses dereplicated
 rule pharokka:
+    input: 
+        viruses = rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
+        db = config["pharokka"]["database"]
     output:
 	    gbk = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gbk"),
 	    gff = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gff"),
 	    faa = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv.faa")
-    input: 
-        viruses = rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
-        db = config["pharokka"]["database"]
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_viruses.log")
     conda: os.path.join(ENV_DIR, "pharokka.yaml")
     threads: config['pharokka']['threads']
     message: "Running pharokka on all viral contigs"
     shell:
         """(date && 
-        pharokka.py --force -t {threads} --meta --keep_raw_prodigal \
-            -d {input.db} -i {input.viruses} -o $(dirname {output.gbk}) && 
+        pharokka.py --force -t {threads} --meta --keep_raw_prodigal -d {input.db} -i {input.viruses} -o $(dirname {output.gbk}) && 
         date) &> {log}"""
 
 # empathi on viral contigs
@@ -40,11 +39,10 @@ rule empathi_install:
 
 # GPU
 rule empathi:
-    output:
-        os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses.csv")
     input: 
         pharokka = rules.pharokka.output.faa,
         installation = rules.empathi_install.output
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses.csv")
     params:
         outdir = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi")
     log: os.path.join(RESULTS_DIR, "logs", "empathi_viruses.log")
@@ -54,37 +52,79 @@ rule empathi:
     shell:
         """(date && 
         mkdir -p {params.outdir:q} &&
-        {input.installation:q}/venv/bin/python \
-            {input.installation:q}/empathi/src/empathi/empathi.py \
-            {input.pharokka:q} viruses \
-            --models_folder {input.installation:q}/empathi/models \
-            --output_folder {params.outdir:q} \
-            --threads {threads} --confidence 0.50 &&
+        {input.installation:q}/venv/bin/python {input.installation:q}/empathi/src/empathi/empathi.py {input.pharokka:q} viruses \
+            --models_folder {input.installation:q}/empathi/models --output_folder {params.outdir:q} --threads {threads} --confidence 0.50 &&
         date) &> {log}"""
 
-# defenseFinder on viruses
+# defenseFinder on viral contigs
+# Split the viral proteome into balanced non-empty shards for DefenseFinder.
+checkpoint split_viral_proteins_for_antidefense:
+    input:
+        proteins=rules.pharokka.output.faa,
+        gff=rules.pharokka.output.gff
+    output:
+        shards=directory(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "proteins"))
+    params:
+        shard_count=config["defensefinder_virus"]["shards"]
+    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
+    message: "Splitting the viral proteome into up to 100 balanced DefenseFinder shards"
+    script:
+        "scripts/split_fasta_shards.py"
+
+def antidefense_shard_ids(wildcards):
+    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
+    with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
+        next(handle)
+        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
+
+def antidefense_shard_input(wildcards):
+    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
+    return os.path.join(shard_dir, f"{wildcards.chunk}.faa")
+
+def antidefense_shard_outputs(kind):
+    def resolve(wildcards):
+        return expand(
+            os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", f"{{chunk}}_defense_finder_{kind}.tsv"),
+            chunk=antidefense_shard_ids(wildcards),
+        )
+    return resolve
+
+rule antiDefenseFinder_virus_shard:
+    input:
+        proteins=antidefense_shard_input,
+        update=rules.defenseFinder_update.output
+    output:
+        systems=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv")),
+        genes=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv"))
+    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_viruses", "{chunk}.log")
+    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
+    threads: config['defensefinder_virus']['threads']
+    message: "Running DefenseFinder on viral protein shard {wildcards.chunk}"
+    shell:
+        """
+        (date &&
+        defense-finder run -w {threads} --preserve-raw --antidefensefinder \
+            -o $(dirname {output.systems:q}) {input.proteins:q} &&
+        date) &> {log:q}
+        """
+
 rule antiDefenseFinder_viruses:
+    input:
+        systems=antidefense_shard_outputs("systems"),
+        genes=antidefense_shard_outputs("genes")
     output:
         systems=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_systems.tsv"),
         genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes.tsv")
-    input: 
-        pharokka = rules.pharokka.output.faa,
-        update = rules.defenseFinder_update.output
-    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_viruses.log")
-    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
-    threads: config['defensefinder_virus']['threads']    
-    message: "Global defenseFinder for viral contigs"
-    shell:
-        """(date && 
-        defense-finder run -w {threads} --preserve-raw --antidefensefinder -o $(dirname {output.systems:q}) {input.pharokka:q} &&
-        date) &> {log}"""
+    message: "Validating and combining viral DefenseFinder shard results"
+    script:
+        "scripts/combine_defensefinder_shards.py"
 
 # checkAMG on viruses for metabolic genes
 rule checkamg:
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results.tsv")
     input: 
         pharokka = rules.pharokka.output.faa,
         db = config["checkamg"]["database"]
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "checkamg_viruses.log")
     conda: os.path.join(ENV_DIR, "checkamg.yaml")
     threads: config['checkamg']['threads']    
@@ -96,45 +136,42 @@ rule checkamg:
 
 # preparing theBIGbam annotation file
 rule reformat_empathi_results:
-    output:
-        table=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses_reformatted.csv")
     input: rules.empathi.output
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_empathi_results.log")
     message: "Reformatting empathi results"
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} --output {output.table:q} &&
+        python scripts/reformat_feature_annotations.py --input {input:q} --output {output:q} &&
         date) &> {log}"""
 
 rule reformat_checkamg_results:
-    output:
-        table=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results_reformatted.csv")
     input: rules.checkamg.output
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_checkamg_results.log")
     message: "Reformatting CheckAMG results for GFF enrichment"
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} --output {output.table:q} &&
+        python scripts/reformat_feature_annotations.py --input {input:q} --output {output:q} &&
         date) &> {log}"""
 
 rule reformat_antidefence_results:
-    output:
-        table=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes_reformatted.csv")
     input: rules.antiDefenseFinder_viruses.output.genes
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_antidefensefinder_viruses.log")
     message: "Reformatting antiDefenseFinder gene results for GFF enrichment"
     shell:
         """(date &&
         python scripts/reformat_feature_annotations.py --input {input:q} \
-            --id-column hit_id --output {output.table:q} &&
+            --id-column hit_id --output {output:q} &&
         date) &> {log}"""
 
 # thebigbam add-contig-annotations rules
 rule pharokka_with_empathi:
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi.gff")
     input:
         pharokka = rules.pharokka.output.gff,
         empathi = rules.reformat_empathi_results.output.table
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_empathi.log")
     message: "Adding Empathi predictions to Pharokka annotations"
@@ -145,10 +182,10 @@ rule pharokka_with_empathi:
         date) &> {log}"""
 
 rule pharokka_with_checkamg:
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi_checkamg.gff")
     input:
         gff = rules.pharokka_with_empathi.output,
         checkamg = rules.reformat_checkamg_results.output.table
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi_checkamg.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_checkamg.log")
     message: "Adding CheckAMG predictions to enriched Pharokka annotations"
@@ -159,10 +196,10 @@ rule pharokka_with_checkamg:
         date) &> {log}"""
 
 rule combined_viral_annotations:
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "viral_annotations_enriched.gff")
     input:
         gff=rules.pharokka_with_checkamg.output,
         antidefense=rules.reformat_antidefence_results.output.table
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "viral_annotations_enriched.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "combined_viral_annotations.log")
     message: "Adding antiDefenseFinder predictions to enriched viral annotations"
