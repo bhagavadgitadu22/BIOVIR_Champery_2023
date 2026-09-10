@@ -1,6 +1,6 @@
 rule all_combined_viruses:
     output: os.path.join(RESULTS_DIR, "viruses", "final_set_virus", "all_viruses.fna"),
-    input: expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"), assembly=SAMPLES_VIR),
     log: os.path.join(RESULTS_DIR, "logs", "combining_all_viral_sequences.log")
     message: "Combining all viral sequences from all samples"
     shell:
@@ -9,9 +9,9 @@ rule all_combined_viruses:
 # Look for viruses only in contigs bigger than 1 kbp
 rule genomad:
     output: 
-        taxonomy = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_annotate", "{assembly}.filtered.renamed.contigs_taxonomy.tsv"),
-        summary = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus_summary.tsv"),
-        fasta = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered1000.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"),
+        taxonomy = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_annotate", "{assembly}.filtered.renamed.contigs_taxonomy.tsv"),
+        summary = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus_summary.tsv"),
+        fasta = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"),
     input: 
         assembly = rules.filter_length_1000.output,
         db = config["genomad"]["database"]
@@ -22,4 +22,4 @@ rule genomad:
     log: os.path.join(RESULTS_DIR, "logs", "{assembly}_genomad.log")
     message: "Finding extra viruses with geNomad"
     shell:
-        "(date && genomad end-to-end --threads {threads} --enable-score-calibration --composition {params.virome} --max-fdr 0.05 {input.assembly} $(dirname $(dirname {output})) $(dirname {input.db}) && date) &> {log}"
+        "(date && genomad end-to-end --threads {threads} --enable-score-calibration --composition {params.virome} --max-fdr 0.05 {input.assembly} $(dirname $(dirname {output.taxonomy})) $(dirname {input.db}) && date) &> {log}"

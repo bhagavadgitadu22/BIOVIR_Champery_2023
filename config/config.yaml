@@ -1,9 +1,12 @@
 ### TO-MODIFY: Location of directories
-samples_file: "../data/samples.tsv"
+#samples_file: "../data/samples.tsv"
 binning_file: "../data/binning_groups.tsv"
 
-results_dir: "/scratch/boutroux/BioVir"
+#results_dir: "/scratch/boutroux/BioVir"
 databases_dir: "/work/river/Databases/"
+
+samples_file: "/scratch/boutroux/METALP/samples.tsv"
+results_dir: "/scratch/boutroux/METALP"
 
 ### Threads
 # Assembly
