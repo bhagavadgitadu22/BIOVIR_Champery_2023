@@ -33,7 +33,9 @@ rule empathi_install:
         git -C {output:q}/empathi lfs pull &&
         git -C {output:q}/empathi rev-parse HEAD > {output:q}/revision.txt &&
         python -m venv {output:q}/venv &&
-        {output:q}/venv/bin/python -m pip install -r {output:q}/empathi/requirements.txt &&
+        {output:q}/venv/bin/python -m pip install --no-cache-dir -r {output:q}/empathi/requirements.txt &&
+        {output:q}/venv/bin/python -m pip install --no-cache-dir --upgrade \
+            torch==2.7.1 --index-url https://download.pytorch.org/whl/cu128 &&
         {output:q}/venv/bin/python -m pip check &&
         date) &> {log}"""
 
