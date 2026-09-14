@@ -40,7 +40,7 @@ rule gfa_component_characteristics:
     output:
         os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_components.tsv")
     script:
-        "scripts/combine_tsv.py"
+        "../../scripts/combine_tsv.py"
 
 
 rule gfa_component_vs_virus:
@@ -52,7 +52,7 @@ rule gfa_component_vs_virus:
     output:
         os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_component_vs_virus.tsv")
     script:
-        "scripts/combine_tsv.py"
+        "../../scripts/combine_tsv.py"
 
 
 rule gfa_virus_vs_virus:
@@ -64,4 +64,4 @@ rule gfa_virus_vs_virus:
     output:
         os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_virus_vs_virus.tsv")
     script:
-        "scripts/combine_tsv.py"
+        "../../scripts/combine_tsv.py"

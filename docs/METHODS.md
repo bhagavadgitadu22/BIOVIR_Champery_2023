@@ -17,6 +17,7 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | MultiQC | [Ewels et al.; MultiQC](https://multiqc.info/) | v1.19 |
 | MEGAHIT | [Li et al.; MEGAHIT](https://github.com/voutcn/megahit) | v1.2.9 |
 | GFA1 | [GFA1 utilities](https://github.com/lh3/gfa1) | v0.53 |
+| DeepMicroClass | [Hou et al.; DeepMicroClass](https://github.com/chengsly/DeepMicroClass) | v1.0.3 |
 | MetaBAT2 | [Kang et al.; MetaBAT2](https://bitbucket.org/berkeleylab/metabat/) | v2.15 |
 | COMEBin | [Wang et al.; COMEBin](https://github.com/ziyewang/COMEBin) | v1.1.0 |
 | PyTorch; CUDA runtime for COMEBin | [PyTorch](https://pytorch.org/) | v2.13.0; v11.8 |
@@ -76,6 +77,8 @@ A versioned software package does not by itself freeze its separately downloaded
 - Cutadapt retains read pairs whose reads satisfy the 50 bp minimum length.
 - MEGAHIT assemblies are converted through FASTG/GFA and filtered with SeqKit. 
 Only contigs of at least 1,000 bp enter MAG reconstruction and viral detection.
+- Contigs are classified per sample with DeepMicroClass. Proportion of reads mapping to each category of contigs is reported 
+(categories: `Eukaryote`, `EukaryoteVirus`, `Plasmid`, `Prokaryote`, `ProkaryoteVirus`, `Unclassified`, `Unmapped`).
 - Names containing `Control` are excluded from MAG reconstruction and viral discovery but are retained for abundance mapping.
 
 ## 2. MAG reconstruction and selection

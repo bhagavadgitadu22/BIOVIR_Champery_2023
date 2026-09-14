@@ -1,3 +1,6 @@
+rule metawrap_all:
+    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"), assembly=SAMPLES_MAG)
+
 # using a fork of metawrap allowing the use of checkM2: https://github.com/masalgar/metaWRAP
 # preparing metawrap
 rule install_metawrap_checkm2:
@@ -6,10 +9,8 @@ rule install_metawrap_checkm2:
     params:
         repository=config["metawrap"]["repository"],
         commit=config["metawrap"]["commit"]
-    log:
-        os.path.join(RESULTS_DIR, "logs/metawrap/install_checkm2_fork.log")
-    message:
-        "Installing the pinned CheckM2-enabled MetaWRAP fork"
+    log: os.path.join(RESULTS_DIR, "logs/metawrap/install_checkm2_fork.log")
+    message: "Installing the pinned CheckM2-enabled MetaWRAP fork"
     shell:
         """
         (date &&
@@ -26,10 +27,8 @@ rule install_metawrap_checkm2_env:
     params:
         prefix=os.path.join(RESULTS_DIR, "software", "conda-envs", "checkm2-env"),
         version=config["metawrap"]["checkm2_version"]
-    log:
-        os.path.join(RESULTS_DIR, "logs/metawrap/install_checkm2_env.log")
-    message:
-        "Creating the named CheckM2 environment required by the MetaWRAP fork"
+    log: os.path.join(RESULTS_DIR, "logs/metawrap/install_checkm2_env.log")
+    message: "Creating the named CheckM2 environment required by the MetaWRAP fork"
     shell:
         """
         (date &&
@@ -40,13 +39,9 @@ rule install_metawrap_checkm2_env:
         date) &> {log}
         """
 
-# applying metawrap to refine bins once per sample 
-rule metawrap_all:
-    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"), assembly=SAMPLES_MAG)
-
+# applying metawrap to refine bins once per sample
+# keeping bins with completeness >= 50% and contamination <= 10%
 rule metawrap_refinement:
-    output:
-        bins=directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"))
     input:
         metabat=rules.metabat2.output,
         comebin=rules.comebin.output,
@@ -54,21 +49,20 @@ rule metawrap_refinement:
         metawrap=rules.install_metawrap_checkm2.output.source,
         checkm2=rules.install_metawrap_checkm2_env.output.checkm2,
         mamba=rules.install_metawrap_checkm2_env.output.mamba
+    output:
+        bins=directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"))
     params:
         outdir=os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"),
         completeness=int(config["metawrap"]["completeness"]),
         contamination=int(config["metawrap"]["contamination"]),
         fork_commit=config["metawrap"]["commit"],
         checkm2_db=config["checkm2"]["database"]
-    conda:
-        os.path.join(ENV_DIR, "binning_metawrap.yaml")
-    threads:
-        config["metawrap"]["threads"]
+    conda: os.path.join(ENV_DIR, "binning_metawrap.yaml")
+    threads: config["metawrap"]["threads"]
     log:
         out=os.path.join(RESULTS_DIR, "logs/metawrap/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metawrap/{assembly}.err.log")
-    message:
-        "Refining MetaBAT2, COMEBin and MetaCAT bins with MetaWRAP"
+    message: "Refining MetaBAT2, COMEBin and MetaCAT bins with MetaWRAP"
     shell:
         """
         (date &&

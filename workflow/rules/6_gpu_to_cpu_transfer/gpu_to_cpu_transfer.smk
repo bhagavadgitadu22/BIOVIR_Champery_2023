@@ -37,8 +37,24 @@ GPU_MAG_RESULTS = {
 }
 
 
+rule stage_gpu_metadata:
+    input:
+        samples=SAMPLES_FILE,
+        binning=BINNING_FILE
+    output:
+        samples=os.path.join(RESULTS_DIR, "transfer", "metadata", "samples.tsv"),
+        binning=os.path.join(RESULTS_DIR, "transfer", "metadata", "binning_groups.tsv")
+    shell:
+        """
+        mkdir -p "$(dirname {output.samples:q})"
+        cp {input.samples:q} {output.samples:q}
+        cp {input.binning:q} {output.binning:q}
+        """
+
+
 rule prepare_gpu_transfer_mags:
     input:
+        metadata=rules.stage_gpu_metadata.output,
         assemblies=GPU_MAG_ASSEMBLIES,
         bams=gpu_mag_binning_bams,
         indexes=gpu_mag_binning_bam_indexes
@@ -52,12 +68,13 @@ rule prepare_gpu_transfer_mags:
     message:
         "Verifying MAG-binning inputs required on the GPU cluster"
     script:
-        "scripts/build_transfer_manifest.py"
+        "../../scripts/build_transfer_manifest.py"
 
 
 rule prepare_gpu_transfer_viruses:
     input:
-        viruses=rules.combine_corrected_viral_contigs.output.corrected,
+        metadata=rules.stage_gpu_metadata.output,
+        viruses=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         viral_proteins=rules.pharokka.output.faa
     output:
         manifest=os.path.join(RESULTS_DIR, "transfer", "to_gpu", "viruses", "manifest.tsv"),
@@ -69,7 +86,7 @@ rule prepare_gpu_transfer_viruses:
     message:
         "Verifying viral-analysis inputs required on the GPU cluster"
     script:
-        "scripts/build_transfer_manifest.py"
+        "../../scripts/build_transfer_manifest.py"
 
 
 rule prepare_gpu_transfer:
@@ -109,7 +126,7 @@ rule prepare_cpu_return_mags:
     message:
         "Verifying MAG-binning GPU results required by the CPU workflow"
     script:
-        "scripts/build_transfer_manifest.py"
+        "../../scripts/build_transfer_manifest.py"
 
 
 rule prepare_cpu_return_viruses:
@@ -125,7 +142,7 @@ rule prepare_cpu_return_viruses:
     message:
         "Verifying viral GPU results required by the CPU workflow"
     script:
-        "scripts/build_transfer_manifest.py"
+        "../../scripts/build_transfer_manifest.py"
 
 
 rule prepare_cpu_return:

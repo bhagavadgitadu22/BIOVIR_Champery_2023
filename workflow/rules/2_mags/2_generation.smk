@@ -7,82 +7,66 @@ rule mags_generation:
 def get_binning_bams(wildcards):
     return expand(
         os.path.join(RESULTS_DIR, "bins", "minimap2", "pairs_merged", "{{assembly}}_vs_{assembly_2}_sorted_mapping.bam"),
-        assembly=[wildcards.assembly],
-        assembly_2=get_binning_group(wildcards.assembly),
+        assembly=[wildcards.assembly], assembly_2=get_binning_group(wildcards.assembly),
     )
 
 # Using MetaBAT2, COMEBin and MetaCAT for binning
 rule metabat2_mapping:
-    output:
-        os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabat_cov.txt")
-    input:
-        get_binning_bams
-    conda:
-        os.path.join(ENV_DIR, "binning_metabat2.yaml")
-    threads:
-        config["metabat2"]["threads"]
+    input: get_binning_bams
+    output: os.path.join(RESULTS_DIR, "bins/{assembly}/{assembly}_metabat_cov.txt")
+    conda: os.path.join(ENV_DIR, "binning_metabat2.yaml")
+    threads: config["metabat2"]["threads"]
     log:
         out=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metabat_mapping/{assembly}.err.log")
-    message:
-        "Running the first part of metabat2 to estimate the coverage"
+    message: "Running the first part of metabat2 to estimate the coverage"
     shell:
         "(date && jgi_summarize_bam_contig_depths --outputDepth {output} {input} && date) 2> {log.err} > {log.out}"
 
 rule metabat2:
-    output:
-        directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metabat2"))
     input:
         contig=rules.filter_length_1000.output,
         cov=rules.metabat2_mapping.output
-    conda:
-        os.path.join(ENV_DIR, "binning_metabat2.yaml")
-    threads:
-        config["metabat2"]["threads"]
+    output: directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metabat2"))
+    conda: os.path.join(ENV_DIR, "binning_metabat2.yaml")
+    threads: config["metabat2"]["threads"]
     log:
         out=os.path.join(RESULTS_DIR, "logs/metabat2/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metabat2/{assembly}.err.log")
-    message:
-        "Running metabat2 to obtain bins"
+    message: "Running metabat2 to obtain bins"
     shell:
         "(date && metabat2 -i {input.contig} -a {input.cov} -o {output}/metabat -t {threads} && date) 2> {log.err} > {log.out}"
 
 # Second binning tool: COMEBin
 rule prepare_comebin_bams:
-    output:
-        directory(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin_bams"))
-    input:
-        get_binning_bams
-    message:
-        "Collecting selected BAMs for COMEBin"
+    input: get_binning_bams
+    output: directory(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin_bams"))
+    message: "Collecting selected BAMs for COMEBin"
     shell:
         """
         mkdir -p {output}
-        for bam in {input}; do
-            ln -sf "$(realpath "$bam")" {output}/"$(basename "$bam")"
-        done
+        for bam in {input}; do ln -sf "$(realpath "$bam")" {output}/"$(basename "$bam")"; done
         """
 
 # GPU
 rule comebin:
-    output:
-        directory(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"))
     input:
         contig=rules.filter_length_1000.output,
         bamdir=rules.prepare_comebin_bams.output
-    conda:
-        os.path.join(ENV_DIR, "binning_comebin.yaml")
-    threads:
-        config["comebin"]["threads"]
-    params:
-        device=config["comebin"]["device"]
+    output: directory(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"))
+    conda: os.path.join(ENV_DIR, "binning_comebin.yaml")
+    threads: config["comebin"]["threads"]
+    params: device=config["comebin"]["device"]
     log:
         out=os.path.join(RESULTS_DIR, "logs/comebin/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/comebin/{assembly}.err.log")
-    message:
-        "Running comebin to obtain bins"
+    message: "Running comebin to obtain bins"
     shell:
-        "(date && run_comebin.sh -d {params.device} -a {input.contig} -p {input.bamdir} -o $(dirname $(dirname {output})) -t {threads} && date) 2> {log.err} > {log.out}"
+        """
+        (date && 
+        run_comebin.sh -d {params.device} -a {input.contig} -p {input.bamdir} -o $(dirname $(dirname {output})) -t {threads} && 
+        date) 2> {log.err} > {log.out}
+        """
 
 # Third binning tool: MetaCAT
 rule metacat_install:
@@ -92,12 +76,9 @@ rule metacat_install:
         prefix=os.path.join(RESULTS_DIR, "software", "metacat"),
         wheel="https://github.com/liu-congcong/MetaCAT/releases/download/v1.0.6/metacat-1.0.6-py3-none-any.whl",
         cupy="cupy-cuda12x==13.3.0"
-    conda:
-        os.path.join(ENV_DIR, "binning_metacat.yaml")
-    log:
-        os.path.join(RESULTS_DIR, "logs", "metacat_install.log")
-    message:
-        "Installing pinned MetaCAT"
+    conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "metacat_install.log")
+    message: "Installing pinned MetaCAT"
     shell:
         """
         (date &&
@@ -111,17 +92,13 @@ rule metacat_cov:
     input:
         metacat=rules.metacat_install.output.executable,
         bams=get_binning_bams
-    output:
-        os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.cov")
-    conda:
-        os.path.join(ENV_DIR, "binning_metacat.yaml")
+    output: os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.cov")
+    conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/metacat_cov/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metacat_cov/{assembly}.err.log")
-    threads:
-        config["metacat"]["threads"]
-    message:
-        "Running MetaCAT coverage"
+    threads: config["metacat"]["threads"]
+    message: "Running MetaCAT coverage"
     shell:
         """
         (date &&
@@ -134,17 +111,13 @@ rule metacat_seed:
     input:
         metacat=rules.metacat_install.output.executable,
         contig=rules.filter_length_1000.output
-    output:
-        os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.seed")
-    conda:
-        os.path.join(ENV_DIR, "binning_metacat.yaml")
+    output: os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.seed")
+    conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/metacat_seed/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metacat_seed/{assembly}.err.log")
-    threads:
-        config["metacat"]["threads"]
-    message:
-        "Running MetaCAT seed"
+    threads: config["metacat"]["threads"]
+    message: "Running MetaCAT seed"
     shell:
         """
         (date &&
@@ -162,17 +135,14 @@ rule metacat_cluster:
         cov=rules.metacat_cov.output
     output:
         folder=directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/bins"))
-    conda:
-        os.path.join(ENV_DIR, "binning_metacat.yaml")
+    params:
+        engine=config["metacat"]["engine"]
+    conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/metacat_cluster/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/metacat_cluster/{assembly}.err.log")
-    threads:
-        config["metacat"]["threads"]
-    params:
-        engine=config["metacat"]["engine"]
-    message:
-        "Running MetaCAT"
+    threads: config["metacat"]["threads"]
+    message: "Running MetaCAT"
     shell:
         """
         (date &&

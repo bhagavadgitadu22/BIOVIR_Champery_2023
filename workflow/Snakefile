@@ -73,7 +73,10 @@ include_smk_files('rules/')
 ### Global rules
 # Make all assemblies
 rule build_assemblies:
-    input: rules.statistics_assemblies_all.output
+    input: 
+        rules.multiqc.output,
+        rules.statistics_assemblies_all.output,
+        rules.deepmicroclass_all.output
 
 # Make viral and MAG dataset
 rule build_mag_dataset:

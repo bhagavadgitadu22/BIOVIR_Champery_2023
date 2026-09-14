@@ -76,6 +76,12 @@ with manifest.open("w", newline="\n") as handle:
 
 with file_list.open("w", newline="\n") as handle:
     handle.writelines(f"{relative_path}\n" for relative_path, _, _ in records)
+    # Include the transfer controls themselves so rsync creates their parents
+    # in the same copy. They cannot checksum themselves recursively.
+    handle.writelines(
+        f"{relative_to_results(path).as_posix()}\n"
+        for path in (manifest, file_list, checksums, ready)
+    )
 
 with checksums.open("w", newline="\n") as handle:
     handle.writelines(

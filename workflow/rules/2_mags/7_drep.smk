@@ -1,31 +1,27 @@
 rule dRep_prepare:
-    output:
-        genome_info=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/drep_genome_info.csv")
     input:
         report=rules.pre_drep_report.output.report
-    message:
-        "Converting all rows of the pre-dRep report to genomeInfo format"
+    output:
+        genome_info=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/drep_genome_info.csv")
+    message: "Converting all rows of the pre-dRep report to genomeInfo format"
     script:
-        "scripts/pre_drep_to_drep.py"
+        "../../scripts/pre_drep_to_drep.py"
 
 rule dRep:
-    output:
-        work=directory(os.path.join(RESULTS_DIR, "bins/dRep"))
     input:
         bins=rules.collect_all_checkm2_bins.output.bins,
         genome_info=rules.dRep_prepare.output.genome_info
-    conda:
-        os.path.join(ENV_DIR, "binning_drep.yaml")
+    output:
+        work=directory(os.path.join(RESULTS_DIR, "bins/dRep"))
+    conda: os.path.join(ENV_DIR, "binning_drep.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/drep/drep.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/drep/drep.err.log")
     params:
         ani=config["dRep"]["ani"],
         coverage=config["dRep"]["coverage"]
-    threads:
-        config["dRep"]["threads"]
-    message:
-        "Clustering all MAGs and selecting representatives by intactness score"
+    threads: config["dRep"]["threads"]
+    message: "Clustering all MAGs and selecting representatives by intactness score"
     shell:
         """
         (date &&
@@ -38,38 +34,32 @@ rule dRep:
         """
 
 rule final_mag_datasets:
+    input:
+        drep=rules.dRep.output.work,
+        report=rules.pre_drep_report.output.report,
+        all_bins=rules.collect_all_checkm2_bins.output.bins
     output:
         report=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_MAG_report.tsv"),
         representatives=directory(os.path.join(RESULTS_DIR, "final_mag_dataset", "finalBins")),
         hq=directory(os.path.join(RESULTS_DIR, "final_mag_dataset", "finalBins_HQ")),
         representative_names=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_representative_MAG_names.txt"),
         hq_names=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_HQ_MAG_names.txt")
-    input:
-        drep=rules.dRep.output.work,
-        report=rules.pre_drep_report.output.report,
-        all_bins=rules.collect_all_checkm2_bins.output.bins
-    message:
-        "Annotating dRep membership and creating representative and HQ datasets"
+    message: "Annotating dRep membership and creating representative and HQ datasets"
     script:
-        "scripts/build_final_mag_datasets.py"
+        "../../scripts/build_final_mag_datasets.py"
 
 checkpoint representative_mag_inventory:
     input:
         names=rules.final_mag_datasets.output.representative_names,
         bins=rules.final_mag_datasets.output.representatives
     output:
-        inventory=os.path.join(
-            RESULTS_DIR, "final_mag_dataset", "representative_MAG_inventory.tsv"
-        )
-    log:
-        os.path.join(RESULTS_DIR, "logs", "representative_mag_inventory.log")
-    message:
-        "Validating and inventorying representative MAG FASTAs"
+        inventory=os.path.join(RESULTS_DIR, "final_mag_dataset", "representative_MAG_inventory.tsv")
+    log: os.path.join(RESULTS_DIR, "logs", "representative_mag_inventory.log")
+    message: "Validating and inventorying representative MAG FASTAs"
     shell:
         """(date && python scripts/build_mag_inventory.py \
             --names {input.names:q} --bins {input.bins:q} \
             --output {output.inventory:q} && date) &> {log:q}"""
-
 
 def representative_mag_ids():
     """Return validated representative MAG IDs after inventory checkpoint."""
@@ -79,14 +69,14 @@ def representative_mag_ids():
         return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
 
 rule statistics_mag_dataset:
-    output:
-        statistics = os.path.join(RESULTS_DIR, "mag_characteristics", "statistics_mag_dataset.tsv"),
     input:
         checkm=rules.collect_all_checkm2_bins.output.quality,
         qc_report=rules.pre_drep_report.output.report,
         gtdbtk_bac=rules.gtdbtk_pre_drep.output.bac,
         gtdbtk_arc=rules.gtdbtk_pre_drep.output.arc,
         clusters=rules.dRep.output.work
+    output:
+        statistics = os.path.join(RESULTS_DIR, "mag_characteristics", "statistics_mag_dataset.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
     message: "Combining CheckM2, GTDB-Tk, and dRep statistics for every MAG"
     shell:

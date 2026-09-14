@@ -69,7 +69,7 @@ checkpoint split_viral_proteins_for_antidefense:
     conda: os.path.join(ENV_DIR, "defensefinder.yaml")
     message: "Splitting the viral proteome into up to 100 balanced DefenseFinder shards"
     script:
-        "scripts/split_fasta_shards.py"
+        "../../scripts/split_fasta_shards.py"
 
 def antidefense_shard_ids(wildcards):
     shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
@@ -117,7 +117,7 @@ rule antiDefenseFinder_viruses:
         genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes.tsv")
     message: "Validating and combining viral DefenseFinder shard results"
     script:
-        "scripts/combine_defensefinder_shards.py"
+        "../../scripts/combine_defensefinder_shards.py"
 
 # Install CheckAMG from source because it is not available from Bioconda.
 rule checkamg_install:

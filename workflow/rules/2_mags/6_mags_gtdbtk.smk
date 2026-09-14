@@ -1,11 +1,11 @@
 # GTDB-Tk taxonomy is assigned before dereplication so it can be included in the report describing all MAGs supplied to dRep
 rule gtdbtk_pre_drep:
-    output:
-        bac=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/gtdbtk/classify/gtdbtk.bac120.summary.tsv"),
-        arc=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/gtdbtk/classify/gtdbtk.ar53.summary.tsv")
     input:
         bins=rules.collect_all_checkm2_bins.output.bins,
         db=config["gtdbtk"]["database"]
+    output:
+        bac=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/gtdbtk/classify/gtdbtk.bac120.summary.tsv"),
+        arc=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/gtdbtk/classify/gtdbtk.ar53.summary.tsv")
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk_pre_drep.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -20,18 +20,17 @@ rule gtdbtk_pre_drep:
         """
 
 rule pre_drep_report:
-    output:
-        report=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/MAG_report.tsv")
     input:
         checkm=rules.collect_all_checkm2_bins.output.quality,
         gunc=rules.gunc_run.output.report,
         bac=rules.gtdbtk_pre_drep.output.bac,
         arc=rules.gtdbtk_pre_drep.output.arc,
         all_bins=rules.collect_all_checkm2_bins.output.bins
+    output:
+        report=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/MAG_report.tsv")
     params:
         completeness=config["dRep"]["comp"],
         contamination=config["dRep"]["cont"]
-    message:
-        "Building the annotated report for all MAGs supplied to dRep"
+    message: "Building the annotated report for all MAGs supplied to dRep"
     script:
-        "scripts/build_pre_drep_report.py"
+        "../../scripts/build_pre_drep_report.py"

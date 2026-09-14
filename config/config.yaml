@@ -16,6 +16,8 @@ megahit:
   threads: 30
 filter_length:
   threads: 4
+deepmicroclass:
+  threads: 8
 
 # Bacterial binning
 metabat2:
@@ -28,8 +30,8 @@ metacat:
   engine: "gpu"
 metawrap:
   threads: 14
-  completeness: 0
-  contamination: 100
+  completeness: 50
+  contamination: 10
   repository: "https://github.com/masalgar/metaWRAP.git"
   commit: "fc04201"
   checkm2_version: "1.0.1"

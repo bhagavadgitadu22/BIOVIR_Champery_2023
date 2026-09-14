@@ -1,20 +1,18 @@
+# one CheckM2 run per sample, on the MetaWRAP-refined bins
 rule checkm2:
-    output:
-        tsv=os.path.join(RESULTS_DIR, "bins/{assembly}/checkm2/quality_report.tsv")
     input:
         bins=rules.metawrap_refinement.output.bins
+    output:
+        tsv=os.path.join(RESULTS_DIR, "bins/{assembly}/checkm2/quality_report.tsv")
     params:
         checkm2_db=config["checkm2"]["database"],
         ext=config["checkm2"]["extension"]
-    conda:
-        os.path.join(ENV_DIR, "binning_drep.yaml")
+    conda: os.path.join(ENV_DIR, "binning_drep.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/checkm2/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/checkm2/{assembly}.err.log")
-    threads:
-        config["checkm2"]["threads"]
-    message:
-        "Scoring MetaWRAP-refined bins with CheckM2"
+    threads: config["checkm2"]["threads"]
+    message: "Scoring MetaWRAP-refined bins with CheckM2"
     shell:
         """
         (date &&
@@ -25,15 +23,13 @@ rule checkm2:
 
 # gathers every MetaWRAP-refined MAG without applying quality filters
 rule collect_all_checkm2_bins:
-    output:
-        bins=directory(os.path.join(RESULTS_DIR, "bins/qc/pre_drep/all_mags")),
-        quality=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/checkm2_all.tsv")
     input:
         reports=expand(os.path.join(RESULTS_DIR, "bins/{assembly}/checkm2/quality_report.tsv"), assembly=SAMPLES_MAG),
         bins=expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"), assembly=SAMPLES_MAG)
-    params:
-        assemblies=SAMPLES_MAG
-    message:
-        "Collecting all refined MAGs and CheckM2 scores with unique names"
+    output:
+        bins=directory(os.path.join(RESULTS_DIR, "bins/qc/pre_drep/all_mags")),
+        quality=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/checkm2_all.tsv")
+    params: assemblies=SAMPLES_MAG
+    message: "Collecting all refined MAGs and CheckM2 scores with unique names"
     script:
-        "scripts/collect_all_checkm2_bins.py"
+        "../../scripts/collect_all_checkm2_bins.py"

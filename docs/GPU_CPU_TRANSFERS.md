@@ -40,15 +40,25 @@ Use `prepare_gpu_transfer` to prepare both. Each branch creates `manifest.tsv`,
 `transfer/to_gpu/viruses/`. `READY` is written only after every required file
 exists, is non-empty, and has a checksum.
 
+The transfer also includes copies of `samples_file` and `binning_file` under
+`transfer/metadata/`, even when the originals are outside `results_dir`.
+The sample table is needed to load the workflow; the raw reads listed in it
+are not needed for GPU analysis. The viral payload contains the dereplicated
+circular viral FASTA used by PhaStyle and the Pharokka proteins used by EmPATHi.
+Regenerate the transfer manifest if it was prepared with an older checkout.
+
 Copy the listed files while preserving paths relative to `results_dir`:
 
 ```bash
-cd CPU_RESULTS_DIR
 BRANCH=viruses  # or mags
-rsync -av --files-from="transfer/to_gpu/$BRANCH/files.txt" ./ USER@GPU:GPU_RESULTS_DIR/
-rsync -av "transfer/to_gpu/$BRANCH/" \
-  "USER@GPU:GPU_RESULTS_DIR/transfer/to_gpu/$BRANCH/"
+CPU_RESULTS_DIR=/scratch/boutroux/METALP
+rsync -av --files-from="$CPU_RESULTS_DIR/transfer/to_gpu/$BRANCH/files.txt" \
+  "$CPU_RESULTS_DIR/" boutroux@lyra.hpc.epfl.ch:/scratch/boutroux/METALP/
 ```
+
+`files.txt` includes the four transfer control files, so this single command
+creates their parent directories too. The destination results root must exist;
+no separate copy or wildcard for the transfer directory is needed.
 
 On the GPU cluster, verify before starting jobs:
 
@@ -58,10 +68,21 @@ BRANCH=viruses  # or mags
 sha256sum --check "transfer/to_gpu/$BRANCH/SHA256SUMS"
 ```
 
-Set `results_dir` to `GPU_RESULTS_DIR`, then run:
+In the GPU checkout's `config/config.yaml`, set these paths to the actual GPU
+results root (replace `/scratch/boutroux/METALP` if needed):
+
+```yaml
+results_dir: /scratch/boutroux/METALP
+samples_file: /scratch/boutroux/METALP/transfer/metadata/samples.tsv
+binning_file: /scratch/boutroux/METALP/transfer/metadata/binning_groups.tsv
+```
+
+Keep the read paths in the sample table unchanged. Check a dry run first,
+then submit:
 
 ```bash
 cd workflow
+snakemake -n gpu_analysis_viruses
 snakemake gpu_analysis_viruses --use-conda --jobs 20 \
   --cluster-config ../config/slurm.yaml \
   --cluster "sbatch -N {cluster.nodes} -n {cluster.n} -c {threads} \
@@ -88,8 +109,6 @@ the CPU results directory:
 cd GPU_RESULTS_DIR
 BRANCH=viruses  # or mags
 rsync -av --files-from="transfer/to_cpu/$BRANCH/files.txt" ./ USER@CPU:CPU_RESULTS_DIR/
-rsync -av "transfer/to_cpu/$BRANCH/" \
-  "USER@CPU:CPU_RESULTS_DIR/transfer/to_cpu/$BRANCH/"
 ```
 
 Verify the returned files on the CPU cluster:
@@ -100,7 +119,8 @@ BRANCH=viruses  # or mags
 sha256sum --check "transfer/to_cpu/$BRANCH/SHA256SUMS"
 ```
 
-Restore the CPU checkout's `results_dir` setting and resume the desired target.
+Use the CPU checkout's original `results_dir`, `samples_file`, and `binning_file`
+settings and resume the desired target.
 Always inspect a dry run before submitting the resumed workflow:
 
 ```bash

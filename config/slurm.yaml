@@ -175,25 +175,25 @@ comebin:
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+  extra: "--partition=rtx6000 --gres=gpu:1"
 
 metacat_cluster:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+  extra: "--partition=rtx6000 --gres=gpu:1"
 
 phastyle:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+  extra: "--partition=rtx6000 --gres=gpu:1"
 
 empathi:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=140G"
+  extra: "--partition=rtx6000 --gres=gpu:1"
