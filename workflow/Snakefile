@@ -40,19 +40,22 @@ SAMPLES_NO_CONTROLS = [sample for sample in SAMPLES if "Control" not in sample]
 SAMPLES_VIR = SAMPLES_NO_CONTROLS
 SAMPLES_MAG = SAMPLES_NO_CONTROLS
 
-# Load the sample pairs table for binning
-import pandas as pd
-df = pd.read_csv(BINNING_FILE, sep="\t", header=0)
+# Load binning metadata only when a MAG rule requests a group.
+from functools import lru_cache
 
-pairs_dict = {
-    row["Sample name"]: [s.strip() for s in row["Samples to bin"].split(";")]
-    for _, row in df.iterrows()
-}
+@lru_cache(maxsize=1)
+def get_binning_groups():
+    import pandas as pd
+    df = pd.read_csv(BINNING_FILE, sep="\t", header=0)
+    return {
+        row["Sample name"]: [s.strip() for s in row["Samples to bin"].split(";")]
+        for _, row in df.iterrows()
+    }
 
 def get_binning_group(assembly):
     """Return the samples contributing differential coverage to one assembly."""
     try:
-        return pairs_dict[assembly]
+        return get_binning_groups()[assembly]
     except KeyError:
         raise KeyError(
             f"No binning group is configured for assembly {assembly!r} in "

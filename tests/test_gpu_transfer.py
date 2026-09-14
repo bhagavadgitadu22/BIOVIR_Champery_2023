@@ -16,6 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
                      "requires Snakemake and rsync")
 class GpuTransferTests(unittest.TestCase):
     def test_viral_transfer_and_gpu_dag_without_reads(self):
+        self.check_viral_transfer(external_samples=False)
+
+    def test_external_sample_table_is_staged(self):
+        self.check_viral_transfer(external_samples=True)
+
+    def check_viral_transfer(self, external_samples):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             for folder in ("workflow", "config", "envs"):
@@ -24,9 +30,11 @@ class GpuTransferTests(unittest.TestCase):
             cpu, gpu = tmp / "cpu", tmp / "gpu"
             cpu.mkdir()
             gpu.mkdir()
-            samples, groups = tmp / "samples.tsv", tmp / "binning_groups.tsv"
+            samples = (tmp if external_samples else cpu) / "samples.tsv"
+            groups = tmp / "missing_binning_groups.tsv"
             samples.write_text("SampleA\t/no/raw/reads/SampleA_R1.fastq.gz\n")
-            groups.write_text("Sample name\tSamples to bin\nSampleA\tSampleA\n")
+            sample_relative = ("transfer/metadata/samples.tsv" if external_samples
+                               else "samples.tsv")
             payload = {
                 "viruses/final_set_virus/all_viruses_circularity_fixed/"
                 "circular_viruses_dereplicated.fasta": ">virus\nACGT\n",
@@ -55,14 +63,21 @@ class GpuTransferTests(unittest.TestCase):
                  str(cpu) + "/", str(gpu) + "/"])
             for name in ("manifest.tsv", "files.txt", "SHA256SUMS", "READY"):
                 self.assertTrue((gpu / "transfer/to_gpu/viruses" / name).is_file())
-            self.assertEqual((gpu / "transfer/metadata/samples.tsv").read_bytes(),
+            self.assertEqual((gpu / sample_relative).read_bytes(),
                              samples.read_bytes())
+            listed = (gpu / "transfer/to_gpu/viruses/files.txt").read_text().splitlines()
+            self.assertEqual(set(listed), set(payload) | {sample_relative} | {
+                f"transfer/to_gpu/viruses/{name}"
+                for name in ("manifest.tsv", "files.txt", "SHA256SUMS", "READY")
+            })
+            if not external_samples:
+                self.assertFalse((cpu / "transfer/metadata/samples.tsv").exists())
             run(["sha256sum", "--check", "transfer/to_gpu/viruses/SHA256SUMS"],
                 cwd=gpu)
             output = run([
                 "snakemake", "-n", "gpu_analysis_viruses", "--config",
                 f"results_dir={gpu}",
-                f"samples_file={gpu}/transfer/metadata/samples.tsv",
+                f"samples_file={gpu / sample_relative}",
                 f"binning_file={gpu}/transfer/metadata/binning_groups.tsv",
             ])
             jobs = set(re.findall(r"^([a-z_]+)\s+1\s*$", output, re.MULTILINE))

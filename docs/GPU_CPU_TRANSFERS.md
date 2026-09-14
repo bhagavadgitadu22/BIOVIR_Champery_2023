@@ -9,7 +9,7 @@ unsuffixed targets remain convenient aggregates that run both branches.
 
 The viral branch does not read MAG binning groups. If MAG bins already exist
 and only viral GPU work is needed, use the `_viruses` targets below; old or
-missing entries in `binning_file` will not prevent the workflow from loading.
+missing entries or a missing `binning_file` will not prevent the workflow from loading.
 The binning groups are validated only when a rule that generates MAG bins or
 `prepare_gpu_transfer_mags` is requested. The unsuffixed aggregate targets
 include the MAG branch and therefore still require valid binning groups.
@@ -40,8 +40,11 @@ Use `prepare_gpu_transfer` to prepare both. Each branch creates `manifest.tsv`,
 `transfer/to_gpu/viruses/`. `READY` is written only after every required file
 exists, is non-empty, and has a checksum.
 
-The transfer also includes copies of `samples_file` and `binning_file` under
-`transfer/metadata/`, even when the originals are outside `results_dir`.
+The transfer includes the existing `samples_file` at its path relative to
+`results_dir` (for example, `samples.tsv`). Only a sample table outside
+`results_dir` is copied to `transfer/metadata/samples.tsv` for transfer.
+The MAG branch also stages `binning_file` as `transfer/metadata/binning_groups.tsv`;
+the viral branch does not read or transfer a binning table.
 The sample table is needed to load the workflow; the raw reads listed in it
 are not needed for GPU analysis. The viral payload contains the dereplicated
 circular viral FASTA used by PhaStyle and the Pharokka proteins used by EmPATHi.
@@ -52,6 +55,7 @@ Copy the listed files while preserving paths relative to `results_dir`:
 ```bash
 BRANCH=viruses  # or mags
 CPU_RESULTS_DIR=/scratch/boutroux/METALP
+GPU_RESULTS_DIR=/scratch/boutroux/METALP
 rsync -av --files-from="$CPU_RESULTS_DIR/transfer/to_gpu/$BRANCH/files.txt" \
   "$CPU_RESULTS_DIR/" boutroux@lyra.hpc.epfl.ch:/scratch/boutroux/METALP/
 ```
@@ -73,9 +77,14 @@ results root (replace `/scratch/boutroux/METALP` if needed):
 
 ```yaml
 results_dir: /scratch/boutroux/METALP
-samples_file: /scratch/boutroux/METALP/transfer/metadata/samples.tsv
-binning_file: /scratch/boutroux/METALP/transfer/metadata/binning_groups.tsv
+samples_file: /scratch/boutroux/METALP/samples.tsv
 ```
+
+Use the sample table's relative path from `files.txt`: preserve its original
+location within the results root, or use `transfer/metadata/samples.tsv` if
+the CPU table was external. For MAG analysis, also set `binning_file` to
+`/scratch/boutroux/METALP/transfer/metadata/binning_groups.tsv`. Viral analysis
+does not require changing `binning_file` or having that file on the GPU cluster.
 
 Keep the read paths in the sample table unchanged. Check a dry run first,
 then submit:

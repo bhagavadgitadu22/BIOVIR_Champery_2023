@@ -37,24 +37,41 @@ GPU_MAG_RESULTS = {
 }
 
 
-rule stage_gpu_metadata:
+# Reuse sample metadata inside RESULTS_DIR; stage only external tables.
+try:
+    Path(SAMPLES_FILE).resolve().relative_to(Path(RESULTS_DIR).resolve())
+    GPU_SAMPLES_FILE = SAMPLES_FILE
+except ValueError:
+    GPU_SAMPLES_FILE = os.path.join(RESULTS_DIR, "transfer", "metadata", "samples.tsv")
+
+    rule stage_gpu_samples:
+        input:
+            SAMPLES_FILE
+        output:
+            GPU_SAMPLES_FILE
+        shell:
+            """
+            mkdir -p "$(dirname {output:q})"
+            cp {input:q} {output:q}
+            """
+
+
+rule stage_gpu_binning:
     input:
-        samples=SAMPLES_FILE,
         binning=BINNING_FILE
     output:
-        samples=os.path.join(RESULTS_DIR, "transfer", "metadata", "samples.tsv"),
         binning=os.path.join(RESULTS_DIR, "transfer", "metadata", "binning_groups.tsv")
     shell:
         """
-        mkdir -p "$(dirname {output.samples:q})"
-        cp {input.samples:q} {output.samples:q}
+        mkdir -p "$(dirname {output.binning:q})"
         cp {input.binning:q} {output.binning:q}
         """
 
 
 rule prepare_gpu_transfer_mags:
     input:
-        metadata=rules.stage_gpu_metadata.output,
+        samples=GPU_SAMPLES_FILE,
+        binning=rules.stage_gpu_binning.output,
         assemblies=GPU_MAG_ASSEMBLIES,
         bams=gpu_mag_binning_bams,
         indexes=gpu_mag_binning_bam_indexes
@@ -73,7 +90,7 @@ rule prepare_gpu_transfer_mags:
 
 rule prepare_gpu_transfer_viruses:
     input:
-        metadata=rules.stage_gpu_metadata.output,
+        samples=GPU_SAMPLES_FILE,
         viruses=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         viral_proteins=rules.pharokka.output.faa
     output:

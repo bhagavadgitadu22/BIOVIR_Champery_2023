@@ -184,6 +184,13 @@ metacat_cluster:
   n: 1
   extra: "--partition=rtx6000 --gres=gpu:1"
 
+phastyle_install:
+  time: "00-10:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=rtx6000 --gres=gpu:1"
+
 phastyle:
   time: "02-00:00:00"
   qos: "normal"
@@ -191,8 +198,22 @@ phastyle:
   n: 1
   extra: "--partition=rtx6000 --gres=gpu:1"
 
+empathi_install:
+  time: "00-10:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=rtx6000 --gres=gpu:1"
+
 empathi:
   time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=rtx6000 --gres=gpu:1"
+
+gpu_analysis_viruses:
+  time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1
