@@ -4,10 +4,14 @@ rule phastyle_install:
     log: os.path.join(RESULTS_DIR, "logs", "phastyle_install.log")
     conda: os.path.join(ENV_DIR, "phastyle.yaml")
     params:
-        image=config["phastyle"]["image"]
+        image=config["phastyle"]["image"],
+        cache=os.path.join(RESULTS_DIR, ".apptainer", "cache"),
+        tmp=os.path.join(RESULTS_DIR, ".apptainer", "tmp")
     shell:
         """(date && 
-        mkdir -p "$(dirname {output:q})" &&
+        mkdir -p "$(dirname {output:q})" {params.cache:q} {params.tmp:q} &&
+        export APPTAINER_CACHEDIR={params.cache:q} &&
+        export APPTAINER_TMPDIR={params.tmp:q} &&
         apptainer pull {output:q} docker://{params.image} &&
         date) &> {log:q}"""
 

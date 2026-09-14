@@ -17,7 +17,7 @@ Edit `config/config.yaml` before running. Set the paths to the sample and binnin
 Move to `workflow/` to run Snakemake. To start slurm jobs on our setup, we do:
 ```bash
 cd workflow
-SMK_CLUSTER="sbatch -q {cluster.qos} -N {cluster.nodes} -n {cluster.n} -c {threads} -t {cluster.time}"
+SMK_CLUSTER="sbatch -q {cluster.qos} -N {cluster.nodes} -n {cluster.n} -c {threads} -t {cluster.time} {cluster.extra}"
 sbatch -q serial -N 1 -n 1 -c 1 -t 24:00:00 --wrap="snakemake -j 100 --use-conda --conda-frontend conda --keep-going --cluster-config \"../config/slurm.yaml\" --cluster \"${SMK_CLUSTER}\" -p RULE_TARGET"
 ```
 
