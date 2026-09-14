@@ -1,7 +1,10 @@
 name: checkamg
 channels:
-  - defaults
   - conda-forge
   - bioconda
+  - defaults
 dependencies:
-  - checkamg=1.1.1
+  - python=3.11
+  - pip
+  - git
+  - cxx-compiler

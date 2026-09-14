@@ -39,7 +39,7 @@ rule combine_corrected_viral_contigs:
     message:
         "Validating and combining sample-specific viral correction results"
     script:
-        "scripts/combine_corrected_viral_contigs.py"
+        "../../scripts/combine_corrected_viral_contigs.py"
 
 rule extract_dereplicated_circular_viral_contigs:
     input: 

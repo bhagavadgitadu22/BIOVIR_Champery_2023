@@ -94,7 +94,9 @@ defensefinder_virus:
   shards: 100
 checkamg:
   threads: 20
-  database: "${databases_dir}/checkAMG_db/CheckAMG_db_v1_20260128"
+  database: "${databases_dir}/checkAMG_db/checkamg_db/CheckAMG_annotate_db_v1.1_20260316/"
+  repository: "https://github.com/AnantharamanLab/CheckAMG.git"
+  revision: "d29aaef"
 iphop:
   threads: 20
   database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"

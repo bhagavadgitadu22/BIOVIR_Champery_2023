@@ -119,11 +119,41 @@ rule antiDefenseFinder_viruses:
     script:
         "scripts/combine_defensefinder_shards.py"
 
+# Install CheckAMG from source because it is not available from Bioconda.
+rule checkamg_install:
+    output:
+        executable=os.path.join(RESULTS_DIR, "software", "checkamg", "venv", "bin", "checkamg")
+    params:
+        prefix=os.path.join(RESULTS_DIR, "software", "checkamg"),
+        repository=config["checkamg"]["repository"],
+        revision=config["checkamg"]["revision"]
+    conda: os.path.join(ENV_DIR, "checkamg.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "checkamg_install.log")
+    message: "Installing pinned CheckAMG"
+    shell:
+        """
+        (date &&
+        mkdir -p {params.prefix:q} &&
+        git clone {params.repository:q} {params.prefix:q}/source &&
+        git -C {params.prefix:q}/source checkout --detach {params.revision:q} &&
+        python -m venv {params.prefix:q}/venv &&
+        {params.prefix:q}/venv/bin/python -m pip install --upgrade pip setuptools wheel packaging uv &&
+        {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu &&
+        {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python torch_geometric &&
+        ({params.prefix:q}/venv/bin/uv cache clean torch_scatter || true) &&
+        {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python torch_scatter --no-build-isolation --no-binary torch_scatter --refresh &&
+        {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python faiss-cpu &&
+        {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python {params.prefix:q}/source &&
+        {output.executable:q} --version &&
+        date) &> {log:q}
+        """
+
 # checkAMG on viruses for metabolic genes
 rule checkamg:
-    input: 
+    input:
         pharokka = rules.pharokka.output.faa,
-        db = config["checkamg"]["database"]
+        db = config["checkamg"]["database"],
+        executable = rules.checkamg_install.output.executable
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "checkamg_viruses.log")
     conda: os.path.join(ENV_DIR, "checkamg.yaml")
@@ -131,7 +161,7 @@ rule checkamg:
     message: "Global checkAMG for viral contigs"
     shell:
         """(date && 
-        checkamg annotate -t {threads} -p {input.pharokka} -d {input.db} -o $(dirname {output}) &&
+        {input.executable:q} annotate -t {threads} -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
         date) &> {log}"""
 
 # preparing theBIGbam annotation file
@@ -170,7 +200,7 @@ rule reformat_antidefence_results:
 rule pharokka_with_empathi:
     input:
         pharokka = rules.pharokka.output.gff,
-        empathi = rules.reformat_empathi_results.output.table
+        empathi = rules.reformat_empathi_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_empathi.log")
@@ -184,7 +214,7 @@ rule pharokka_with_empathi:
 rule pharokka_with_checkamg:
     input:
         gff = rules.pharokka_with_empathi.output,
-        checkamg = rules.reformat_checkamg_results.output.table
+        checkamg = rules.reformat_checkamg_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi_checkamg.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_checkamg.log")
@@ -198,7 +228,7 @@ rule pharokka_with_checkamg:
 rule combined_viral_annotations:
     input:
         gff=rules.pharokka_with_checkamg.output,
-        antidefense=rules.reformat_antidefence_results.output.table
+        antidefense=rules.reformat_antidefence_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "viral_annotations_enriched.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "combined_viral_annotations.log")
