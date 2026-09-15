@@ -1,9 +1,6 @@
 # Explicit boundaries for moving GPU inputs and outputs between clusters.
 GPU_MAG_ASSEMBLIES = expand(
-    os.path.join(
-        RESULTS_DIR, "megahit", "{assembly}_megahit",
-        "{assembly}.filtered.renamed.contigs.fa",
-    ),
+    os.path.join(RESULTS_DIR, "megahit", "{assembly}_megahit", "{assembly}.filtered.renamed.contigs.fa"),
     assembly=SAMPLES_MAG,
 )
 
@@ -19,15 +16,12 @@ def gpu_mag_binning_bams(wildcards):
         for sample in get_binning_group(assembly)
     })
 
-
 def gpu_mag_binning_bam_indexes(wildcards):
     return [f"{bam}.bai" for bam in gpu_mag_binning_bams(wildcards)]
 
 GPU_MAG_RESULTS = {
     "comebin": expand(
-        os.path.join(
-            RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"
-        ),
+        os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"),
         assembly=SAMPLES_MAG,
     ),
     "metacat": expand(
@@ -35,7 +29,6 @@ GPU_MAG_RESULTS = {
         assembly=SAMPLES_MAG,
     ),
 }
-
 
 # Reuse sample metadata inside RESULTS_DIR; stage only external tables.
 try:
@@ -55,7 +48,6 @@ except ValueError:
             cp {input:q} {output:q}
             """
 
-
 rule stage_gpu_binning:
     input:
         binning=BINNING_FILE
@@ -66,7 +58,6 @@ rule stage_gpu_binning:
         mkdir -p "$(dirname {output.binning:q})"
         cp {input.binning:q} {output.binning:q}
         """
-
 
 rule prepare_gpu_transfer_mags:
     input:
@@ -87,7 +78,6 @@ rule prepare_gpu_transfer_mags:
     script:
         "../../scripts/build_transfer_manifest.py"
 
-
 rule prepare_gpu_transfer_viruses:
     input:
         samples=GPU_SAMPLES_FILE,
@@ -105,30 +95,25 @@ rule prepare_gpu_transfer_viruses:
     script:
         "../../scripts/build_transfer_manifest.py"
 
-
 rule prepare_gpu_transfer:
     input:
         mags=rules.prepare_gpu_transfer_mags.output.ready,
         viruses=rules.prepare_gpu_transfer_viruses.output.ready
-
 
 rule gpu_analysis_mags:
     input:
         comebin=GPU_MAG_RESULTS["comebin"],
         metacat=GPU_MAG_RESULTS["metacat"]
 
-
 rule gpu_analysis_viruses:
     input:
         phastyle=rules.phastyle.output,
         empathi=rules.empathi.output
 
-
 rule gpu_analysis:
     input:
         mags=rules.gpu_analysis_mags.input,
         viruses=rules.gpu_analysis_viruses.input
-
 
 rule prepare_cpu_return_mags:
     input:
@@ -145,7 +130,6 @@ rule prepare_cpu_return_mags:
     script:
         "../../scripts/build_transfer_manifest.py"
 
-
 rule prepare_cpu_return_viruses:
     input:
         rules.gpu_analysis_viruses.input
@@ -160,7 +144,6 @@ rule prepare_cpu_return_viruses:
         "Verifying viral GPU results required by the CPU workflow"
     script:
         "../../scripts/build_transfer_manifest.py"
-
 
 rule prepare_cpu_return:
     input:

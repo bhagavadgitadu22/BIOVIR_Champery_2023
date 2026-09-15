@@ -55,6 +55,7 @@ rule thebigbam_export:
     output: os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}.tsv")
     params:
         metric = "trimmed_mean",
+    conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     threads: config['thebigbam_mapping']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "thebigbam_trimmed_mean_coverage_for_{kingdom}.log")
     shell:

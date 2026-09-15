@@ -40,3 +40,39 @@ To switch between the CPU and GPU clusters, you have specific targets:
 - [GPU and CPU workflow transfers](docs/GPU_CPU_TRANSFERS.md)
 - [Archiving results and restarting from `/scratch`](docs/SAVE_AND_RESTART.md)
 - [Workflow methods and biological choices](docs/METHODS.md)
+
+### Raw-bin domain report
+
+From `workflow/`, run `snakemake --use-conda --cores 16 bin_domain_report`
+(or use the existing cluster invocation with `bin_domain_report` as the target).
+The target builds missing raw MetaBAT2, COMEBin and MetaCAT bins and
+DeepMicroClass predictions for `SAMPLES_MAG` (excluding controls). It does not
+require MetaWRAP, genome QC, taxonomy or dereplication. Existing GPU requirements
+for the binners still apply.
+
+The combined output is `<results_dir>/bins/qc/bin_domain_report.tsv`; per-assembly
+reports are `<results_dir>/bins/<assembly>/bin_domain_report.tsv`.
+Each row identifies the assembly, binner, original bin, unique bin ID, source
+FASTA, total length and contig count. Only `.fa`, `.fna` and `.fasta` files in each
+raw-bin directory are read. Empty bin directories contribute no rows.
+
+For each of the five DeepMicroClass classes plus Unclassified, the report gives:
+
+- `Hard_fraction_*`: bases in contigs whose unique maximum score selects that
+  class, divided by total bin bases.
+- `Proportional_fraction_*`: sum of contig length times its class score divided
+  by its score sum, divided by total bin bases. These are normalized score
+  weights, **not calibrated probabilities**. Negative/nonfinite scores cause an
+  error rather than an implicit change of normalization.
+
+Missing predictions and all-zero scores are Unclassified in both methods.
+Tied positive maxima are Unclassified for hard assignment but distributed
+proportionally for score weighting. Missing-prediction contig/base counts are
+also reported. Each method's six fractions sums to one, subject to rounding.
+
+`Prokaryotic_routing_fraction` is the sum of hard Prokaryote and Plasmid fractions.
+`Candidate_group` is Prokaryotic when that sum is strictly greater than 0.5,
+Eukaryotic when the hard Eukaryote fraction is strictly greater than 0.5, and
+Undetermined otherwise. This is an inspection label, not a quality assessment.
+Plasmid remains a separate class in both sets of score columns. No candidate
+directories are created and no bins are removed, split or routed by this target.

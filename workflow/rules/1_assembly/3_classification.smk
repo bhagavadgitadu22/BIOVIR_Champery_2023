@@ -9,7 +9,12 @@ rule deepmicroclass:
     shell:
         """
         (date &&
-        DeepMicroClass predict -i {input} -o $(dirname {output}) &&
+        prediction_dir=$(mktemp -d) &&
+        trap 'rm -rf "$prediction_dir"' EXIT &&
+        DeepMicroClass predict -i {input:q} -o "$prediction_dir" &&
+        predictions=("$prediction_dir"/*_pred_one-hot_hybrid.tsv) &&
+        test "${{#predictions[@]}}" -eq 1 &&
+        mv "${{predictions[0]}}" {output:q} &&
         date) &> {log}
         """
 
