@@ -4,9 +4,9 @@ rule pharokka:
         viruses = rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         db = config["pharokka"]["database"]
     output:
-	    gbk = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gbk"),
-	    gff = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gff"),
-	    faa = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv.faa")
+        gbk = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gbk"),
+        gff = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gff"),
+        faa = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv.faa"),
         faa_raw = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv_raw.faa")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_viruses.log")
     conda: os.path.join(ENV_DIR, "pharokka.yaml")

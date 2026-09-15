@@ -5,4 +5,4 @@ channels:
  - defaults
 dependencies:
  - deepmicroclass=1.0.3
- 
+ - requests
