@@ -109,6 +109,7 @@ rule checkamg:
     shell:
         """(date && 
         export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}" &&
+        export PATH="$(dirname {input.executable:q}):$PATH" &&
         {input.executable:q} annotate -t {threads} --input-type prot -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
         date) &> {log}"""
 
