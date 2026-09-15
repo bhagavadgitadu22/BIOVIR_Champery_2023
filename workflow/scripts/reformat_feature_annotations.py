@@ -4,6 +4,7 @@
 import argparse
 import csv
 import logging
+import re
 from pathlib import Path
 
 ID_COLUMNS = (
@@ -35,7 +36,25 @@ def main():
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--id-column", help="Column containing the Pharokka/Bakta protein ID (auto-detected by default)")
+    parser.add_argument("--checkamg-pharokka-fasta", help="Map raw CheckAMG IDs to actual Pharokka FASTA IDs and retain checkamg_id")
     args = parser.parse_args()
+
+    pharokka_ids = {}
+    if args.checkamg_pharokka_fasta:
+        with open(args.checkamg_pharokka_fasta) as fasta:
+            for line in fasta:
+                if not line.startswith(">"):
+                    continue
+                protein_id = line[1:].split()[0]
+                match = re.fullmatch(r"(.+)_CDS_(\d+)", protein_id)
+                if not match:
+                    raise ValueError(f"Unexpected Pharokka protein ID: {protein_id!r}")
+                raw_id = f"{match[1]}_{int(match[2])}"
+                if raw_id in pharokka_ids:
+                    raise ValueError(f"Ambiguous Pharokka mapping for {raw_id!r}")
+                pharokka_ids[raw_id] = protein_id
+        if not pharokka_ids:
+            raise ValueError("No Pharokka protein IDs found in FASTA")
 
     logging.info("Reading feature annotations from %s", args.input)
     with open(args.input, newline="") as source:
@@ -70,19 +89,30 @@ def main():
             column for column in columns
             if column not in {id_column, "feature_type", "locus_tag"}
         ]
+        if args.checkamg_pharokka_fasta and "checkamg_id" in annotation_columns:
+            raise ValueError("Input already contains a checkamg_id annotation column")
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
         written = skipped = 0
         with output.open("w", newline="") as target:
             writer = csv.writer(target, lineterminator="\n")
-            writer.writerow(["feature_type", "locus_tag", *annotation_columns])
+            original_id_columns = ["checkamg_id"] if args.checkamg_pharokka_fasta else []
+            writer.writerow(["feature_type", "locus_tag", *original_id_columns, *annotation_columns])
             for row in reader:
                 locus_tag = (row.get(id_column) or "").strip()
                 if not locus_tag:
                     skipped += 1
                     continue
+                original_id_values = []
+                if args.checkamg_pharokka_fasta:
+                    original_id_values = [locus_tag]
+                    if locus_tag not in pharokka_ids:
+                        raise ValueError(
+                            f"{args.input}:{reader.line_num}: no Pharokka protein for CheckAMG ID {locus_tag!r}"
+                        )
+                    locus_tag = pharokka_ids[locus_tag]
                 writer.writerow([
-                    "CDS", locus_tag,
+                    "CDS", locus_tag, *original_id_values,
                     *(row.get(column, "") for column in annotation_columns),
                 ])
                 written += 1

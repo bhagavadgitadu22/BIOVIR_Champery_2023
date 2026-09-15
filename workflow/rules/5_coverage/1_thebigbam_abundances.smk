@@ -34,17 +34,19 @@ rule thebigbam_mapping:
 rule thebigbam_calculate:
     input:
         annotation = lambda wildcards: rules.combined_viral_annotations.output if "viruses" in wildcards.kingdom else rules.combine_mag_annotations.output,
-        bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam"), assembly=SAMPLES)
+        bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam"), assembly=SAMPLES),
+        bai = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam.bai"), assembly=SAMPLES)
     output: 
         db = os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_{kingdom}.db")
     params:
+        bam_dir = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2"),
         min_aligned_fraction = lambda wildcards: "" if "viruses" in wildcards.kingdom else "--min_aligned_fraction 10"
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     threads: config['thebigbam_calculate']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "thebigbam_calculate_for_{kingdom}.log")
     shell:
         """(date &&
-        thebigbam calculate -t {threads} -b {input.bam:q} -g {input.annotation:q} -o {output.db:q} --time --blast {params.min_aligned_fraction} &&
+        thebigbam calculate -t {threads} -b {params.bam_dir:q} -g {input.annotation:q} -o {output.db:q} --time --blast {params.min_aligned_fraction} &&
         date) &> {log}"""
 
 rule thebigbam_export:

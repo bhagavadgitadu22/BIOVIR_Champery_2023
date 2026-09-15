@@ -102,7 +102,7 @@ rule checkamg:
         pharokka = rules.pharokka.output.faa_raw,
         db = config["checkamg"]["database"],
         executable = rules.checkamg_install.output.executable
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results.tsv")
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "results", "final_results.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "checkamg_viruses.log")
     conda: os.path.join(ENV_DIR, "checkamg.yaml")
     threads: config['checkamg']['threads']    
@@ -190,19 +190,25 @@ rule reformat_empathi_results:
         date) 2>&1 | tee {log:q}"""
 
 rule reformat_checkamg_results:
-    input: rules.checkamg.output
-    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results_reformatted.csv")
+    input:
+        annotations=rules.checkamg.output,
+        proteins=rules.pharokka.output.faa
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "results", "final_results_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_checkamg_results.log")
     message: "Reformatting CheckAMG results for GFF enrichment"
     params:
         converter=srcdir("../../scripts/reformat_feature_annotations.py")
     shell:
         """(date &&
-        python {params.converter:q} --input {input:q} --output {output:q} &&
+        python {params.converter:q} --input {input.annotations:q} --output {output:q} \
+            --checkamg-pharokka-fasta {input.proteins:q} &&
         date) 2>&1 | tee {log:q}"""
 
 rule reformat_antidefence_results:
-    input: rules.antiDefenseFinder_viruses.output.genes
+    # Use file-based dependency inference here: an explicit rule reference makes
+    # Snakemake 7 cluster workers traverse the checkpoint merge even when its
+    # outputs exist and the temporary shards have already been removed.
+    input: str(rules.antiDefenseFinder_viruses.output.genes)
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_antidefensefinder_viruses.log")
     message: "Reformatting antiDefenseFinder gene results for GFF enrichment"
