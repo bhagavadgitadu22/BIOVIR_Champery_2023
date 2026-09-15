@@ -58,68 +58,6 @@ rule empathi:
             --models_folder {input.installation:q}/empathi/models --output_folder {params.outdir:q} --threads {threads} --confidence 0.50 &&
         date) &> {log}"""
 
-# defenseFinder on viral contigs
-# Split the viral proteome into balanced non-empty shards for DefenseFinder.
-checkpoint split_viral_proteins_for_antidefense:
-    input:
-        proteins=rules.pharokka.output.faa
-    output:
-        shards=directory(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "proteins"))
-    params:
-        shard_count=config["defensefinder_virus"]["shards"]
-    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
-    message: "Splitting the viral proteome into up to 100 balanced DefenseFinder shards"
-    script:
-        "../../scripts/split_fasta_shards.py"
-
-def antidefense_shard_ids(wildcards):
-    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
-    with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
-        next(handle)
-        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
-
-def antidefense_shard_input(wildcards):
-    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
-    return os.path.join(shard_dir, f"{wildcards.chunk}.faa")
-
-def antidefense_shard_outputs(kind):
-    def resolve(wildcards):
-        return expand(
-            os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", f"{{chunk}}_defense_finder_{kind}.tsv"),
-            chunk=antidefense_shard_ids(wildcards),
-        )
-    return resolve
-
-rule antiDefenseFinder_virus_shard:
-    input:
-        proteins=antidefense_shard_input,
-        update=rules.defenseFinder_update.output
-    output:
-        systems=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv"),
-        genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv")
-    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_viruses", "{chunk}.log")
-    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
-    threads: config['defensefinder_virus']['threads']
-    message: "Running DefenseFinder on viral protein shard {wildcards.chunk}"
-    shell:
-        """
-        (date &&
-        defense-finder run -w {threads} --preserve-raw --antidefensefinder \
-            -o $(dirname {output.systems:q}) {input.proteins:q} &&
-        date) &> {log:q}
-        """
-
-rule antiDefenseFinder_viruses:
-    input:
-        systems=antidefense_shard_outputs("systems"),
-        genes=antidefense_shard_outputs("genes")
-    output:
-        systems=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_systems.tsv"),
-        genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes.tsv")
-    message: "Validating and combining viral DefenseFinder shard results"
-    script:
-        "../../scripts/combine_defensefinder_shards.py"
-
 # Install CheckAMG from source because it is not available from Bioconda.
 rule checkamg_install:
     output:
@@ -174,37 +112,104 @@ rule checkamg:
         {input.executable:q} annotate -t {threads} --input-type prot -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
         date) &> {log}"""
 
+# defenseFinder on viral contigs
+# Split the viral proteome into balanced non-empty shards for DefenseFinder.
+checkpoint split_viral_proteins_for_antidefense:
+    input:
+        proteins=rules.pharokka.output.faa
+    output:
+        shards=directory(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "proteins"))
+    params:
+        shard_count=config["defensefinder_virus"]["shards"]
+    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
+    message: "Splitting the viral proteome into up to 100 balanced DefenseFinder shards"
+    script:
+        "../../scripts/split_fasta_shards.py"
+
+def antidefense_shard_ids(wildcards):
+    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
+    with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
+        next(handle)
+        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
+
+def antidefense_shard_input(wildcards):
+    shard_dir = checkpoints.split_viral_proteins_for_antidefense.get().output.shards
+    return os.path.join(shard_dir, f"{wildcards.chunk}.faa")
+
+def antidefense_shard_outputs(kind):
+    def resolve(wildcards):
+        return expand(
+            os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", f"{{chunk}}_defense_finder_{kind}.tsv"),
+            chunk=antidefense_shard_ids(wildcards),
+        )
+    return resolve
+
+rule antiDefenseFinder_virus_shard:
+    input:
+        proteins=antidefense_shard_input,
+        update=rules.defenseFinder_update.output
+    output:
+        systems=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv")),
+        genes=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv"))
+    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_viruses", "{chunk}.log")
+    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
+    threads: config['defensefinder_virus']['threads']
+    message: "Running DefenseFinder on viral protein shard {wildcards.chunk}"
+    shell:
+        """
+        (date &&
+        defense-finder run -w {threads} --preserve-raw --antidefensefinder \
+            -o $(dirname {output.systems:q}) {input.proteins:q} &&
+        date) &> {log:q}
+        """
+
+rule antiDefenseFinder_viruses:
+    input:
+        systems=antidefense_shard_outputs("systems"),
+        genes=antidefense_shard_outputs("genes")
+    output:
+        systems=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_systems.tsv"),
+        genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes.tsv")
+    message: "Validating and combining viral DefenseFinder shard results"
+    script:
+        "../../scripts/combine_defensefinder_shards.py"
+
 # preparing theBIGbam annotation file
 rule reformat_empathi_results:
     input: rules.empathi.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_empathi_results.log")
     message: "Reformatting empathi results"
+    params:
+        converter=srcdir("../../scripts/reformat_feature_annotations.py")
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} --output {output:q} &&
-        date) &> {log}"""
+        python {params.converter:q} --input {input:q} --output {output:q} &&
+        date) 2>&1 | tee {log:q}"""
 
 rule reformat_checkamg_results:
     input: rules.checkamg.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_checkamg_results.log")
     message: "Reformatting CheckAMG results for GFF enrichment"
+    params:
+        converter=srcdir("../../scripts/reformat_feature_annotations.py")
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} --output {output:q} &&
-        date) &> {log}"""
+        python {params.converter:q} --input {input:q} --output {output:q} &&
+        date) 2>&1 | tee {log:q}"""
 
 rule reformat_antidefence_results:
     input: rules.antiDefenseFinder_viruses.output.genes
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder", "prodigal-gv_defense_finder_genes_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_antidefensefinder_viruses.log")
     message: "Reformatting antiDefenseFinder gene results for GFF enrichment"
+    params:
+        converter=srcdir("../../scripts/reformat_feature_annotations.py")
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} \
-            --id-column hit_id --output {output:q} &&
-        date) &> {log}"""
+        python {params.converter:q} --input {input:q} --id-column hit_id --output {output:q} &&
+        date) 2>&1 | tee {log:q}"""
 
 # thebigbam add-contig-annotations rules
 rule pharokka_with_empathi:

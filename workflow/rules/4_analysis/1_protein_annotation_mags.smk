@@ -88,10 +88,12 @@ rule reformat_defence_results:
     input: rules.defenseFinder_all_mags.output.genes
     output: os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_defensefinder_mags.log")
+    params:
+        converter=srcdir("../../scripts/reformat_feature_annotations.py")
     shell:
         """(date &&
-        python scripts/reformat_feature_annotations.py --input {input:q} --id-column hit_id --output {output:q} &&
-        date) &> {log}"""
+        python {params.converter:q} --input {input:q} --id-column hit_id --output {output:q} &&
+        date) 2>&1 | tee {log:q}"""
 
 rule combine_mag_annotations:
     input:
