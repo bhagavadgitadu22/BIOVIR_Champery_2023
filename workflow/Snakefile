@@ -97,18 +97,18 @@ rule build_mag_normalised_abundances:
 
 rule build_normalised_abundances:
     input:
-        viral_normalised_abundances=rules.viral_normalised_abundances.input,
-        mag_normalised_abundances=rules.mag_normalised_abundances.input
+        viral_normalised_abundances=rules.build_viral_normalised_abundances.input,
+        mag_normalised_abundances=rules.build_mag_normalised_abundances.input
 
 # Mapping patterns
 rule build_viral_patterns:
     input:
-        tbb_viral_annotations=os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_characs.tsv")
+        tbb_viral_annotations=os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_characs.tsv"),
         tbb_viral_mappings=os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_mapping_patterns.tsv")
 
 rule build_mag_patterns:
     input:
-        tbb_mag_annotations=os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_cds_characs.tsv")
+        tbb_mag_annotations=os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_cds_characs.tsv"),
         tbb_mag_mappings=os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_cds_mapping_patterns.tsv")
 
 # Additional analysis rules
@@ -161,7 +161,7 @@ rule create_output_manifest:
         assembly_statistics=rules.statistics_assemblies_all.output,
         uscg_summary=rules.summary_stats_uscg.output.summary,
         normalised_abundances=rules.build_normalised_abundances.input,
-        analysis=rules.analysis.input
+        analysis=rules.all_analysis.input
     output:
         manifest=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "manifest.tsv"),
         files=os.path.join(RESULTS_DIR, "transfer", "scientific_results", "files.txt"),
