@@ -35,8 +35,6 @@ def main():
     args = parser.parse_args()
 
     hits = read_best_hits(args.tblout)
-    if not hits:
-        raise ValueError(f"No USCG hits found in {args.tblout}")
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:

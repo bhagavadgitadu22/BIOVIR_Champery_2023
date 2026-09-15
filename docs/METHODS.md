@@ -256,10 +256,23 @@ Universal single-copy genes (USCG) are predicted independently from each sample
 assembly using HMM models with --cut_ga. When a predicted gene matches several HMM profiles, 
 only the hit with the highest HMMER full-sequence score is retained 
 (using lowest full-sequence E-value and then category name to break ties). 
-Read mapping is done on all gene hits, keeping reads above 90% identity and 75% aligned-length. 
-The abundance of each USCG was calculated as the sum of the trimmed-mean coverage of 
-all hits assigned to that marker, including both eukaryotic and prokaryotic versions for 5 USCGs.
-The median abundance across the 15 USCGs was used as the sample-specific normalization factor.
+Selected nucleotide marker sequences from all sample assemblies are pooled into one shared catalog.
+Exact duplicate sequences are removed within each USCG category using `seqkit rmdup -s -P`,
+merging eukaryotic and prokaryotic aliases for five categories before deduplication.
+Non-identical variants are retained. Catalog IDs are unique across samples, and the metadata
+records each representative's category, length, source sample and original gene ID.
+Every sample is mapped competitively against the same single-part minimap2 index, including
+samples whose own assemblies yielded no USCG hits. Only mapped primary alignments are retained;
+reads above 90% identity and 75% aligned length pass the existing CoverM filters.
+USCG category abundance is the sum of mean reference depths (mapped bases divided by each
+reference's length), with no contig-end exclusion or per-reference breadth threshold.
+This preserves coverage distributed among homologous reference variants. The median across
+categories with positive coverage is the sample-specific normalization factor.
+The summary records detected categories, categories recruiting reads to multiple reference
+variants, mapped marker reads (paired ends counted separately), and length-weighted catalog
+breadth. Catalog breadth is a QC metric and is not used to filter variants or normalize abundance.
+If no sample yields a marker, catalog construction fails. Samples with no qualifying marker coverage
+receive `NA` normalization factors and normalized abundances.
 
 ### Mapping patterns
 

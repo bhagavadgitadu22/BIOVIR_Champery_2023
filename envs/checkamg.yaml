@@ -8,3 +8,5 @@ dependencies:
   - pip
   - git
   - cxx-compiler
+  - libgcc-ng
+  - libstdcxx-ng

@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import math
 import re
 from pathlib import Path
 
@@ -27,8 +28,15 @@ def read_factors(path, statistic):
             sample = row["Sample"].strip()
             if sample in factors:
                 raise ValueError(f"Duplicate USCG summary row for sample {sample!r}")
-            factor = float(row[statistic])
-            if factor <= 0:
+            raw_factor = row[statistic].strip()
+            if raw_factor in {"NA", "NaN", "nan"}:
+                factors[sample] = None
+                continue
+            factor = float(raw_factor)
+            if factor == 0:
+                factors[sample] = None
+                continue
+            if factor < 0 or not math.isfinite(factor):
                 raise ValueError(
                     f"USCG normalisation factor must be positive for {sample!r}; got {factor}"
                 )
@@ -73,7 +81,9 @@ def main():
                     )
                 normalised = [row[0]]
                 for raw_value, sample in zip(row[1:], samples):
-                    if raw_value.strip() in {"", "NA", "NaN", "nan"}:
+                    if factors[sample] is None:
+                        normalised.append("NA")
+                    elif raw_value.strip() in {"", "NA", "NaN", "nan"}:
                         normalised.append(raw_value)
                     else:
                         normalised.append(str(float(raw_value) / factors[sample]))

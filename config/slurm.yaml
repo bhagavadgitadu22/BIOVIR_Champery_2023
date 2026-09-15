@@ -175,46 +175,46 @@ comebin:
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 metacat_cluster:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 phastyle_install:
   time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 phastyle:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 empathi_install:
   time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 empathi:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 gpu_analysis_viruses:
   time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1"
+  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"

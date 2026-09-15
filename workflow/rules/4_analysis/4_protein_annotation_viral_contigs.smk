@@ -18,7 +18,7 @@ rule pharokka:
 
 # empathi on viral contigs
 rule empathi_install:
-    output: directory(os.path.join(RESULTS_DIR, "empathi_db"))
+    output: directory(os.path.join(RESULTS_DIR, "software", "empathi"))
     conda: os.path.join(ENV_DIR, "empathi.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "empathi_install.log")
     params:
@@ -62,8 +62,7 @@ rule empathi:
 # Split the viral proteome into balanced non-empty shards for DefenseFinder.
 checkpoint split_viral_proteins_for_antidefense:
     input:
-        proteins=rules.pharokka.output.faa,
-        gff=rules.pharokka.output.gff
+        proteins=rules.pharokka.output.faa
     output:
         shards=directory(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "proteins"))
     params:
@@ -135,8 +134,15 @@ rule checkamg_install:
     shell:
         """
         (date &&
+        export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}" &&
+        python -c "import sqlite3" &&
         mkdir -p {params.prefix:q} &&
-        git clone {params.repository:q} {params.prefix:q}/source &&
+        if [ ! -e {params.prefix:q}/source ]; then
+            git clone {params.repository:q} {params.prefix:q}/source
+        elif [ ! -e {params.prefix:q}/source/.git ]; then
+            echo "CheckAMG source directory exists but is not a Git checkout: "{params.prefix:q}/source >&2
+            exit 1
+        fi &&
         git -C {params.prefix:q}/source checkout --detach {params.revision:q} &&
         python -m venv {params.prefix:q}/venv &&
         {params.prefix:q}/venv/bin/python -m pip install --upgrade pip setuptools wheel packaging uv &&
@@ -146,6 +152,7 @@ rule checkamg_install:
         {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python torch_scatter --no-build-isolation --no-binary torch_scatter --refresh &&
         {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python faiss-cpu &&
         {params.prefix:q}/venv/bin/uv pip install --python {params.prefix:q}/venv/bin/python {params.prefix:q}/source &&
+        {params.prefix:q}/venv/bin/python -c "import sqlite3; import torch_scatter" &&
         {output.executable:q} --version &&
         date) &> {log:q}
         """
@@ -163,6 +170,7 @@ rule checkamg:
     message: "Global checkAMG for viral contigs"
     shell:
         """(date && 
+        export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}" &&
         {input.executable:q} annotate -t {threads} -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
         date) &> {log}"""
 

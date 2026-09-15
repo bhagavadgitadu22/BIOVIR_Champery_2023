@@ -2,6 +2,7 @@
 
 import csv
 import os
+import re
 import shutil
 import tempfile
 from collections import Counter, defaultdict
@@ -10,7 +11,6 @@ from pathlib import Path
 from Bio import SeqIO
 
 source = Path(str(snakemake.input.proteins))
-gff = Path(str(snakemake.input.gff))
 destination = Path(str(snakemake.output.shards))
 maximum = int(snakemake.params.shard_count)
 if maximum < 1:
@@ -26,40 +26,22 @@ if duplicates:
 if any(len(record.seq) == 0 for record in records):
     raise ValueError(f"Protein FASTA contains an empty sequence: {source}")
 
-protein_to_contig = {}
-with gff.open() as handle:
-    for line_number, line in enumerate(handle, 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        fields = line.rstrip("\n").split("\t")
-        if len(fields) != 9:
-            raise ValueError(f"Malformed GFF row in {gff}:{line_number}")
-        if fields[2].lower() != "cds":
-            continue
-        attributes = {}
-        for item in fields[8].split(";"):
-            if "=" in item:
-                key, value = item.split("=", 1)
-                attributes[key.strip().lower()] = value.strip()
-        for key in ("id", "locus_tag", "protein_id"):
-            protein_id = attributes.get(key)
-            if not protein_id:
-                continue
-            previous = protein_to_contig.setdefault(protein_id, fields[0])
-            if previous != fields[0]:
-                raise ValueError(f"Protein {protein_id!r} maps to multiple GFF contigs")
-
 groups = defaultdict(list)
-missing = []
+protein_to_virus = {}
+malformed = []
+protein_id_pattern = re.compile(r"^(.+)_CDS_\d+$")
 for original_index, record in enumerate(records):
-    contig = protein_to_contig.get(record.id)
-    if contig is None:
-        missing.append(record.id)
-    else:
-        groups[contig].append((original_index, record))
-if missing:
+    match = protein_id_pattern.fullmatch(record.id)
+    if match is None:
+        malformed.append(record.id)
+        continue
+    virus_name = match.group(1)
+    protein_to_virus[record.id] = virus_name
+    groups[virus_name].append((original_index, record))
+if malformed:
     raise ValueError(
-        f"{len(missing)} protein IDs are absent from Pharokka CDS attributes in {gff}: {missing[:10]}"
+        f"{len(malformed)} protein IDs in {source} do not end with '_CDS_<digits>': "
+        f"{malformed[:10]}"
     )
 
 shard_count = min(maximum, len(groups))
@@ -79,7 +61,7 @@ staged = Path(tempfile.mkdtemp(dir=destination.parent, prefix=f".{destination.na
 try:
     with (staged / "manifest.tsv").open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(("chunk", "file", "contig_count", "sequence_count", "residues"))
+        writer.writerow(("chunk", "file", "virus_count", "sequence_count", "residues"))
         for index, shard in enumerate(shards):
             chunk = f"{index:03d}"
             path = staged / f"{chunk}.faa"
@@ -87,8 +69,8 @@ try:
             written = SeqIO.write(ordered_records, path, "fasta")
             if written != len(ordered_records) or written == 0:
                 raise ValueError(f"Failed to write non-empty protein shard {chunk}")
-            contig_count = len({protein_to_contig[record.id] for record in ordered_records})
-            writer.writerow((chunk, path.name, contig_count, written, residues[index]))
+            virus_count = len({protein_to_virus[record.id] for record in ordered_records})
+            writer.writerow((chunk, path.name, virus_count, written, residues[index]))
     if destination.exists():
         shutil.rmtree(destination)
     os.replace(staged, destination)

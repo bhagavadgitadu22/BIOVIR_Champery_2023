@@ -49,28 +49,62 @@ rule extract_sequences_marker:
         fna=os.path.join(RESULTS_DIR, "uscg", "hmm", "uscg_genes_{assembly}.fna")
     conda: os.path.join(ENV_DIR, "uscg.yaml")
     shell:
-        "seqtk subseq {input.genes} {input.ids} | seqkit rmdup -n - > {output.fna}"
+        """
+        if [ -s {input.ids:q} ]; then
+            seqtk subseq {input.genes:q} {input.ids:q} > {output.fna:q}
+        else
+            : > {output.fna:q}
+        fi
+        """
 
-# Mapping to extracted genes
+# One reference shared by every sample, including samples with no assembled markers.
+checkpoint build_uscg_catalog:
+    input:
+        hits=expand(os.path.join(RESULTS_DIR, "uscg", "hmm", "best_uscg_hits_{assembly}.tsv"), assembly=SAMPLES),
+        sequences=expand(os.path.join(RESULTS_DIR, "uscg", "hmm", "uscg_genes_{assembly}.fna"), assembly=SAMPLES)
+    output:
+        fasta=os.path.join(RESULTS_DIR, "uscg", "joint", "catalog.fna"),
+        metadata=os.path.join(RESULTS_DIR, "uscg", "joint", "catalog.tsv")
+    params:
+        samples=SAMPLES
+    conda: os.path.join(ENV_DIR, "uscg.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "build_uscg_catalog.log")
+    shell:
+        "python scripts/build_uscg_catalog.py --samples {params.samples:q} --hits {input.hits:q} --sequences {input.sequences:q} --output {output.fasta:q} --metadata {output.metadata:q} > {log:q} 2>&1"
+
+rule index_uscg_catalog:
+    input:
+        ref=rules.build_uscg_catalog.output.fasta
+    output:
+        index=os.path.join(RESULTS_DIR, "uscg", "joint", "catalog.mmi")
+    conda: os.path.join(ENV_DIR, "coverage.yaml")
+    threads: config['minimap2']['threads']
+    shell:
+        """
+        test -s {input.ref:q}
+        # FASTA bytes exceed nucleotide count, keeping all targets in one competitive index.
+        uscg_index_bases=$(wc -c < {input.ref:q})
+        minimap2 -x sr -I "$uscg_index_bases" -t {threads} -d {output.index:q} {input.ref:q}
+        """
+
 rule minimap2_marker_mapping:
     input:
-        ref=rules.extract_sequences_marker.output.fna,
+        ref=rules.index_uscg_catalog.output.index,
         read1=os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
-        read2=os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz"),
+        read2=os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz")
     output:
-        bam=os.path.join(RESULTS_DIR, "uscg", "minimap2", "minimap2_{assembly}_mapped_on_uscg.bam"),
-        bai=os.path.join(RESULTS_DIR, "uscg", "minimap2", "minimap2_{assembly}_mapped_on_uscg.bam.bai")
+        bam=os.path.join(RESULTS_DIR, "uscg", "joint", "minimap2", "minimap2_{assembly}_mapped_on_uscg.bam"),
+        bai=os.path.join(RESULTS_DIR, "uscg", "joint", "minimap2", "minimap2_{assembly}_mapped_on_uscg.bam.bai")
     threads: config['minimap2']['threads']
-    params:
-        reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "coverage.yaml")
-    log: os.path.join(RESULTS_DIR, "logs/mapping/{assembly}_on_uscg.log")
+    log: os.path.join(RESULTS_DIR, "logs/mapping/{assembly}_on_joint_uscg.log")
     shell:
-        """(date && 
-        minimap2 -ax sr --secondary=no -I {params.reference_bases_dealt_at_once} -t {threads} {input.ref:q} {input.read1:q} {input.read2:q} | \
+        """(date &&
+        minimap2 -ax sr --secondary=no -t {threads} {input.ref:q} {input.read1:q} {input.read2:q} | \
+        samtools view -u -F 2308 - | \
         samtools sort -@ {threads} -o {output.bam:q} &&
         samtools index -@ {threads} -o {output.bai:q} {output.bam:q} &&
-        date) &> {log}"""
+        date) &> {log:q}"""
 
 # Calculate coverage of marker genes
 # First reads
@@ -79,7 +113,7 @@ rule coverm_filter_marker:
         bam=rules.minimap2_marker_mapping.output.bam,
         bai=rules.minimap2_marker_mapping.output.bai
     output:
-        out=os.path.join(RESULTS_DIR, "uscg", "minimap2", "minimap2_{assembly}_mapped_on_uscg_filtered.bam")
+        out=os.path.join(RESULTS_DIR, "uscg", "joint", "minimap2", "minimap2_{assembly}_mapped_on_uscg_filtered.bam")
     params:
         min_read_identity=config['coverm']['min_read_identity'],
         min_read_coverage=config['coverm']['min_read_coverage']
@@ -91,37 +125,43 @@ rule coverm_filter_marker:
             --min-read-percent-identity {params.min_read_identity} --min-read-aligned-percent {params.min_read_coverage}
         """
 
-# Then count abundance of each gene (trimmed-mean coverage)
+# Mean depth is additive across variants; retain read counts and breadth for QC.
 rule coverm_count_marker:
     input:
-        bam=os.path.join(RESULTS_DIR, "uscg", "minimap2", "minimap2_{assembly}_mapped_on_uscg_filtered.bam")
+        bam=os.path.join(RESULTS_DIR, "uscg", "joint", "minimap2", "minimap2_{assembly}_mapped_on_uscg_filtered.bam")
     output:
-        out=os.path.join(RESULTS_DIR, "uscg", "coverm", "uscg_coverm_trimmed_mean_{assembly}.out")
+        out=os.path.join(RESULTS_DIR, "uscg", "joint", "coverm", "uscg_coverm_{assembly}.out")
     conda: os.path.join(ENV_DIR, "coverage.yaml")
     threads: config['coverm']['threads']
     shell:
-        "coverm contig -t {threads} -b {input.bam:q} -m trimmed_mean -o {output.out:q}"
+        "coverm contig -t {threads} -b {input.bam:q} -m mean count covered_fraction --contig-end-exclusion 0 --min-covered-fraction 0 -o {output.out:q}"
 
-# Calculate counts per sample
-# For each of the 15 USCG, summing the trimmed-mean coverage of all gene hits in the sample
-# For 5 of them eukaryotic and prokaryotic versions are summed together
+# Validate the pooled reference before scheduling sample mapping.
+def uscg_category_coverage(wildcards):
+    catalog = checkpoints.build_uscg_catalog.get().output.fasta
+    if os.path.getsize(catalog) == 0:
+        raise ValueError("No USCG markers found in any sample; the joint catalog is empty")
+    return os.path.join(RESULTS_DIR, "uscg", "joint", "coverm", f"uscg_coverm_{wildcards.assembly}.out")
+
 rule counts_per_category_uscg:
     input:
-        hits=rules.select_best_uscg_hits.output.hits,
-        coverm=rules.coverm_count_marker.output.out
+        hits=rules.build_uscg_catalog.output.metadata,
+        coverm=uscg_category_coverage
     output:
-        counts=os.path.join(RESULTS_DIR, "uscg", "counts", "counts_per_category_uscg_{assembly}.tsv")
+        counts=os.path.join(RESULTS_DIR, "uscg", "joint", "counts", "counts_per_category_uscg_{assembly}.tsv")
     shell:
-        "python scripts/summarize_uscg_categories.py --hits {input.hits:q} --coverage {input.coverm:q} --output {output.counts:q}"
+        "python scripts/summarize_uscg_categories.py --hits {input.hits:q} --output {output.counts:q} --coverage {input.coverm:q}"
 
 # Summarize statistics across samples
 # One row per sample with the maximal, mean and median coverage among the 15 USCG categories
 # Quality control: 
 # - Observed_marker_categories: how many of the 15 categories were detected
-# - Duplicated_marker_categories counts categories where more than one predicted gene was assigned to that category
+# - Multiple_reference_marker_categories counts categories with coverage on several variants
+# - Mapped_marker_reads counts read alignments (paired ends counted separately)
+# - Catalog_breadth is the length-weighted fraction of the joint catalog covered
 rule summary_stats_uscg:
     input:
-        counts=expand(os.path.join(RESULTS_DIR, "uscg", "counts", "counts_per_category_uscg_{assembly}.tsv"), assembly=SAMPLES)
+        counts=expand(os.path.join(RESULTS_DIR, "uscg", "joint", "counts", "counts_per_category_uscg_{assembly}.tsv"), assembly=SAMPLES)
     output:
         summary=os.path.join(RESULTS_DIR, "uscg_abundance_per_sample.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "summary_stats_uscg.log")

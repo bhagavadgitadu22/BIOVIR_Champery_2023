@@ -1,6 +1,6 @@
 # Phastyle on viruses
 rule phastyle_install:
-    output: os.path.join(RESULTS_DIR, "phastyle.sif")
+    output: os.path.join(RESULTS_DIR, "software", "phastyle", "phastyle.sif")
     log: os.path.join(RESULTS_DIR, "logs", "phastyle_install.log")
     conda: os.path.join(ENV_DIR, "phastyle.yaml")
     params:
@@ -32,7 +32,7 @@ rule phastyle:
             --bind "$(dirname {input.viruses:q})":/inputs:ro \
             --bind "$(dirname {output:q})":/workspace \
             {input.phastyle_sif:q} \
-            python bin/PhaStyle.py --fastain "/inputs/$(basename {input.viruses:q})" \
+            python /home/prokbert/PhaStyle/bin/PhaStyle.py --fastain "/inputs/$(basename {input.viruses:q})" \
             --out /workspace/output_predictions.tsv --ftmodel neuralbioinfo/PhaStyle-mini \
-            --per_device_eval_batch_size 196 &&
+            --batch-size 196 &&
         date) &> {log:q}"""
