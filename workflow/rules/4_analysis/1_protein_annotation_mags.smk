@@ -105,5 +105,5 @@ rule combine_mag_annotations:
     shell:
         """(date && 
         thebigbam add-contig-annotations -g {input.bakta} --csv {input.defenseFinder} \
-            --match-by feature_type,locus_tag --prefix defensefinder --keep-multiple -o {output} &&
+            --match-by feature_type,locus_tag --prefix defensefinder_ --keep-multiple -o {output} &&
         date) &> {log}"""

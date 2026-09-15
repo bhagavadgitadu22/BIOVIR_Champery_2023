@@ -231,7 +231,7 @@ rule pharokka_with_empathi:
     shell:
         """(date && 
         thebigbam add-contig-annotations -g {input.pharokka} --csv {input.empathi} \
-            --match-by feature_type,locus_tag --prefix empathi --keep-multiple -o {output} &&
+            --match-by feature_type,locus_tag --prefix empathi_ --keep-multiple -o {output} &&
         date) &> {log}"""
 
 rule pharokka_with_checkamg:
@@ -245,7 +245,7 @@ rule pharokka_with_checkamg:
     shell:
         """(date && 
         thebigbam add-contig-annotations -g {input.gff} --csv {input.checkamg} \
-            --match-by feature_type,locus_tag --prefix checkamg --keep-multiple -o {output} &&
+            --match-by feature_type,locus_tag --prefix checkamg_ --keep-multiple -o {output} &&
         date) &> {log}"""
 
 rule combined_viral_annotations:
@@ -259,5 +259,5 @@ rule combined_viral_annotations:
     shell:
         """(date &&
         thebigbam add-contig-annotations -g {input.gff} --csv {input.antidefense} \
-            --match-by feature_type,locus_tag --prefix antidefensefinder --keep-multiple -o {output} &&
+            --match-by feature_type,locus_tag --prefix antidefensefinder_ --keep-multiple -o {output} &&
         date) &> {log}"""
