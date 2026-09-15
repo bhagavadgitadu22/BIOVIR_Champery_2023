@@ -56,16 +56,6 @@ def stage_combined(paths, destination):
         staged.unlink(missing_ok=True)
         raise
 
-def combine(paths, destination):
-    destination = Path(str(destination))
-    staged = stage_combined(paths, destination)
-    try:
-        os.replace(staged, destination)
-        staged = None
-    finally:
-        if staged is not None:
-            staged.unlink(missing_ok=True)
-
 def combine_output_set(inputs, outputs):
     destinations = (Path(str(outputs.systems)), Path(str(outputs.genes)))
     staged = []

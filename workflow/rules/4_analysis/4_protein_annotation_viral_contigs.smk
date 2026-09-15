@@ -95,8 +95,8 @@ rule antiDefenseFinder_virus_shard:
         proteins=antidefense_shard_input,
         update=rules.defenseFinder_update.output
     output:
-        systems=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv")),
-        genes=temp(os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv"))
+        systems=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv"),
+        genes=os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_viruses", "{chunk}.log")
     conda: os.path.join(ENV_DIR, "defensefinder.yaml")
     threads: config['defensefinder_virus']['threads']
@@ -171,7 +171,7 @@ rule checkamg:
     shell:
         """(date && 
         export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}" &&
-        {input.executable:q} annotate -t {threads} -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
+        {input.executable:q} annotate -t {threads} --input-type prot -p {input.pharokka:q} -d {input.db:q} -o $(dirname {output:q}) &&
         date) &> {log}"""
 
 # preparing theBIGbam annotation file
