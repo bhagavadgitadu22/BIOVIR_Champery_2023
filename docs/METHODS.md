@@ -77,9 +77,9 @@ A versioned software package does not by itself freeze its separately downloaded
 - Cutadapt retains read pairs whose reads satisfy the 50 bp minimum length.
 - MEGAHIT assemblies are converted through FASTG/GFA and filtered with SeqKit. 
 Only contigs of at least 1,000 bp enter MAG reconstruction and viral detection.
-- Contigs are classified per sample with DeepMicroClass. Proportion of reads mapping to each category of contigs is reported 
+- Contigs of at least 1000 bp are classified per sample with DeepMicroClass. Proportion of reads mapping to each category of contigs is reported 
 (categories: `Eukaryote`, `EukaryoteVirus`, `Plasmid`, `Prokaryote`, `ProkaryoteVirus`, `Unclassified`, `Unmapped`).
-- Names containing `Control` are excluded from MAG reconstruction and viral discovery but are retained for abundance mapping.
+- Control samples (they contain `Control` in their name) are excluded from MAG reconstruction and viral discovery but are retained for abundance mapping.
 
 ## 2. MAG reconstruction and selection
 

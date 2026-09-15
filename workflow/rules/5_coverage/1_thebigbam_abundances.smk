@@ -11,8 +11,8 @@ rule thebigbam_mapping:
         read1 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R1_cutadapt.fastq.gz"),
         read2 = os.path.join(RESULTS_DIR, "cutadapt", "{assembly}_R2_cutadapt.fastq.gz")
     output: 
-        bam = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam"),
-        bai = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}_mapping_for_coverage_{kingdom}.bam.bai")
+        bam = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}.bam"),
+        bai = os.path.join(RESULTS_DIR, "{kingdom}", "minimap2", "{assembly}.bam.bai")
     params:
         reference_bases_dealt_at_once = "16G",
         min_read_identity = config['coverm']['min_read_identity'],
@@ -34,8 +34,8 @@ rule thebigbam_mapping:
 rule thebigbam_calculate:
     input:
         annotation = lambda wildcards: rules.combined_viral_annotations.output if "viruses" in wildcards.kingdom else rules.combine_mag_annotations.output,
-        bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam"), assembly=SAMPLES),
-        bai = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}_mapping_for_coverage_{{kingdom}}.bam.bai"), assembly=SAMPLES)
+        bam = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}.bam"), assembly=SAMPLES),
+        bai = expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "{assembly}.bam.bai"), assembly=SAMPLES)
     output: 
         db = os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_{kingdom}.db")
     params:

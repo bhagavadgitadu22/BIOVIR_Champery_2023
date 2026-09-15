@@ -89,41 +89,59 @@ rule build_viral_dataset:
     input: rules.statistics_viral_dataset.output.statistics
 
 # Calculate viral and MAG abundances (normalised by USCG)
+rule build_viral_normalised_abundances:
+    input: os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_trimmed_mean_coverage_for_viruses_normalised_by_USCG.tsv")
+
+rule build_mag_normalised_abundances:
+    input: os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_trimmed_mean_coverage_for_bins_normalised_by_USCG.tsv")
+
 rule build_normalised_abundances:
     input:
-        expand(
-            os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}_normalised_by_USCG.tsv"),
-            kingdom=["bins", "viruses"],
-        )
+        viral_normalised_abundances=rules.viral_normalised_abundances.input,
+        mag_normalised_abundances=rules.mag_normalised_abundances.input
 
-rule build_mapping_patterns:
+# Mapping patterns
+rule build_viral_patterns:
     input:
-        tbb_viral_annotations=expand(
-            os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_characs.tsv"),
-            kingdom=["viruses"],
-        ),
-        tbb_viral_mappings=expand(
-            os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_cds_mapping_patterns.tsv"),
-            kingdom=["bins", "viruses"],
-        )
+        tbb_viral_annotations=os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_characs.tsv")
+        tbb_viral_mappings=os.path.join(RESULTS_DIR, "viruses", "thebigbam", "thebigbam_cds_mapping_patterns.tsv")
+
+rule build_mag_patterns:
+    input:
+        tbb_mag_annotations=os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_cds_characs.tsv")
+        tbb_mag_mappings=os.path.join(RESULTS_DIR, "bins", "thebigbam", "thebigbam_cds_mapping_patterns.tsv")
 
 # Additional analysis rules
-rule analysis:
+rule viral_analysis:
     input:
         viral_lifestyle = rules.phastyle.output,
-        mags_defense = rules.defenseFinder_all_mags.output.systems,
         viral_defense = rules.antiDefenseFinder_viruses.output.systems,
-        mag_annotations = rules.combine_mag_annotations.output,
         viral_annotations = rules.combined_viral_annotations.output,
+        tbb_viral_annotations = rules.build_viral_patterns.input.tbb_viral_annotations,
+        tbb_viral_mappings = rules.build_viral_patterns.input.tbb_viral_mappings
+
+rule mag_analysis:
+    input:
+        mags_defense = rules.defenseFinder_all_mags.output.systems,
+        mag_annotations = rules.combine_mag_annotations.output,
+        grodon = rules.global_grodon.output,
+        tbb_mag_annotations = rules.build_mag_patterns.input.tbb_mag_annotations,
+        tbb_mag_mappings = rules.build_mag_patterns.input.tbb_mag_mappings
+
+rule combined_analysis:
+    input:
         genus_host_predictions = rules.iphop_prediction.output.genus,
         genome_host_predictions = rules.iphop_prediction.output.genome,
-        grodon = rules.global_grodon.output,
         gfa_components = rules.gfa_component_characteristics.output,
         gfa_component_vs_virus = rules.gfa_component_vs_virus.output,
-        gfa_virus_vs_virus = rules.gfa_virus_vs_virus.output,
-        tbb_viral_annotations = rules.build_mapping_patterns.input.tbb_viral_annotations,
-        tbb_viral_mappings = rules.build_mapping_patterns.input.tbb_viral_mappings
+        gfa_virus_vs_virus = rules.gfa_virus_vs_virus.output
 
+rule all_analysis:
+    input:
+        rules.viral_analysis.input,
+        rules.mag_analysis.input,
+        rules.combined_analysis.input
+        
 # Inventory only the explicitly declared final scientific products.
 rule create_output_manifest:
     input:

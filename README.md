@@ -12,7 +12,7 @@ git clone https://github.com/bhagavadgitadu22/BIOVIR_Champery_2023
 cd BIOVIR_Champery_2023
 ```
 
-Edit `config/config.yaml` before running. Set the paths to the sample and binning tables, `results_dir`, `databases_dir`. You can also update thread counts, and quality thresholds. You can set other slurm-specific options in `config/slurm.yaml`.
+Edit `config/config.yaml` before running. Set the paths to the sample and binning tables, `results_dir`, `databases_dir`. You can update thread counts, and quality thresholds. You can set other slurm-specific options in `config/slurm.yaml`.
 
 Move to `workflow/` to run Snakemake. To start slurm jobs on our setup, we do:
 ```bash
@@ -27,7 +27,7 @@ Main targets are:
 - `build_viral_dataset`: produce viral dataset with taxonomy, quality, and statistics
 - `build_normalised_abundances`: produce the principal abundance outputs
 - `build_mapping_patterns`: produce the principal viral mapping pattern outputs
-- `analysis`: collect final analysis products
+- `all_analysis`: collect final analysis products
 - `create_output_manifest`: inventory final scientific results for backup or restoration
 
 To switch between the CPU and GPU clusters, you have specific targets:
