@@ -7,6 +7,7 @@ rule pharokka:
 	    gbk = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gbk"),
 	    gff = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "pharokka.gff"),
 	    faa = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv.faa")
+        faa_raw = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "pharokka", "prodigal-gv_raw.faa")
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_viruses.log")
     conda: os.path.join(ENV_DIR, "pharokka.yaml")
     threads: config['pharokka']['threads']
@@ -98,7 +99,7 @@ rule checkamg_install:
 # checkAMG on viruses for metabolic genes
 rule checkamg:
     input:
-        pharokka = rules.pharokka.output.faa,
+        pharokka = rules.pharokka.output.faa_raw,
         db = config["checkamg"]["database"],
         executable = rules.checkamg_install.output.executable
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "checkamg", "final_results.tsv")
