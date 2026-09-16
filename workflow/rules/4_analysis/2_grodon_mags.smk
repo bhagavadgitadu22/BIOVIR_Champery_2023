@@ -15,7 +15,7 @@ rule grodon_per_mag:
         envt = rules.create_r_envt_grodon.output,
         ffn = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),
         mag_report = rules.final_mag_datasets.output.report
-    output: os.path.join(RESULTS_DIR, "mag_characteristics", "grodon", "{mag}_grodon_temp10.csv")
+    output: os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "grodon", "{mag}_grodon_temp10.csv")
     log: os.path.join(RESULTS_DIR, "logs", "grodon_{mag}.log")
     conda: os.path.join(ENV_DIR, "grodon.yaml")
     message: "Running gRodon on each MAG separately"
@@ -30,7 +30,7 @@ def outputs_grodon(wildcards):
 
 rule global_grodon:
     input: outputs_grodon
-    output: os.path.join(RESULTS_DIR, "mag_characteristics", "grodon", "all_grodon_temp10.csv")
+    output: os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "grodon", "all_grodon_temp10.csv")
     log: os.path.join(RESULTS_DIR, "logs", "grodon_all.log")
     message: "Global gRodon"
     shell:
