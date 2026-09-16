@@ -50,7 +50,6 @@ rule final_mag_datasets:
 
 checkpoint representative_mag_inventory:
     input:
-        names=rules.final_mag_datasets.output.representative_names,
         bins=rules.final_mag_datasets.output.representatives
     output:
         inventory=os.path.join(RESULTS_DIR, "final_mag_dataset", "representative_MAG_inventory.tsv")
@@ -58,15 +57,21 @@ checkpoint representative_mag_inventory:
     message: "Validating and inventorying representative MAG FASTAs"
     shell:
         """(date && python scripts/build_mag_inventory.py \
-            --names {input.names:q} --bins {input.bins:q} \
+            --bins {input.bins:q} \
             --output {output.inventory:q} && date) &> {log:q}"""
 
-def representative_mag_ids():
-    """Return validated representative MAG IDs after inventory checkpoint."""
+def representative_mag_paths():
+    """Return native FASTA paths after the generated directory is inventoried."""
+    import csv
     inventory = checkpoints.representative_mag_inventory.get().output.inventory
     with open(inventory) as handle:
-        next(handle)
-        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
+        return {row["MAG"]: row["FASTA"] for row in csv.DictReader(handle, delimiter="\t")}
+
+
+def representative_mag_ids():
+    """Return representative MAG IDs in deterministic inventory order."""
+    return list(representative_mag_paths())
+
 
 rule statistics_mag_dataset:
     input:

@@ -59,9 +59,10 @@ def get_binning_group(assembly):
     except KeyError:
         raise KeyError(
             f"No binning group is configured for assembly {assembly!r} in "
-            f"{BINNING_FILE!r}. This is required only by rules that generate "
-            "MAG bins or prepare their GPU inputs; targets using existing bins "
-            "and viral-only GPU targets do not require it."
+            f"{BINNING_FILE!r}. Binning groups define the upstream BAM dependencies "
+            "for MAG generation. Snakemake may need them while constructing "
+            "the dependency graph even when finalBins already exists. "
+            "Provide the binning table matching your assembly samples."
         ) from None
 
 ### Rules to include

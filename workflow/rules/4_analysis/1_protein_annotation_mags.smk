@@ -1,7 +1,7 @@
 # bakta annotation of each MAG
 rule bakta_per_mag:
     input: 
-        mag = os.path.join(RESULTS_DIR, "final_mag_dataset", "finalBins", "{mag}.fa"),
+        mag = lambda wildcards: representative_mag_paths()[wildcards.mag],
         db = config["bakta"]["database"]
     output: 
         ffn = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),

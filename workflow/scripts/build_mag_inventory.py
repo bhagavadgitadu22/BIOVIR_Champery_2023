@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate representative MAG names and write their native FASTA inventory."""
+"""Inventory representative MAG FASTAs directly from finalBins."""
 
 import argparse
 import csv
@@ -12,16 +12,21 @@ FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--names", required=True)
     parser.add_argument("--bins", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
-    names = [line.strip() for line in Path(args.names).read_text().splitlines() if line.strip()]
-    if not names:
-        raise ValueError(f"No representative MAG names found in {args.names}")
-    counts = Counter(names)
-    duplicates = sorted(name for name, count in counts.items() if count > 1)
+    bins = Path(args.bins)
+    if not bins.is_dir():
+        raise FileNotFoundError(f"Representative MAG directory not found: {bins}")
+    fastas = sorted(
+        path for path in bins.iterdir()
+        if path.is_file() and path.suffix.lower() in FASTA_SUFFIXES
+    )
+    if not fastas:
+        raise ValueError(f"No representative MAG FASTAs found in {bins}")
+    names = [path.stem for path in fastas]
+    duplicates = sorted(name for name, count in Counter(names).items() if count > 1)
     if duplicates:
         raise ValueError("Duplicate representative MAG names: " + ", ".join(duplicates[:10]))
     unsafe = [
@@ -31,24 +36,7 @@ def main():
     ]
     if unsafe:
         raise ValueError("Unsafe representative MAG names: " + ", ".join(unsafe[:10]))
-
-    bins = Path(args.bins)
-    if not bins.is_dir():
-        raise FileNotFoundError(f"Representative MAG directory not found: {bins}")
-    fasta_by_name = {
-        path.stem: path
-        for path in bins.iterdir()
-        if path.is_file() and path.suffix.lower() in FASTA_SUFFIXES
-    }
-    missing = sorted(set(names) - set(fasta_by_name))
-    unexpected = sorted(set(fasta_by_name) - set(names))
-    if missing or unexpected:
-        details = []
-        if missing:
-            details.append(f"missing FASTAs: {missing[:10]}")
-        if unexpected:
-            details.append(f"unexpected FASTAs: {unexpected[:10]}")
-        raise ValueError("Representative MAG inventory mismatch; " + "; ".join(details))
+    fasta_by_name = dict(zip(names, fastas))
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
