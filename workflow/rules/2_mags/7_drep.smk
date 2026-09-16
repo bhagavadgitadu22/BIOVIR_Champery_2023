@@ -39,11 +39,11 @@ rule final_mag_datasets:
         report=rules.pre_drep_report.output.report,
         all_bins=rules.collect_all_checkm2_bins.output.bins
     output:
-        report=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_MAG_report.tsv"),
-        representatives=directory(os.path.join(RESULTS_DIR, "final_mag_dataset", "finalBins")),
-        hq=directory(os.path.join(RESULTS_DIR, "final_mag_dataset", "finalBins_HQ")),
-        representative_names=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_representative_MAG_names.txt"),
-        hq_names=os.path.join(RESULTS_DIR, "final_mag_dataset", "final_HQ_MAG_names.txt")
+        report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_MAG_report.tsv"),
+        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins")),
+        hq=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins_HQ")),
+        representative_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_representative_MAG_names.txt"),
+        hq_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_HQ_MAG_names.txt")
     message: "Annotating dRep membership and creating representative and HQ datasets"
     script:
         "../../scripts/build_final_mag_datasets.py"
@@ -53,7 +53,7 @@ checkpoint representative_mag_inventory:
         names=rules.final_mag_datasets.output.representative_names,
         bins=rules.final_mag_datasets.output.representatives
     output:
-        inventory=os.path.join(RESULTS_DIR, "final_mag_dataset", "representative_MAG_inventory.tsv")
+        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "representative_MAG_inventory.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "representative_mag_inventory.log")
     message: "Validating and inventorying representative MAG FASTAs"
     shell:
@@ -76,7 +76,7 @@ rule statistics_mag_dataset:
         gtdbtk_arc=rules.gtdbtk_pre_drep.output.arc,
         clusters=rules.dRep.output.work
     output:
-        statistics = os.path.join(RESULTS_DIR, "mag_characteristics", "statistics_mag_dataset.tsv"),
+        statistics = os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
     message: "Combining CheckM2, GTDB-Tk, and dRep statistics for every MAG"
     shell:
