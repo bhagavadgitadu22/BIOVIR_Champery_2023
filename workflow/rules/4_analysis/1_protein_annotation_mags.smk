@@ -4,9 +4,9 @@ rule bakta_per_mag:
         mag = lambda wildcards: representative_mag_paths()[wildcards.mag],
         db = config["bakta"]["database"]
     output: 
-        ffn = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),
-        faa = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.faa"),
-        gff3 = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.gff3"),
+        ffn = os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),
+        faa = os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "bakta_{mag}", "{mag}.faa"),
+        gff3 = os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "bakta_{mag}", "{mag}.gff3"),
     log: os.path.join(RESULTS_DIR, "logs", "bakta_{mag}.log")
     conda: os.path.join(ENV_DIR, "bakta.yaml")
     threads: config['bakta']['threads']
@@ -28,11 +28,11 @@ rule defenseFinder_update:
 
 rule defenseFinder_per_mag:
     input: 
-        bakta = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.faa"),
+        bakta = os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "bakta_{mag}", "{mag}.faa"),
         update = rules.defenseFinder_update.output
     output:
-        systems=os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "defenseFinder_{mag}", "{mag}_defense_finder_systems.tsv"),
-        genes=os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "defenseFinder_{mag}", "{mag}_defense_finder_genes.tsv")
+        systems=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "defenseFinder_{mag}", "{mag}_defense_finder_systems.tsv"),
+        genes=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "defenseFinder_{mag}", "{mag}_defense_finder_genes.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "defensefinder_{mag}.log")
     conda: os.path.join(ENV_DIR, "defensefinder.yaml")
     threads: config['defensefinder']['threads']
@@ -41,7 +41,7 @@ rule defenseFinder_per_mag:
         """(date && defense-finder run -w {threads} --preserve-raw --antidefensefinder -o $(dirname {output.systems:q}) {input.bakta:q} && date) &> {log:q}"""
 
 def outputs_defenseFinder_mags(wildcards, table):
-    output_paths = [os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", f"defenseFinder_{i}", f"{i}_defense_finder_{table}.tsv") for i in representative_mag_ids()]
+    output_paths = [os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", f"defenseFinder_{i}", f"{i}_defense_finder_{table}.tsv") for i in representative_mag_ids()]
     return output_paths
 
 def outputs_defenseFinder_mag_systems(wildcards):
@@ -55,8 +55,8 @@ rule defenseFinder_all_mags:
         systems=outputs_defenseFinder_mag_systems,
         genes=outputs_defenseFinder_mag_genes
     output:
-        systems=os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_systems.tsv"),
-        genes=os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_genes.tsv")
+        systems=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_systems.tsv"),
+        genes=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_genes.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_mags.log")
     message: "Global defenseFinder for MAGs"
     shell:
@@ -67,12 +67,12 @@ rule defenseFinder_all_mags:
 
 # preparing theBIGbam annotation file
 def outputs_bakta_mags(wildcards):
-    output_paths = [os.path.join(RESULTS_DIR, "protein_annotation", "bakta", f"bakta_{i}", f"{i}.gff3") for i in representative_mag_ids()]
+    output_paths = [os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", f"bakta_{i}", f"{i}.gff3") for i in representative_mag_ids()]
     return output_paths
 
 rule copy_bakta_gff:
     input: outputs_bakta_mags
-    output: directory(os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "all_MAGs_bakta"))
+    output: directory(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "all_MAGs_bakta"))
     log: os.path.join(RESULTS_DIR, "logs", "copy_bakta_gff.log")
     message: "Copying all bakta gff3 files to a single directory"
     shell:
@@ -86,7 +86,7 @@ rule copy_bakta_gff:
 # Reformat the gene-level DefenseFinder output for feature matching.
 rule reformat_defence_results:
     input: rules.defenseFinder_all_mags.output.genes
-    output: os.path.join(RESULTS_DIR, "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_reformatted.csv")
+    output: os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_defensefinder_mags.log")
     params:
         converter=srcdir("../../scripts/reformat_feature_annotations.py")
@@ -99,7 +99,7 @@ rule combine_mag_annotations:
     input:
         bakta = rules.copy_bakta_gff.output,
         defenseFinder = rules.reformat_defence_results.output
-    output: os.path.join(RESULTS_DIR, "protein_annotation", "annotations_on_mags_enriched")
+    output: os.path.join(RESULTS_DIR, "bins", "protein_annotation", "annotations_on_mags_enriched")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "combine_mag_annotations.log")
     shell:

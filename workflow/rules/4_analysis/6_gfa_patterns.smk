@@ -5,9 +5,9 @@ rule gfa_reports_per_sample:
         mag_directory=rules.collect_all_checkm2_bins.output.bins,
         mag_statistics=rules.statistics_mag_dataset.output.statistics
     output:
-        components=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_components.tsv"),
-        viruses=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
-        pairs=os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv")
+        components=os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_components.tsv"),
+        viruses=os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
+        pairs=os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv")
     params:
         min_length=1000
     conda:
@@ -34,11 +34,11 @@ rule gfa_reports_per_sample:
 rule gfa_component_characteristics:
     input:
         expand(
-            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_components.tsv"),
+            os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_components.tsv"),
             assembly=SAMPLES_VIR,
         )
     output:
-        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_components.tsv")
+        os.path.join(RESULTS_DIR, "gfa_patterns", "all_gfa_components.tsv")
     script:
         "../../scripts/combine_tsv.py"
 
@@ -46,11 +46,11 @@ rule gfa_component_characteristics:
 rule gfa_component_vs_virus:
     input:
         expand(
-            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
+            os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),
             assembly=SAMPLES_VIR,
         )
     output:
-        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_component_vs_virus.tsv")
+        os.path.join(RESULTS_DIR, "gfa_patterns", "all_gfa_component_vs_virus.tsv")
     script:
         "../../scripts/combine_tsv.py"
 
@@ -58,10 +58,10 @@ rule gfa_component_vs_virus:
 rule gfa_virus_vs_virus:
     input:
         expand(
-            os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv"),
+            os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_virus_vs_virus.tsv"),
             assembly=SAMPLES_VIR,
         )
     output:
-        os.path.join(RESULTS_DIR, "viruses", "gfa_patterns", "all_gfa_virus_vs_virus.tsv")
+        os.path.join(RESULTS_DIR, "gfa_patterns", "all_gfa_virus_vs_virus.tsv")
     script:
         "../../scripts/combine_tsv.py"
