@@ -2,7 +2,7 @@ rule dRep_prepare:
     input:
         report=rules.pre_drep_report.output.report
     output:
-        genome_info=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/drep_genome_info.csv")
+        genome_info=os.path.join(RESULTS_DIR, "bins", "qc", "pre_drep", "drep_genome_info.csv")
     message: "Converting all rows of the pre-dRep report to genomeInfo format"
     script:
         "../../scripts/pre_drep_to_drep.py"
@@ -12,7 +12,7 @@ rule dRep:
         bins=rules.collect_all_checkm2_bins.output.bins,
         genome_info=rules.dRep_prepare.output.genome_info
     output:
-        work=directory(os.path.join(RESULTS_DIR, "bins/dRep"))
+        work=directory(os.path.join(RESULTS_DIR, "bins", "dRep"))
     conda: os.path.join(ENV_DIR, "binning_drep.yaml")
     log:
         out=os.path.join(RESULTS_DIR, "logs/drep/drep.out.log"),

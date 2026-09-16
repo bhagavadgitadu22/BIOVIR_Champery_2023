@@ -13,7 +13,7 @@ rule create_r_envt_grodon:
 rule grodon_per_mag:
     input: 
         envt = rules.create_r_envt_grodon.output,
-        ffn = os.path.join(RESULTS_DIR, "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),
+        ffn = os.path.join(RESULTS_DIR, "bins", "protein_annotation", "bakta", "bakta_{mag}", "{mag}.ffn"),
         mag_report = rules.final_mag_datasets.output.report
     output: os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "grodon", "{mag}_grodon_temp10.csv")
     log: os.path.join(RESULTS_DIR, "logs", "grodon_{mag}.log")
@@ -25,7 +25,7 @@ rule grodon_per_mag:
 
 def outputs_grodon(wildcards):
     """Generate output paths for gRodon results based on the wildcards."""
-    output_paths = [os.path.join(RESULTS_DIR, "mag_characteristics", "grodon", f"{i}_grodon_temp10.csv") for i in representative_mag_ids()]
+    output_paths = [os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "grodon", f"{i}_grodon_temp10.csv") for i in representative_mag_ids()]
     return output_paths
 
 rule global_grodon:

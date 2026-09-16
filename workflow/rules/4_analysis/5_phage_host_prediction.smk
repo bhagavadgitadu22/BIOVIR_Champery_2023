@@ -80,8 +80,8 @@ rule fix_header_circular_viruses:
 
 rule iphop_prediction:
     output: 
-        genus = os.path.join(RESULTS_DIR, "viruses", "iphop", "Host_prediction_to_genus_m90.csv"),
-        genome = os.path.join(RESULTS_DIR, "viruses", "iphop", "Host_prediction_to_genome_m90.csv")
+        genus = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genus_m90.csv"),
+        genome = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genome_m90.csv")
     input: 
         viruses = rules.fix_header_circular_viruses.output,
         db = rules.create_iphop_db.output
