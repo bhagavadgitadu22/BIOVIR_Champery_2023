@@ -35,8 +35,15 @@ rule abundance_per_class:
         """
 
 rule deepmicroclass_all:
-    input: expand(os.path.join(RESULTS_DIR, "deepmicroclass", "{assembly}_deepmicroclass", "{assembly}_abundance_per_class.tsv"), assembly=SAMPLES)
-    output: os.path.join(RESULTS_DIR, "deepmicroclass", "all_deepmicroclass_stats.tsv")
+    input: 
+        predictions = expand(os.path.join(RESULTS_DIR, "deepmicroclass", "{assembly}_deepmicroclass", "{assembly}_pred_one-hot_hybrid.tsv"), assembly=SAMPLES),
+        class_abundances = expand(os.path.join(RESULTS_DIR, "deepmicroclass", "{assembly}_deepmicroclass", "{assembly}_abundance_per_class.tsv"), assembly=SAMPLES)
+    output: 
+        combined = os.path.join(RESULTS_DIR, "deepmicroclass", "all_deepmicroclass_predictions.tsv"),
+        stats = os.path.join(RESULTS_DIR, "deepmicroclass", "all_deepmicroclass_stats.tsv")
     message: "Combining DeepMicroClass relative abundances for all samples"
     shell:
-        """awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input:q} > {output:q}"""
+        """
+        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.predictions} > {output.combined} &&
+        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.class_abundances} > {output.stats}
+        """
