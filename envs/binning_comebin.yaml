@@ -1,11 +1,7 @@
 name: binning_comebin
 channels:
- - pytorch
- - nvidia
  - conda-forge
  - bioconda
- - defaults
 dependencies:
  - comebin=1.1.0
- - pytorch=2.13.0
- - pytorch-cuda=11.8
+ - pytorch-cpu

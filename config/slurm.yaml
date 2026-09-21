@@ -169,21 +169,20 @@ metacat_seed:
   nodes: 1
   n: 1
 
-# GPU jobs
+# CPU binning jobs
 comebin:
-  time: "02-00:00:00"
-  qos: "normal"
+  time: "03-00:00:00"
+  qos: "serial"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
 metacat_cluster:
-  time: "02-00:00:00"
-  qos: "normal"
+  time: "03-00:00:00"
+  qos: "serial"
   nodes: 1
   n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
 
+# GPU jobs
 phastyle_install:
   time: "00-10:00:00"
   qos: "normal"
@@ -207,13 +206,6 @@ empathi_install:
 
 empathi:
   time: "02-00:00:00"
-  qos: "normal"
-  nodes: 1
-  n: 1
-  extra: "--partition=rtx6000 --gres=gpu:1 --mem=80G"
-
-gpu_analysis_viruses:
-  time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1

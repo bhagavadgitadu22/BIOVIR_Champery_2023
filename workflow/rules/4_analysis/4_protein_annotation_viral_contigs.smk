@@ -226,6 +226,7 @@ rule pharokka_with_empathi:
         empathi = rules.reformat_empathi_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
+    threads: config['thebigbam_mapping']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_empathi.log")
     message: "Adding Empathi predictions to Pharokka annotations"
     shell:
@@ -240,6 +241,7 @@ rule pharokka_with_checkamg:
         checkamg = rules.reformat_checkamg_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "pharokka_with_empathi_checkamg.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
+    threads: config['thebigbam_mapping']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "pharokka_with_checkamg.log")
     message: "Adding CheckAMG predictions to enriched Pharokka annotations"
     shell:
@@ -254,6 +256,7 @@ rule combined_viral_annotations:
         antidefense=rules.reformat_antidefence_results.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "annotations_on_viruses_enriched", "viral_annotations_enriched.gff")
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
+    threads: config['thebigbam_mapping']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "combined_viral_annotations.log")
     message: "Adding antiDefenseFinder predictions to enriched viral annotations"
     shell:

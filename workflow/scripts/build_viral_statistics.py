@@ -7,7 +7,7 @@ from pathlib import Path
 
 COLUMNS = [
     "vOTU name", "Contig length (bp)", "CheckV gene count",
-    "CheckV viral genes", "CheckV host genes", "Number of tRNAs",
+    "CheckV viral genes", "CheckV host genes",
     "CheckV quality", "MIUVIG quality", "CheckV completeness",
     "CheckV completeness_method", "geNomad provirus", "geNomad taxonomy",
     "Contig length post correction (bp)", "Concatemer correction (bp)",
@@ -104,7 +104,6 @@ def main():
                 "CheckV gene count": value(cv, "gene_count"),
                 "CheckV viral genes": value(cv, "viral_genes"),
                 "CheckV host genes": value(cv, "host_genes"),
-                "Number of tRNAs": value(cv, "num_trnas", "number_of_trnas", "trna_count", "tRNAs", default=value(gs, "n_trnas", "num_trnas")),
                 "CheckV quality": value(cv, "checkv_quality"),
                 "MIUVIG quality": value(cv, "miuvig_quality"),
                 "CheckV completeness": value(cv, "completeness"),

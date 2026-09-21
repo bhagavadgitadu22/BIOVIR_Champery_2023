@@ -11,8 +11,7 @@ rule mapping_minimap2_for_binning:
         reference_bases_dealt_at_once = "16G"
     conda: os.path.join(ENV_DIR, "coverage.yaml")
     log: os.path.join(RESULTS_DIR, "logs/mapping/{assembly}_vs_{assembly2}.log")
-    message:
-        "Running minimap2 to produce sorted bams"
+    message: "Running minimap2 to produce sorted bams"
     shell:
         """(date && 
         minimap2 -ax sr -I {params.reference_bases_dealt_at_once} -t {threads} {input.cont} {input.read1} {input.read2} | \

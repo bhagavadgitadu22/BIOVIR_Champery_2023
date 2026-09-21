@@ -20,9 +20,8 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | DeepMicroClass | [Hou et al.; DeepMicroClass](https://github.com/chengsly/DeepMicroClass) | v1.0.3 |
 | MetaBAT2 | [Kang et al.; MetaBAT2](https://bitbucket.org/berkeleylab/metabat/) | v2.15 |
 | COMEBin | [Wang et al.; COMEBin](https://github.com/ziyewang/COMEBin) | v1.1.0 |
-| PyTorch; CUDA runtime for COMEBin | [PyTorch](https://pytorch.org/) | v2.13.0; v11.8 |
+| PyTorch CPU for COMEBin | [PyTorch](https://pytorch.org/) | resolved by Conda |
 | MetaCAT | [Liu et al.; MetaCAT](https://github.com/liu-congcong/MetaCAT) | v1.0.6 |
-| CuPy CUDA 12.x for MetaCAT | [CuPy](https://pypi.org/project/cupy-cuda12x/) | v13.3.0 |
 | MetaWRAP CheckM2 fork | [masalgar/metaWRAP](https://github.com/masalgar/metaWRAP) | commit `fc04201` |
 | MetaWRAP | [Uritskiy et al.; MetaWRAP](https://github.com/bxlab/metaWRAP) | v1.3.2 |
 | CheckM2 | [Chklovski et al.; CheckM2](https://github.com/chklovski/CheckM2) | v1.0.1 |

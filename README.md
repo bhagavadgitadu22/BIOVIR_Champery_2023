@@ -2,7 +2,7 @@
 
 This Snakemake workflow studies viral succession in river biofilms. It assembles metagenomes, detects and dereplicates viral contigs, reconstructs microbial MAGs, calculates viral and MAG abundance, predicts viral hosts and lifestyles, and annotates viral and microbial functions.
 
-This workflow was ran on on a slurm cluster with two parts: a CPU cluster and a GPU cluster. Most of the workflow runs on the CPU cluster, while COMEBin, MetaCAT clustering, PhaStyle, and EMPathi run on the GPU cluster. Checked transfer manifests connect the two parts while allowing each cluster to use a different `/scratch` path.
+This workflow runs on a Slurm cluster. MAG binning with MetaBAT2, COMEBin, and MetaCAT runs on CPU. COMEBin performs feature extraction and clustering in a single rule. PhaStyle and EMPathi retain their GPU job settings.
 
 ## Configuration
 
@@ -30,14 +30,8 @@ Main targets are:
 - `all_analysis`: collect final analysis products
 - `create_output_manifest`: inventory final scientific results for backup or restoration
 
-To switch between the CPU and GPU clusters, you have specific targets:
-- `prepare_gpu_transfer_mags` / `prepare_gpu_transfer_viruses`: verify one GPU branch; `prepare_gpu_transfer` does both
-- `gpu_analysis_mags` / `gpu_analysis_viruses`: run one GPU branch; `gpu_analysis` does both
-- `prepare_cpu_return_mags` / `prepare_cpu_return_viruses`: verify one return branch; `prepare_cpu_return` does both
-
 ## Documentation
 
-- [GPU and CPU workflow transfers](docs/GPU_CPU_TRANSFERS.md)
 - [Archiving results and restarting from `/scratch`](docs/SAVE_AND_RESTART.md)
 - [Workflow methods and biological choices](docs/METHODS.md)
 
@@ -47,8 +41,7 @@ From `workflow/`, run `snakemake --use-conda --cores 16 bin_domain_report`
 (or use the existing cluster invocation with `bin_domain_report` as the target).
 The target builds missing raw MetaBAT2, COMEBin and MetaCAT bins and
 DeepMicroClass predictions for `SAMPLES_MAG` (excluding controls). It does not
-require MetaWRAP, genome QC, taxonomy or dereplication. Existing GPU requirements
-for the binners still apply.
+require MetaWRAP, genome QC, taxonomy or dereplication. All three binners run on CPU.
 
 The combined output is `<results_dir>/bins/qc/bin_domain_report.tsv`; per-assembly
 reports are `<results_dir>/bins/<assembly>/bin_domain_report.tsv`.

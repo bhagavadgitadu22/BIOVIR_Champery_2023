@@ -48,7 +48,6 @@ rule prepare_comebin_bams:
         for bam in {input}; do ln -sf "$(realpath "$bam")" {output}/"$(basename "$bam")"; done
         """
 
-# GPU
 rule comebin:
     input:
         contig=rules.filter_length_1000.output,
@@ -56,41 +55,23 @@ rule comebin:
     output: directory(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"))
     conda: os.path.join(ENV_DIR, "binning_comebin.yaml")
     threads: config["comebin"]["threads"]
-    params: device=config["comebin"]["device"]
+    params:
+        device=config["comebin"]["device"],
+        output_dir=os.path.join(RESULTS_DIR, "bins/{assembly}/comebin")
     log:
         out=os.path.join(RESULTS_DIR, "logs/comebin/{assembly}.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/comebin/{assembly}.err.log")
-    message: "Running comebin to obtain bins"
+    message: "Running COMEBin to obtain bins on CPU"
     shell:
         """
-        (date && 
-        run_comebin.sh -d {params.device} -a {input.contig} -p {input.bamdir} -o $(dirname $(dirname {output})) -t {threads} && 
+        (date &&
+        run_comebin.sh -d {params.device:q} -a {input.contig:q} -p {input.bamdir:q} -o {params.output_dir:q} -t {threads} &&
         date) 2> {log.err} > {log.out}
         """
 
 # Third binning tool: MetaCAT
-rule metacat_install:
-    output:
-        executable=os.path.join(RESULTS_DIR, "software", "metacat", "bin", "MetaCAT")
-    params:
-        prefix=os.path.join(RESULTS_DIR, "software", "metacat"),
-        wheel="https://github.com/liu-congcong/MetaCAT/releases/download/v1.0.6/metacat-1.0.6-py3-none-any.whl",
-        cupy="cupy-cuda12x==13.3.0"
-    conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
-    log: os.path.join(RESULTS_DIR, "logs", "metacat_install.log")
-    message: "Installing pinned MetaCAT"
-    shell:
-        """
-        (date &&
-        python -m venv {params.prefix} &&
-        {params.prefix}/bin/python -m pip install {params.wheel} {params.cupy} &&
-        {output.executable} --help > /dev/null &&
-        date) &> {log}
-        """
-
 rule metacat_cov:
     input:
-        metacat=rules.metacat_install.output.executable,
         bams=get_binning_bams
     output: os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.cov")
     conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
@@ -103,13 +84,12 @@ rule metacat_cov:
         """
         (date &&
         mkdir -p $(dirname {output}) &&
-        {input.metacat} coverage -b {input.bams} -ti {threads} -tc {threads} -o {output} &&
+        MetaCAT coverage -b {input.bams} -ti {threads} -tc {threads} -o {output} &&
         date) 2> {log.err} > {log.out}
         """
 
 rule metacat_seed:
     input:
-        metacat=rules.metacat_install.output.executable,
         contig=rules.filter_length_1000.output
     output: os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/{assembly}_metacat.seed")
     conda: os.path.join(ENV_DIR, "binning_metacat.yaml")
@@ -122,14 +102,13 @@ rule metacat_seed:
         """
         (date &&
         mkdir -p $(dirname {output}) &&
-        {input.metacat} seed -f {input.contig} -o {output} -t {threads} &&
+        MetaCAT seed -f {input.contig} -o {output} -t {threads} &&
         date) 2> {log.err} > {log.out}
         """
 
-# GPU
+# CPU
 rule metacat_cluster:
     input:
-        metacat=rules.metacat_install.output.executable,
         contig=rules.filter_length_1000.output,
         seed=rules.metacat_seed.output,
         cov=rules.metacat_cov.output
@@ -147,7 +126,7 @@ rule metacat_cluster:
         """
         (date &&
         mkdir -p {output.folder} &&
-        {input.metacat} cluster -t {threads} \
+        MetaCAT cluster -t {threads} \
             -f {input.contig} -s {input.seed} -c {input.cov} \
             -o {output.folder}/{wildcards.assembly}_metacat \
             --swdpgmm-engine {params.engine} &&

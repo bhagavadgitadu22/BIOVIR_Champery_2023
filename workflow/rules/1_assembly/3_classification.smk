@@ -29,7 +29,7 @@ rule abundance_per_class:
     shell:
         """
         (date && 
-        python ../../scripts/abundance_per_class.py --bam {input.bam:q} \
+        python scripts/abundance_per_class.py --bam {input.bam:q} \
             --predictions {input.pred:q} --sample {wildcards.assembly:q} --output {output:q} &&
         date) &> {log}
         """
