@@ -5,6 +5,8 @@ alignments are excluded. Missing predictions and tied maxima are Unclassified.
 Relative abundance is normalized over all primary reads in the BAM, including
 separate Unclassified (mapped without a unique label) and Unmapped categories.
 Undefined fractions (empty denominators) are written as NA.
+Contig counts and total bp use all BAM reference sequences, including those
+without mapped reads. Unmapped reads have no associated contigs or bp.
 """
 
 import argparse
@@ -33,6 +35,22 @@ def read_predictions(path):
             labels[name] = winners[0] if len(winners) == 1 else "Unclassified"
     return labels
 
+def contig_stats(bam, labels):
+    counts = Counter()
+    total_bp = Counter()
+    header = subprocess.run(
+        ["samtools", "view", "-H", str(bam)],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    for line in header.splitlines():
+        if not line.startswith("@SQ\t"):
+            continue
+        fields = dict(field.split(":", 1) for field in line.split("\t")[1:])
+        label = labels.get(fields["SN"], "Unclassified")
+        counts[label] += 1
+        total_bp[label] += int(fields["LN"])
+    return counts, total_bp
+
 def count_reads(bam, labels):
     counts = Counter()
     # Stream SAM records without requiring a BAM index or loading reads in memory.
@@ -58,14 +76,16 @@ def main():
     parser.add_argument("--predictions", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
-    counts = count_reads(args.bam, read_predictions(args.predictions))
+    labels = read_predictions(args.predictions)
+    contigs, total_bp = contig_stats(args.bam, labels)
+    counts = count_reads(args.bam, labels)
     total = sum(counts.values())
     with open(args.output, "w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["Sample", "Class", "Read_count", "Relative_abundance"])
+        writer.writerow(["Sample", "Class", "Number_of_contigs", "Total_bp", "Read_count", "Relative_abundance"])
         for label in (*CLASSES, "Unclassified", "Unmapped"):
             writer.writerow([
-                args.sample, label, counts[label],
+                args.sample, label, contigs[label], total_bp[label], counts[label],
                 fraction(counts[label], total),
             ])
 

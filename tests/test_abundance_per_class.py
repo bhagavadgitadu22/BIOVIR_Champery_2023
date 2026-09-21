@@ -25,9 +25,11 @@ class AbundancePerClassTests(unittest.TestCase):
                 "euk\t5\t0\t0\t0\t0\n"
                 "prok\t0\t0\t0\t8\t0\n"
                 "tie\t1\t1\t0\t0\t0\n"
+                "uncovered\t0\t0\t0\t8\t0\n"
             )
             sam = root / "reads.sam"
             lines = ["@HD\tVN:1.6"] + [f"@SQ\tSN:{name}\tLN:100" for name in ("euk", "prok", "tie", "missing")]
+            lines.append("@SQ\tSN:uncovered\tLN:250")
             for i, (name, flag) in enumerate([
                 ("euk", 0), ("euk", 0), ("prok", 0), ("tie", 0),
                 ("missing", 0), ("prok", 256), ("prok", 2048),
@@ -46,7 +48,14 @@ class AbundancePerClassTests(unittest.TestCase):
             self.assertEqual(rows["Eukaryote"]["Read_count"], "2")
             self.assertEqual(rows["Prokaryote"]["Read_count"], "1")
             self.assertEqual(rows["Unclassified"]["Read_count"], "2")
-            self.assertEqual(set(rows["Eukaryote"]), {"Sample", "Class", "Read_count", "Relative_abundance"})
+            self.assertEqual(list(rows["Eukaryote"]), ["Sample", "Class", "Number_of_contigs", "Total_bp", "Read_count", "Relative_abundance"])
+            for label, contigs, bp in (
+                ("Eukaryote", 1, 100), ("Prokaryote", 2, 350),
+                ("Unclassified", 2, 200), ("Unmapped", 0, 0),
+                ("Plasmid", 0, 0),
+            ):
+                self.assertEqual(rows[label]["Number_of_contigs"], str(contigs))
+                self.assertEqual(rows[label]["Total_bp"], str(bp))
             self.assertAlmostEqual(float(rows["Eukaryote"]["Relative_abundance"]), 2 / 6)
             self.assertAlmostEqual(float(rows["Unclassified"]["Relative_abundance"]), 2 / 6)
             self.assertAlmostEqual(float(rows["Unmapped"]["Relative_abundance"]), 1 / 6)
