@@ -59,6 +59,38 @@ rule empathi:
             --models_folder {input.installation:q}/empathi/models --output_folder {params.outdir:q} --threads {threads} --confidence 0.50 &&
         date) &> {log}"""
 
+# Sublyme for viral contigs
+# GPU
+rule sublyme:
+    input:
+        pharokka = rules.pharokka.output.faa
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "sublyme", "sublyme_predictions.csv")
+    params:
+        outdir = os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "sublyme")
+    log: os.path.join(RESULTS_DIR, "logs", "sublyme_viruses.log")
+    conda: os.path.join(ENV_DIR, "sublyme.yaml")
+    threads: config['empathi']['threads']
+    message: "Running sublyme on all viral contigs"
+    shell:
+        """(date &&
+        mkdir -p {params.outdir:q} &&
+        sublyme {input.pharokka:q} --output_folder {params.outdir:q} --threads {threads} &&
+        date) &> {log:q}"""
+
+rule combine_empathi_with_sublyme:
+    input:
+        empathi=rules.empathi.output,
+        sublyme=rules.sublyme.output
+    output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses_with_sublyme.csv")
+    log: os.path.join(RESULTS_DIR, "logs", "combine_empathi_with_sublyme.log")
+    params:
+        converter=srcdir("../../scripts/combine_empathi_with_sublyme.py")
+    message: "Combining Empathi and Sublyme predictions"
+    shell:
+        """(date &&
+        python {params.converter:q} --empathi {input.empathi:q} --sublyme {input.sublyme:q} --output {output:q} &&
+        date) > {log:q} 2>&1"""
+
 # Install CheckAMG from source because it is not available from Bioconda.
 rule checkamg_install:
     output:
@@ -178,7 +210,7 @@ rule antiDefenseFinder_viruses:
 
 # preparing theBIGbam annotation file
 rule reformat_empathi_results:
-    input: rules.empathi.output
+    input: rules.combine_empathi_with_sublyme.output
     output: os.path.join(RESULTS_DIR, "viruses", "protein_annotation", "empathi", "viruses", "predictions_viruses_reformatted.csv")
     log: os.path.join(RESULTS_DIR, "logs", "reformat_empathi_results.log")
     message: "Reformatting empathi results"

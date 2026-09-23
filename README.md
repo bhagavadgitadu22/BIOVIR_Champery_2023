@@ -45,11 +45,11 @@ require MetaWRAP, genome QC, taxonomy or dereplication. All three binners run on
 
 The combined output is `<results_dir>/bins/qc/bin_domain_report.tsv`; per-assembly
 reports are `<results_dir>/bins/<assembly>/bin_domain_report.tsv`.
-Each row identifies the assembly, binner, original bin, unique bin ID, source
-FASTA, total length and contig count. Only `.fa`, `.fna` and `.fasta` files in each
+Each row identifies the assembly, binner, original bin, source FASTA, contig count
+and total length. Only `.fa`, `.fna` and `.fasta` files in each
 raw-bin directory are read. Empty bin directories contribute no rows.
 
-For each of the five DeepMicroClass classes plus Unclassified, the report gives:
+For each of the five DeepMicroClass classes, the report gives:
 
 - `Hard_fraction_*`: bases in contigs whose unique maximum score selects that
   class, divided by total bin bases.
@@ -60,11 +60,13 @@ For each of the five DeepMicroClass classes plus Unclassified, the report gives:
 
 Missing predictions and all-zero scores are Unclassified in both methods.
 Tied positive maxima are Unclassified for hard assignment but distributed
-proportionally for score weighting. Missing-prediction contig/base counts are
-also reported. Each method's six fractions sums to one, subject to rounding.
+proportionally for score weighting. Unclassified fractions are omitted from the
+output. For either method, the Unclassified fraction is one minus the sum of its
+five reported fractions, subject to rounding. Metadata columns are `Assembly`, `Source_binner`, `Original_bin_ID`,
+`Source_FASTA`, `Contig_count`, and `Total_length` (bases), in that order.
 
-`Prokaryotic_routing_fraction` is the sum of hard Prokaryote and Plasmid fractions.
-`Candidate_group` is Prokaryotic when that sum is strictly greater than 0.5,
+`Candidate_group` is Prokaryotic when the sum of hard Prokaryote and Plasmid
+fractions is strictly greater than 0.5,
 Eukaryotic when the hard Eukaryote fraction is strictly greater than 0.5, and
 Undetermined otherwise. This is an inspection label, not a quality assessment.
 Plasmid remains a separate class in both sets of score columns. No candidate

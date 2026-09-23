@@ -8,14 +8,12 @@ import argparse
 import csv
 import math
 from pathlib import Path
-from urllib.parse import quote
 
 CLASSES = ('Eukaryote', 'EukaryoteVirus', 'Plasmid', 'Prokaryote', 'ProkaryoteVirus')
-LABELS = (*CLASSES, 'Unclassified')
-COLUMNS = ['Bin_ID', 'Assembly', 'Source_binner', 'Original_bin_ID', 'Source_FASTA',
-           'Total_length', 'Contig_count', 'Missing_prediction_contigs',
-           'Missing_prediction_bases', 'Prokaryotic_routing_fraction', 'Candidate_group'] + [
-    f'{method}_fraction_{label}' for method in ('Hard', 'Proportional') for label in LABELS]
+COLUMNS = ['Assembly', 'Source_binner', 'Original_bin_ID', 'Source_FASTA',
+           'Contig_count', 'Total_length', 'Candidate_group'] + [
+    f'Hard_fraction_{label}' for label in CLASSES] + [
+    f'Proportional_fraction_{label}' for label in CLASSES]
 
 
 def predictions(path):
@@ -68,13 +66,10 @@ def fasta_lengths(path):
 
 def summarize(path, assembly, binner, scores):
     hard, proportional = [0] * 6, [0.] * 6
-    total = count = missing_count = missing_bases = 0
+    total = count = 0
     for name, length in fasta_lengths(path):
         total += length
         count += 1
-        if name not in scores:
-            missing_count += 1
-            missing_bases += length
         label, weights = scores.get(name, (5, [0.] * 5 + [1.]))
         hard[label] += length
         for i, weight in enumerate(weights):
@@ -82,10 +77,9 @@ def summarize(path, assembly, binner, scores):
     prokaryotic_bases = hard[3] + hard[2]
     group = ('Prokaryotic' if prokaryotic_bases > total / 2 else
              'Eukaryotic' if hard[0] > total / 2 else 'Undetermined')
-    bin_id = '|'.join(quote(v, safe='') for v in (assembly, binner, path.name))
-    values = [bin_id, assembly, binner, path.stem, str(path.resolve()), total, count,
-              missing_count, missing_bases, f'{prokaryotic_bases / total:.12g}', group]
-    values += [f'{v / total:.12g}' for v in (*hard, *proportional)]
+    values = [assembly, binner, path.stem, str(path.resolve()), count, total,
+              group]
+    values += [f'{v / total:.12g}' for v in (*hard[:5], *proportional[:5])]
     return dict(zip(COLUMNS, values))
 
 
