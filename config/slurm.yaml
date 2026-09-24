@@ -18,12 +18,6 @@ metawrap_refinement:
   nodes: 1
   n: 1
 
-gunc_run:
-  time: "01-06:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
 checkm2:
   time: "01-06:00:00"
   qos: "serial"

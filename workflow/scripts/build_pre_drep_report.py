@@ -34,11 +34,6 @@ def fasta_n50(path):
 with Path(snakemake.input.checkm).open(newline="") as handle:
     checkm_rows = list(csv.DictReader(handle, delimiter="\t"))
 
-gunc = {}
-with Path(snakemake.input.gunc).open(newline="") as handle:
-    for row in csv.DictReader(handle, delimiter="\t"):
-        gunc[key(row["genome"])] = row["pass.GUNC"].strip().lower() == "true"
-
 taxonomy = {}
 for summary_name in (snakemake.input.bac, snakemake.input.arc):
     with Path(summary_name).open(newline="") as handle:
@@ -52,7 +47,7 @@ report_file = Path(snakemake.output.report)
 report_file.parent.mkdir(parents=True, exist_ok=True)
 
 columns = [
-    "Name", "Completeness", "Contamination", "GUNC_pass", "Taxonomy",
+    "Name", "Completeness", "Contamination", "Taxonomy",
     "Quality_level", "N50", "Intactness_score", "Pass_QC",
 ]
 with report_file.open("w", newline="") as target:
@@ -62,13 +57,12 @@ with report_file.open("w", newline="") as target:
         name = key(row["Name"])
         completeness = float(row["Completeness"])
         contamination = float(row["Contamination"])
-        passed_gunc = gunc.get(name, False)
         source = source_dir / f"{name}.fa"
         if not source.is_file():
             raise FileNotFoundError(f"MAG FASTA not found: {source}")
         n50 = fasta_n50(source)
         intactness = completeness - (5 * contamination) + (0.5 * math.log10(n50))
-        if completeness >= 90 and contamination < 5 and passed_gunc:
+        if completeness >= 90 and contamination < 5:
             quality = "NC"
         elif completeness >= 50 and contamination < 10:
             quality = "MQ"
@@ -76,14 +70,12 @@ with report_file.open("w", newline="") as target:
             quality = "LQ"
         passed_qc = (
             completeness >= minimum_completeness
-            and contamination <= maximum_contamination
-            and passed_gunc
+            and contamination < maximum_contamination
         )
         writer.writerow({
             "Name": name,
             "Completeness": row["Completeness"],
             "Contamination": row["Contamination"],
-            "GUNC_pass": str(passed_gunc),
             "Taxonomy": taxonomy.get(name, "Unclassified"),
             "Quality_level": quality,
             "N50": n50,

@@ -50,7 +50,7 @@ def read_taxonomy(paths):
 
 
 def read_qc(path):
-    fields = ["GUNC_pass", "Quality_level", "N50", "Intactness_score", "Pass_QC"]
+    fields = ["Quality_level", "N50", "Intactness_score", "Pass_QC"]
     rows = {}
     with open(path, newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")

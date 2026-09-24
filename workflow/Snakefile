@@ -15,7 +15,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gunc", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop"):
+for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))

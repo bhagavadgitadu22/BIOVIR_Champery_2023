@@ -65,9 +65,26 @@ output. For either method, the Unclassified fraction is one minus the sum of its
 five reported fractions, subject to rounding. Metadata columns are `Assembly`, `Source_binner`, `Original_bin_ID`,
 `Source_FASTA`, `Contig_count`, and `Total_length` (bases), in that order.
 
+The report also reads each assembly's full GFA graph and adds three
+length-weighted columns. For bin B, choose connected component C maximizing
+the summed length of bin contigs in C:
+
+- `GFA_dominant_component`: component ID (lexically smallest segment ID).
+- `GFA_max_component_bin_fraction`: bp in B intersect C / total bin bp.
+- `GFA_dominant_component_purity`: bp in B intersect C / total component bp.
+
+Components use undirected GFA links, including isolated segments and short
+segments excluded from binning. Lengths are summed segment lengths without
+subtracting graph overlaps. Ties in bin bp select the lexical component ID.
+Assembly prefixes are removed from bin contig IDs for graph lookup. Missing
+segments or bin/GFA length mismatches cause an error rather than misleading
+fractions. Graph connectivity is assembly evidence, not proof of one genome.
+
 `Candidate_group` is Prokaryotic when the sum of hard Prokaryote and Plasmid
 fractions is strictly greater than 0.5,
-Eukaryotic when the hard Eukaryote fraction is strictly greater than 0.5, and
-Undetermined otherwise. This is an inspection label, not a quality assessment.
+Eukaryotic when the hard Eukaryote fraction is strictly greater than 0.5,
+EukaryoteVirus when the hard EukaryoteVirus fraction is strictly greater than 0.5,
+and ProkaryoteVirus when the hard ProkaryoteVirus fraction is strictly greater
+than 0.5. Otherwise (including exactly 0.5), it is Undetermined. This is an inspection label, not a quality assessment.
 Plasmid remains a separate class in both sets of score columns. No candidate
 directories are created and no bins are removed, split or routed by this target.

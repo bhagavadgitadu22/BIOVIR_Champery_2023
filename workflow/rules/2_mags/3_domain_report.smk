@@ -2,6 +2,7 @@
 rule bin_domain_report_per_assembly:
     input:
         predictions=rules.deepmicroclass.output,
+        gfa=rules.fastg2gfa.output,
         metabat2=os.path.join(RESULTS_DIR, "bins/{assembly}/metabat2"),
         comebin=os.path.join(RESULTS_DIR, "bins/{assembly}/comebin/comebin_res/comebin_res_bins"),
         metacat=os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/bins")
@@ -13,7 +14,7 @@ rule bin_domain_report_per_assembly:
     log: os.path.join(RESULTS_DIR, "logs/bin_domain_report/{assembly}.log")
     shell:
         """python {params.script:q} --assembly {wildcards.assembly:q} \
-            --predictions {input.predictions:q} --metabat2 {input.metabat2:q} \
+            --gfa {input.gfa:q} --predictions {input.predictions:q} --metabat2 {input.metabat2:q} \
             --comebin {input.comebin:q} --metacat {input.metacat:q} \
             --output {output:q} > {log:q} 2>&1"""
 

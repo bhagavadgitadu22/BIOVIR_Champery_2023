@@ -22,7 +22,6 @@ rule gtdbtk_pre_drep:
 rule pre_drep_report:
     input:
         checkm=rules.collect_all_checkm2_bins.output.quality,
-        gunc=rules.gunc_run.output.report,
         bac=rules.gtdbtk_pre_drep.output.bac,
         arc=rules.gtdbtk_pre_drep.output.arc,
         all_bins=rules.collect_all_checkm2_bins.output.bins

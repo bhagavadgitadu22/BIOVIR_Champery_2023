@@ -25,7 +25,6 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | MetaWRAP CheckM2 fork | [masalgar/metaWRAP](https://github.com/masalgar/metaWRAP) | commit `fc04201` |
 | MetaWRAP | [Uritskiy et al.; MetaWRAP](https://github.com/bxlab/metaWRAP) | v1.3.2 |
 | CheckM2 | [Chklovski et al.; CheckM2](https://github.com/chklovski/CheckM2) | v1.0.1 |
-| GUNC | [Orakov et al.; GUNC](https://github.com/grp-bork/gunc) | v1.1.0 |
 | dRep | [Olm et al.; dRep](https://github.com/MrOlm/drep) | v3.6.2 |
 | GTDB-Tk | [Chaumeil et al.; GTDB-Tk](https://github.com/Ecogenomics/GTDBTk) | v2.7.2 |
 | geNomad | [Camargo et al.; geNomad](https://github.com/apcamargo/genomad) | v1.12.0 |
@@ -60,7 +59,6 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | GTDB | [Genome Taxonomy Database](https://gtdb.ecogenomic.org/) | release R232 |
 | CheckV database | [CheckV](https://portal.nersc.gov/CheckV/) | v1.5 |
 | Bakta database | [Bakta](https://github.com/oschwengers/bakta) | v6 |
-| GUNC reference database | [GUNC](https://github.com/grp-bork/gunc) | ProGenomes 2.1 |
 | iPHoP reference database | [iPHoP](https://bitbucket.org/srouxjgi/iphop/src/main/) | `Jun_2025_pub_rw` |
 | CheckAMG database | [CheckAMG](https://github.com/Rounge-lab/CheckAMG) | `CheckAMG_db_v1_20260128` |
 | CheckM2 database | [CheckM2](https://github.com/chklovski/CheckM2) | `uniref100.KO.1.dmnd` |
@@ -95,14 +93,14 @@ maximum contamination so unusual or poor bins reach the common QC stage.
 
 ### Retain all MAGs during dRep clustering
 
-All recovered MAGs enter dRep, including CheckM2/GUNC failures. dRep uses
+All recovered MAGs enter dRep, including CheckM2 failures. dRep uses
 `-comp 0 -con 100`, 95% secondary ANI (`-sa 0.95`), and 30% minimum overlap
 (`-nc 0.30`). Low overlap accommodates incomplete genomes, but clusters based on
 a small shared fraction need more caution than near-complete comparisons.
 
 This is intentional because recovery quality may vary systematically among
 taxa. QC is metadata rather than an entry filter. `statistics_mag_dataset.tsv`
-contains CheckM2 values, GTDB-Tk taxonomy, GUNC status, quality level, N50,
+contains CheckM2 values, GTDB-Tk taxonomy, quality level, N50,
 intactness, configured `Pass_QC`, dRep cluster, representative status, and
 cluster size for every input MAG.
 
@@ -114,7 +112,7 @@ high-quality MAG.
 
 The descriptive pre-dRep labels are:
 
-- `NC`: completeness at least 90%, contamination below 5%, and GUNC pass;
+- `NC`: completeness at least 90%, contamination below 5%;
 - `MQ`: completeness at least 50% and contamination below 10%;
 - `LQ`: everything else.
 
@@ -189,7 +187,7 @@ TO-CHECK
 gRodon identifies highly expressed genes from Bakta products matching
 `ribosomal protein` or `ribosomal subunit protein` and predicts growth at a fixed
 10 °C. The `full` model is used only for representative MAGs labelled `NC`
-(at least 90% complete, below 5% contamination, and GUNC pass); all other
+(at least 90% complete, below 5% contamination); all other
 representatives use the `partial` model. The selected model is recorded in the
 `gRodon_mode` output column. Estimates from fragmented, contaminated, or unusual
 MAGs retained by design must still be interpreted with their QC.

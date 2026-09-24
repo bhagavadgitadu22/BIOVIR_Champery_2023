@@ -42,12 +42,9 @@ checkm2:
   threads: 20
   extension: "fa"
   database: "${databases_dir}/checkm2/v1.1/CheckM2_database"
-gunc:
-  threads: 20
-  database: "${databases_dir}/gunc/progenomes_2.1"
 dRep:
   threads: 28
-  comp: 70
+  comp: 50
   cont: 10
   ani: 0.95
   coverage: 0.30
