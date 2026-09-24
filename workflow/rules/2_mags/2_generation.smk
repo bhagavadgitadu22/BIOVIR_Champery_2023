@@ -135,3 +135,27 @@ rule metacat_cluster:
             --swdpgmm-engine {params.engine} &&
         date) 2> {log.err} > {log.out}
         """
+
+# MetaWRAP treats every input file as a bin, including MetaCAT's mapping table.
+rule metacat_bins_only:
+    input:
+        folder=rules.metacat_cluster.output.folder
+    output:
+        folder=directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metacat/bins_only"))
+    message: "Staging MetaCAT FASTA bins for refinement"
+    run:
+        import shutil
+        from pathlib import Path
+
+        destination = Path(output.folder)
+        if destination.exists():
+            shutil.rmtree(destination)
+        destination.mkdir(parents=True)
+        for source in sorted(Path(input.folder).iterdir()):
+            if source.is_file() and source.suffix.lower() in (".fa", ".fasta"):
+                target = destination / source.name
+                # Hard links retain the file size expected by MetaWRAP's stat call.
+                try:
+                    os.link(source.resolve(), target)
+                except OSError:
+                    shutil.copy2(source, target)

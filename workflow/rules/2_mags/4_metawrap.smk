@@ -45,7 +45,7 @@ rule metawrap_refinement:
     input:
         metabat=rules.metabat2.output,
         comebin=rules.comebin.output,
-        metacat=rules.metacat_cluster.output.folder,
+        metacat=rules.metacat_bins_only.output.folder,
         metawrap=rules.install_metawrap_checkm2.output.source,
         checkm2=rules.install_metawrap_checkm2_env.output.checkm2,
         mamba=rules.install_metawrap_checkm2_env.output.mamba
