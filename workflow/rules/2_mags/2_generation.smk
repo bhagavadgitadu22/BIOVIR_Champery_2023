@@ -48,6 +48,9 @@ rule prepare_comebin_bams:
         for bam in {input}; do ln -sf "$(realpath "$bam")" {output}/"$(basename "$bam")"; done
         """
 
+rule prepare_all_comebin_bams:
+    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/comebin_bams"), assembly = SAMPLES_MAG)
+
 rule comebin:
     input:
         contig=rules.filter_length_1000.output,
