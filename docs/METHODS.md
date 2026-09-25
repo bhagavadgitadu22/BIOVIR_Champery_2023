@@ -109,8 +109,10 @@ a small shared fraction need more caution than near-complete comparisons.
 level, N50, intactness, configured `Pass_QC`, dRep cluster, cluster representative,
 and cluster size for each MAG retained in a dRep cluster, including selected
 representatives and nonrepresentative members. Bins excluded by dRep are omitted
-from this table; their QC metadata remain in the pre-dRep report and in
-`final_MAG_report.tsv`, where they are marked `Filtered_by_dRep`. Only selected representatives are copied to `finalBins`.
+from this table; their QC metadata remain in `final_MAG_report.tsv`, where they are marked `Filtered_by_dRep`. Only selected representatives are copied to `finalBins`.
+The final report joins all CheckM2 fields, taxonomy, quality metrics, and dRep
+membership once. No separate pre-dRep report or representative-name list is
+produced; downstream MAG IDs and FASTA paths come from the representative inventory.
 
 dRep representative scoring is completeness - 5 × contamination + 0.5 ×
 log10(N50): completeness weight 1, contamination weight 5, N50 weight 0.5, and
@@ -118,7 +120,7 @@ zero weights for strain heterogeneity, size, and centrality. A representative is
 the best available reconstruction under this score, not necessarily a
 high-quality MAG.
 
-The descriptive pre-dRep labels use fixed definitions, independently of the
+The descriptive final-report labels use fixed definitions, independently of the
 configurable `Pass_QC` thresholds:
 
 - `NC`: completeness at least 90%, contamination below 5%;

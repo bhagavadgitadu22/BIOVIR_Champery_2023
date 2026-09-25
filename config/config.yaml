@@ -51,6 +51,7 @@ dRep:
   coverage: 0.30
 gtdbtk:
   threads: 20
+  threads_pplacer: 1
   database: "${databases_dir}/GTDBTk/release232/"
 
 # Recovery of whole raw bins not retained by MetaWRAP.

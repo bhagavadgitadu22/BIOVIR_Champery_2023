@@ -3,7 +3,6 @@
 
 import argparse
 import csv
-from collections import Counter
 from pathlib import Path
 
 FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
@@ -45,22 +44,6 @@ def read_taxonomy(paths):
                 taxonomy[name] = classification
     return taxonomy
 
-def read_qc(path):
-    fields = ["Quality_level", "N50", "Intactness_score", "Pass_QC"]
-    rows = {}
-    with open(path, newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        required = {"Name", *fields}
-        missing = required - set(reader.fieldnames or [])
-        if missing:
-            raise ValueError(f"Missing QC columns in {path}: {sorted(missing)}")
-        for row in reader:
-            name = mag_name(row["Name"])
-            if name in rows:
-                raise ValueError(f"Duplicate MAG in QC report: {name}")
-            rows[name] = {field: row[field] for field in fields}
-    return rows, fields
-
 def read_clusters(path):
     cluster_by_mag = {}
     with open(path, newline="") as handle:
@@ -88,76 +71,27 @@ def read_clusters(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkm", required=True)
-    parser.add_argument("--gtdbtk-bac", required=True)
-    parser.add_argument("--gtdbtk-arc", required=True)
-    parser.add_argument("--qc-report", required=True)
-    parser.add_argument("--clusters", required=True)
-    parser.add_argument("--representatives", required=True)
+    parser.add_argument("--report", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
-
-    checkm, checkm_columns = read_checkm(args.checkm)
-    taxonomy = read_taxonomy([args.gtdbtk_bac, args.gtdbtk_arc])
-    qc, qc_columns = read_qc(args.qc_report)
-    cluster_by_mag = read_clusters(args.clusters)
-    cluster_sizes = Counter(cluster_by_mag.values())
-
-    representative_names = {
-        path.stem
-        for path in Path(args.representatives).iterdir()
-        if path.is_file() and path.suffix.lower() in FASTA_SUFFIXES
-    }
-    if not representative_names:
-        raise ValueError(f"No dRep representative FASTAs found in {args.representatives}")
-    representative_by_cluster = {}
-    for name in representative_names:
-        if name not in cluster_by_mag:
-            raise ValueError(f"dRep representative {name!r} is absent from Cdb.csv")
-        cluster = cluster_by_mag[name]
-        if cluster in representative_by_cluster:
-            raise ValueError(f"Multiple representatives found for dRep cluster {cluster}")
-        representative_by_cluster[cluster] = name
-
-    missing_checkm = set(cluster_by_mag) - set(checkm)
-    if missing_checkm:
-        preview = ", ".join(sorted(missing_checkm)[:5])
-        raise ValueError(f"{len(missing_checkm)} clustered MAGs lack CheckM2 metadata ({preview})")
-    missing_qc = set(cluster_by_mag) - set(qc)
-    if missing_qc:
-        preview = ", ".join(sorted(missing_qc)[:5])
-        raise ValueError(f"{len(missing_qc)} clustered MAGs lack QC metadata ({preview})")
-    missing_representatives = set(cluster_sizes) - set(representative_by_cluster)
-    if missing_representatives:
-        preview = ", ".join(sorted(missing_representatives)[:5])
-        raise ValueError(f"{len(missing_representatives)} dRep clusters lack a representative ({preview})")
-
-    output_columns = [
-        "MAG name",
-        *checkm_columns,
-        "GTDB-Tk taxonomy",
-        *qc_columns,
-        "dRep cluster",
-        "Cluster representative",
-        "Cluster size",
-    ]
+    with open(args.report, newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        fields = list(reader.fieldnames or [])
+        required = {"Name", "Taxonomy", "dRep_cluster", "Representation", "Cluster_representative", "Cluster_size"}
+        if not required.issubset(fields):
+            raise ValueError(f"Missing final MAG report columns: {sorted(required - set(fields))}")
+        rows = [row for row in reader if row["Representation"] in {"Representative", "Cluster_member"}]
+    renamed = {"Name": "MAG name", "Taxonomy": "GTDB-Tk taxonomy", "dRep_cluster": "dRep cluster",
+               "Cluster_representative": "Cluster representative", "Cluster_size": "Cluster size"}
+    fields = [field for field in fields if field != "Representation"]
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=output_columns, delimiter="\t", lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=[renamed.get(f, f) for f in fields], delimiter="\t", lineterminator="\n")
         writer.writeheader()
-        for name in sorted(cluster_by_mag):
-            checkm_row = checkm[name]
-            cluster = cluster_by_mag[name]
-            writer.writerow({
-                "MAG name": name,
-                **{column: checkm_row[column] for column in checkm_columns},
-                "GTDB-Tk taxonomy": taxonomy.get(name, "Unclassified"),
-                **qc[name],
-                "dRep cluster": cluster,
-                "Cluster representative": representative_by_cluster[cluster],
-                "Cluster size": cluster_sizes[cluster],
-            })
+        for row in rows:
+            writer.writerow({renamed.get(f, f): row[f] for f in fields})
+
 
 if __name__ == "__main__":
     main()

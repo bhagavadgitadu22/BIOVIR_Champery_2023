@@ -46,11 +46,6 @@ class MagNameTests(unittest.TestCase):
             self.assertEqual([r['genome'] for r in rows(genome_info, ',')], [n + '.fa' for n in names])
             taxonomy = root / 'taxonomy.tsv'
             taxonomy.write_text('user_genome\tclassification\n' + ''.join(f'{n}\td__Bacteria\n' for n in names))
-            report = root / 'pre.tsv'
-            run_script('build_pre_drep_report.py', input=NS(checkm=quality, bac=taxonomy, arc=taxonomy, all_bins=pooled),
-                       params=NS(completeness=50, contamination=10), output=NS(report=report))
-            self.assertEqual([r['Name'] for r in rows(report)], names)
-            self.assertTrue(all(r['Taxonomy'] == 'd__Bacteria' for r in rows(report)))
             drep = root / 'drep'
             (drep / 'data_tables').mkdir(parents=True)
             winners = drep / 'dereplicated_genomes'
@@ -60,16 +55,14 @@ class MagNameTests(unittest.TestCase):
             (winners / f'{names[0]}.fa').write_text('>contig\nACGT\n')
             final = root / 'final.tsv'
             final_bins = root / 'finalBins'
-            names_file = root / 'names.txt'
-            run_script('build_final_mag_datasets.py', input=NS(drep=drep, all_bins=pooled, report=report),
-                       output=NS(report=final, representatives=final_bins, representative_names=names_file))
-            self.assertEqual(names_file.read_text(), names[0] + '\n')
+            run_script('build_final_mag_datasets.py', input=NS(drep=drep, all_bins=pooled, checkm=quality, bac=taxonomy, arc=taxonomy),
+                       params=NS(completeness=50, contamination=10), output=NS(report=final, representatives=final_bins))
+            self.assertEqual([p.stem for p in final_bins.iterdir()], [names[0]])
             self.assertEqual([r['Name'] for r in rows(final)], names)
+            self.assertTrue(all(r['Taxonomy'] == 'd__Bacteria' for r in rows(final)))
             output = root / 'statistics.tsv'
             result = subprocess.run([sys.executable, str(SCRIPTS / 'build_mag_statistics.py'),
-                                     '--checkm', str(quality), '--qc-report', str(report),
-                                     '--gtdbtk-bac', str(taxonomy), '--gtdbtk-arc', str(taxonomy),
-                                     '--clusters', str(clusters), '--representatives', str(winners),
+                                     '--report', str(final),
                                      '--output', str(output)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual([r['MAG name'] for r in rows(output)], names)

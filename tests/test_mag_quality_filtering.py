@@ -35,15 +35,6 @@ class MagQualityFilteringTests(unittest.TestCase):
                     (bins / f'{name}.fa').write_text(f'>{name}\nACGT\n')
                 taxonomy = root / 'taxonomy.tsv'
                 taxonomy.write_text('user_genome\tclassification\n')
-                report = root / 'pre.tsv'
-                runpy.run_path(str(SCRIPTS / 'build_pre_drep_report.py'), init_globals={
-                    'snakemake': SimpleNamespace(
-                        input=SimpleNamespace(checkm=checkm, bac=taxonomy, arc=taxonomy, all_bins=bins),
-                        params=SimpleNamespace(completeness=completeness, contamination=contamination),
-                        output=SimpleNamespace(report=report))})
-                rows = read_tsv(report)
-                self.assertEqual([r['Name'] for r in rows if r['Pass_QC'] == 'True'], passing)
-
                 drep = root / 'drep'
                 tables = drep / 'data_tables'
                 tables.mkdir(parents=True)
@@ -53,13 +44,12 @@ class MagQualityFilteringTests(unittest.TestCase):
                 clusters = tables / 'Cdb.csv'
                 clusters.write_text('genome,secondary_cluster\n' + ''.join(f'{name}.fa,1\n' for name in passing))
                 final = root / 'final.tsv'
-                names = root / 'names.txt'
                 representatives = root / 'finalBins'
                 runpy.run_path(str(SCRIPTS / 'build_final_mag_datasets.py'), init_globals={
                     'snakemake': SimpleNamespace(
-                        input=SimpleNamespace(drep=drep, all_bins=bins, report=report),
-                        output=SimpleNamespace(report=final, representatives=representatives,
-                                               representative_names=names))})
+                        input=SimpleNamespace(drep=drep, all_bins=bins, checkm=checkm, bac=taxonomy, arc=taxonomy),
+                        params=SimpleNamespace(completeness=completeness, contamination=contamination),
+                        output=SimpleNamespace(report=final, representatives=representatives))})
                 final_rows = {r['Name']: r for r in read_tsv(final)}
                 self.assertEqual(len(final_rows), 4)
                 self.assertEqual(final_rows['good']['Representation'], 'Representative')
@@ -67,15 +57,13 @@ class MagQualityFilteringTests(unittest.TestCase):
                                  'Cluster_member' if 'boundary' in passing else 'Filtered_by_dRep')
                 self.assertEqual(final_rows['low']['Representation'], 'Filtered_by_dRep')
                 self.assertEqual(final_rows['dirty']['dRep_cluster'], '')
-                self.assertEqual(names.read_text(), 'good\n')
+                self.assertEqual(sorted(r['Name'] for r in final_rows.values() if r['Pass_QC'] == 'True'), passing)
                 self.assertEqual([p.name for p in representatives.iterdir()], ['good.fa'])
 
                 statistics = root / 'statistics.tsv'
                 result = subprocess.run([
                     sys.executable, str(SCRIPTS / 'build_mag_statistics.py'),
-                    '--checkm', str(checkm), '--qc-report', str(report),
-                    '--gtdbtk-bac', str(taxonomy), '--gtdbtk-arc', str(taxonomy),
-                    '--clusters', str(clusters), '--representatives', str(winners),
+                    '--report', str(final),
                     '--output', str(statistics),
                 ], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)

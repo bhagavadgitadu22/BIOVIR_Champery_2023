@@ -31,6 +31,7 @@ rule gtdbtk_pre_drep:
     params:
         gtdbtk_db=config["gtdbtk"]["database"],
         summaries=srcdir("../../scripts/collect_all_gtdbtk_results.py")
+        threads_pplacer=config["gtdbtk"]["threads_pplacer"]
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk/{assembly}.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -38,7 +39,7 @@ rule gtdbtk_pre_drep:
     shell:
         """
         (date && export GTDBTK_DATA_PATH={params.gtdbtk_db:q} &&
-        gtdbtk classify_wf --cpus {threads} --pplacer_cpus {threads} \
+        gtdbtk classify_wf --cpus {threads} --pplacer_cpus {params.threads_pplacer} \
             -x fa --genome_dir {input.bins:q} \
             --out_dir $(dirname $(dirname {output.bac:q})) &&
         python {params.summaries:q} --ensure-summaries {output.bac:q} {output.arc:q} &&
@@ -69,18 +70,3 @@ rule collect_all_gtdbtk_results:
     message: "Combining per-assembly GTDB-Tk taxonomy with sample-prefixed MAG names"
     script:
         "../../scripts/collect_all_gtdbtk_results.py"
-
-rule pre_drep_report:
-    input:
-        checkm=rules.collect_all_checkm2_bins.output.quality,
-        bac=rules.collect_all_gtdbtk_results.output.bac,
-        arc=rules.collect_all_gtdbtk_results.output.arc,
-        all_bins=rules.collect_all_checkm2_bins.output.bins
-    output:
-        report=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/MAG_report.tsv")
-    params:
-        completeness=config["metawrap"]["completeness"],
-        contamination=config["metawrap"]["contamination"]
-    message: "Building the annotated report for all MAGs supplied to dRep"
-    script:
-        "../../scripts/build_pre_drep_report.py"

@@ -82,7 +82,7 @@ rule build_assemblies:
         rules.statistics_assemblies_all.output,
         rules.deepmicroclass_all.output
 
-# Make viral and MAG dataset
+# Make viral and MAG datasets
 rule build_mag_dataset:
     input:
         rules.statistics_mag_dataset.output.statistics,
@@ -172,7 +172,6 @@ rule create_output_manifest:
         mag_dataset=rules.statistics_mag_dataset.output.statistics,
         mag_report=rules.final_mag_datasets.output.report,
         mag_representatives=rules.final_mag_datasets.output.representatives,
-        mag_representative_names=rules.final_mag_datasets.output.representative_names,
         mag_inventory=rules.representative_mag_inventory.output.inventory,
         viral_dataset=rules.statistics_viral_dataset.output.statistics,
         viral_detection_report=rules.viral_detection_report.output.report,

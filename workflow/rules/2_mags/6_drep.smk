@@ -38,12 +38,16 @@ rule dRep:
 rule final_mag_datasets:
     input:
         drep=rules.dRep.output.work,
-        report=rules.pre_drep_report.output.report,
+        checkm=rules.collect_all_checkm2_bins.output.quality,
+        bac=rules.collect_all_gtdbtk_results.output.bac,
+        arc=rules.collect_all_gtdbtk_results.output.arc,
         all_bins=rules.collect_all_checkm2_bins.output.bins
     output:
         report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_MAG_report.tsv"),
-        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins")),
-        representative_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_representative_MAG_names.txt")
+        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins"))
+    params:
+        completeness=config["metawrap"]["completeness"],
+        contamination=config["metawrap"]["contamination"]
     message: "Annotating dRep membership and creating the representative dataset"
     script:
         "../../scripts/build_final_mag_datasets.py"
@@ -73,21 +77,11 @@ def representative_mag_ids():
 
 rule statistics_mag_dataset:
     input:
-        checkm=rules.collect_all_checkm2_bins.output.quality,
-        qc_report=rules.pre_drep_report.output.report,
-        gtdbtk_bac=rules.collect_all_gtdbtk_results.output.bac,
-        gtdbtk_arc=rules.collect_all_gtdbtk_results.output.arc,
-        clusters=rules.dRep.output.work
+        report=rules.final_mag_datasets.output.report
     output:
-        statistics = os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv"),
+        statistics=os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
-    message: "Combining CheckM2, GTDB-Tk, and dRep statistics for clustered MAGs"
+    message: "Extracting clustered MAG statistics from the final MAG report"
     shell:
         """(date && python scripts/build_mag_statistics.py \
-            --checkm {input.checkm:q} \
-            --qc-report {input.qc_report:q} \
-            --gtdbtk-bac {input.gtdbtk_bac:q} \
-            --gtdbtk-arc {input.gtdbtk_arc:q} \
-            --clusters {input.clusters:q}/data_tables/Cdb.csv \
-            --representatives {input.clusters:q}/dereplicated_genomes \
-            --output {output.statistics:q} && date) &> {log:q}"""
+            --report {input.report:q} --output {output.statistics:q} && date) &> {log:q}"""
