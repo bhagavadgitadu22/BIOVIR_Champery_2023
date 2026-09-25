@@ -101,6 +101,12 @@ rule build_binned_viral_dataset:
         rules.cluster_binned_viruses.output.names,
         rules.merge_viral_bins.output
 
+rule build_binned_datasets:
+    input:
+        rules.build_mag_dataset.input,
+        rules.build_eukaryotic_mag_dataset.input,
+        rules.build_binned_viral_dataset.input
+
 rule build_viral_dataset:
     input:
         rules.statistics_viral_dataset.output.statistics,
