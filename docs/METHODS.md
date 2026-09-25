@@ -178,10 +178,11 @@ extra length cutoff is applied beyond candidate selection and EukCC QC.
 
 Outputs live under `<results_dir>/bins/eukaryotic/`. `candidate_selection.tsv`
 records all raw bins; `qc/EukCC_report.tsv` records all assessed or unassessed
-candidates. `final_mag_dataset/` contains representative FASTAs in `finalBins`,
-their names and inventory, an all-candidate `final_eukaryotic_MAG_report.tsv`, and
-`statistics_eukaryotic_mag_dataset.tsv` with only representatives and other
-cluster members. Empty datasets produce empty directories and header-only tables;
+candidates. `<results_dir>/bins/final_mag_dataset/` contains `finalEukaryoticBins`
+and the all-candidate `final_eukaryotic_MAG_report.tsv`. The separate
+`representative_eukaryotic_mag_inventory` checkpoint writes MAG IDs and FASTA
+paths to `bins/final_mag_dataset/eukaryotic/representative_MAG_inventory.tsv`.
+No separate statistics or names file is produced. Empty datasets produce empty directories and header-only tables;
 a single passing bin is retained directly. `dRep/run_status.tsv` distinguishes
 empty and singleton shortcuts from an actual dRep run.
 

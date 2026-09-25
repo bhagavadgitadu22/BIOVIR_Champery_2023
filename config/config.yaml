@@ -46,7 +46,7 @@ checkm2:
   extension: "fa"
   database: "${databases_dir}/checkm2/v1.1/CheckM2_database/uniref100.KO.1.dmnd"
 dRep:
-  threads: 28
+  threads: 20
   ani: 0.95
   coverage: 0.30
 gtdbtk:
@@ -66,7 +66,7 @@ eukcc:
   threads: 8
   database: "${databases_dir}/EukCC/eukcc2_db_ver_1.1"
 eukaryotic_drep:
-  threads: 28
+  threads: 20
   # Operational similarity thresholds, not a universal eukaryotic species definition.
   ani: 0.95
   coverage: 0.30

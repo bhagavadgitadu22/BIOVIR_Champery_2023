@@ -147,12 +147,10 @@ class EukaryoticMagTests(unittest.TestCase):
                     PIPELINE.dereplicate(drep)
                     run.assert_not_called()
                 output = NS(report=prep.report, drep=drep.work, bins=root / 'finalBins',
-                            final_report=root / 'final.tsv', statistics=root / 'statistics.tsv',
-                            inventory=root / 'representatives.tsv', names=root / 'names.txt')
+                            final_report=root / 'final.tsv')
                 PIPELINE.finalize(output)
-                self.assertEqual([r['Name'] for r in PIPELINE.read_table(output.statistics)], expected)
+                self.assertEqual([r['Name'] for r in PIPELINE.read_table(output.final_report) if r['Representation'] != 'Filtered_by_EukCC'], expected)
                 self.assertEqual(len(PIPELINE.read_table(output.final_report)), 2)
-                self.assertEqual([r['MAG'] for r in PIPELINE.read_table(output.inventory)], expected)
 
     def test_no_candidates_produces_empty_dataset(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,10 +160,9 @@ class EukaryoticMagTests(unittest.TestCase):
                                 contamination=10, bins=root / 'passing', report=root / 'qc.tsv', genome_info=root / 'info.csv'))
             PIPELINE.dereplicate(NS(bins=root / 'passing', genome_info=root / 'info.csv', work=root / 'drep'))
             PIPELINE.finalize(NS(report=root / 'qc.tsv', drep=root / 'drep', bins=root / 'finalBins',
-                                 final_report=root / 'final.tsv', statistics=root / 'statistics.tsv',
-                                 inventory=root / 'representatives.tsv', names=root / 'names.txt'))
-            self.assertEqual(PIPELINE.read_table(root / 'statistics.tsv'), [])
-            self.assertEqual((root / 'names.txt').read_text(), '')
+                                 final_report=root / 'final.tsv'))
+            self.assertEqual(PIPELINE.read_table(root / 'final.tsv'), [])
+            self.assertEqual(list((root / 'finalBins').iterdir()), [])
 
 
 @unittest.skipUnless(shutil.which('snakemake'), 'requires Snakemake')
@@ -217,7 +214,7 @@ rule bin_domain_report_per_assembly:
     shell: 'exit 88'
 include: 'rules/2_mags/7_extract_eukaryotic_mags.smk'
 rule build_eukaryotic_mag_dataset:
-    input: rules.final_eukaryotic_mag_dataset.output, rules.eukaryotic_candidate_inventory.output.report
+    input: rules.final_eukaryotic_mag_dataset.output, rules.eukaryotic_candidate_inventory.output.report, rules.representative_eukaryotic_mag_inventory.output.inventory
 ''')
             executables = root / 'executables'
             executables.mkdir()
@@ -260,11 +257,12 @@ shutil.copy2(genomes[0], work / 'dereplicated_genomes' / genomes[0].name)
                 env=dict(os.environ, PATH=str(executables) + os.pathsep + os.environ['PATH'],
                          XDG_CACHE_HOME=str(root / 'cache')))
             self.assertEqual(run.returncode, 0, run.stdout)
-            final = results / 'bins/eukaryotic/final_mag_dataset'
-            stats = PIPELINE.read_table(final / 'statistics_eukaryotic_mag_dataset.tsv')
+            final = results / 'bins/final_mag_dataset/eukaryotic'
+            report = PIPELINE.read_table(results / 'bins/final_mag_dataset/final_eukaryotic_MAG_report.tsv')
+            stats = [r for r in report if r['Representation'] != 'Filtered_by_EukCC']
             self.assertEqual([r['Name'] for r in stats], ['SampleA_comebin_comebin.1', 'SampleA_metacat_metacat.1'])
             self.assertEqual([r['Representation'] for r in stats], ['Representative', 'Cluster_member'])
-            self.assertEqual(len(PIPELINE.read_table(final / 'final_eukaryotic_MAG_report.tsv')), 3)
+            self.assertEqual(len(report), 3)
             self.assertEqual(len(PIPELINE.read_table(final / 'representative_MAG_inventory.tsv')), 1)
 
 

@@ -1,7 +1,4 @@
 # Recover whole, predominantly eukaryotic raw bins not fully represented in MetaWRAP's selection.
-EUKARYOTIC_DIR = os.path.join(RESULTS_DIR, "bins", "eukaryotic")
-EUKARYOTIC_SCRIPT = srcdir("../../scripts/eukaryotic_mag_pipeline.py")
-
 rule extract_eukaryotic_candidates:
     input:
         refined=rules.metawrap_refinement.output.bins,
@@ -10,15 +7,14 @@ rule extract_eukaryotic_candidates:
         metacat=rules.metacat_bins_only.output.folder,
         domain_report=rules.bin_domain_report_per_assembly.output
     output:
-        bins=directory(os.path.join(EUKARYOTIC_DIR, "candidates", "{assembly}", "bins")),
-        report=os.path.join(EUKARYOTIC_DIR, "candidates", "{assembly}", "selection.tsv")
+        bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidates", "{assembly}", "bins")),
+        report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidates", "{assembly}", "selection.tsv")
     params:
-        script=EUKARYOTIC_SCRIPT,
         policy=config["eukaryotic_mags"]["candidate_policy"],
         min_eukaryote_fraction=config["eukaryotic_mags"]["min_eukaryote_fraction"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "candidates_{assembly}.log")
     shell:
-        """python {params.script:q} extract --assembly {wildcards.assembly:q} \
+        """python scripts/eukaryotic_mag_pipeline.py extract --assembly {wildcards.assembly:q} \
             --refined {input.refined:q} --metabat2 {input.metabat2:q} \
             --comebin {input.comebin:q} --metacat {input.metacat:q} \
             --domain-report {input.domain_report:q} --min-eukaryote-fraction {params.min_eukaryote_fraction} \
@@ -29,12 +25,11 @@ checkpoint eukaryotic_candidate_inventory:
         reports=expand(rules.extract_eukaryotic_candidates.output.report, assembly=SAMPLES_MAG),
         bins=expand(rules.extract_eukaryotic_candidates.output.bins, assembly=SAMPLES_MAG)
     output:
-        inventory=os.path.join(EUKARYOTIC_DIR, "candidate_inventory.tsv"),
-        report=os.path.join(EUKARYOTIC_DIR, "candidate_selection.tsv")
-    params: script=EUKARYOTIC_SCRIPT
+        inventory=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidate_inventory.tsv"),
+        report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidate_selection.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "candidate_inventory.log")
     shell:
-        """python {params.script:q} inventory --reports {input.reports:q} \
+        """python scripts/eukaryotic_mag_pipeline.py inventory --reports {input.reports:q} \
             --inventory {output.inventory:q} --report {output.report:q} > {log:q} 2>&1"""
 
 def eukaryotic_candidate_paths():
@@ -48,14 +43,13 @@ rule eukcc_per_mag:
         fasta=lambda wildcards: eukaryotic_candidate_paths()[wildcards.mag],
         database=config["eukcc"]["database"]
     output:
-        quality=os.path.join(EUKARYOTIC_DIR, "eukcc", "{mag}", "quality.tsv"),
-        work=directory(os.path.join(EUKARYOTIC_DIR, "eukcc", "{mag}", "raw"))
-    params: script=EUKARYOTIC_SCRIPT
+        quality=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{mag}", "quality.tsv"),
+        work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{mag}", "raw"))
     conda: os.path.join(ENV_DIR, "eukcc.yaml")
     threads: config["eukcc"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{mag}.log")
     shell:
-        """python {params.script:q} assess --fasta {input.fasta:q} --database {input.database:q} \
+        """python scripts/eukaryotic_mag_pipeline.py assess --fasta {input.fasta:q} --database {input.database:q} \
             --threads {threads} --work {output.work:q} --output {output.quality:q} > {log:q} 2>&1"""
 
 def eukaryotic_quality_reports(wildcards):
@@ -66,16 +60,15 @@ rule prepare_eukaryotic_drep:
         inventory=rules.eukaryotic_candidate_inventory.output.inventory,
         quality=eukaryotic_quality_reports
     output:
-        bins=directory(os.path.join(EUKARYOTIC_DIR, "qc", "passing_bins")),
-        report=os.path.join(EUKARYOTIC_DIR, "qc", "EukCC_report.tsv"),
-        genome_info=os.path.join(EUKARYOTIC_DIR, "qc", "drep_genome_info.csv")
+        bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "passing_bins")),
+        report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "EukCC_report.tsv"),
+        genome_info=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "drep_genome_info.csv")
     params:
-        script=EUKARYOTIC_SCRIPT,
         completeness=config["eukaryotic_mags"]["completeness"],
         contamination=config["eukaryotic_mags"]["contamination"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "prepare_drep.log")
     shell:
-        """python {params.script:q} prepare --inventory {input.inventory:q} --quality {input.quality:q} \
+        """python scripts/eukaryotic_mag_pipeline.py prepare --inventory {input.inventory:q} --quality {input.quality:q} \
             --completeness {params.completeness} --contamination {params.contamination} \
             --bins {output.bins:q} --report {output.report:q} --genome-info {output.genome_info:q} > {log:q} 2>&1"""
 
@@ -84,9 +77,8 @@ rule eukaryotic_dRep:
         bins=rules.prepare_eukaryotic_drep.output.bins,
         genome_info=rules.prepare_eukaryotic_drep.output.genome_info
     output:
-        work=directory(os.path.join(EUKARYOTIC_DIR, "dRep"))
+        work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "dRep"))
     params:
-        script=EUKARYOTIC_SCRIPT,
         completeness=config["eukaryotic_mags"]["completeness"],
         contamination=config["eukaryotic_mags"]["contamination"],
         ani=config["eukaryotic_drep"]["ani"],
@@ -95,7 +87,7 @@ rule eukaryotic_dRep:
     threads: config["eukaryotic_drep"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "drep.log")
     shell:
-        """python {params.script:q} dereplicate --bins {input.bins:q} --genome-info {input.genome_info:q} \
+        """python scripts/eukaryotic_mag_pipeline.py dereplicate --bins {input.bins:q} --genome-info {input.genome_info:q} \
             --work {output.work:q} --threads {threads} --completeness {params.completeness} \
             --contamination {params.contamination} --ani {params.ani} --coverage {params.coverage} > {log:q} 2>&1"""
 
@@ -104,14 +96,20 @@ rule final_eukaryotic_mag_dataset:
         report=rules.prepare_eukaryotic_drep.output.report,
         drep=rules.eukaryotic_dRep.output.work
     output:
-        representatives=directory(os.path.join(EUKARYOTIC_DIR, "final_mag_dataset", "finalBins")),
-        report=os.path.join(EUKARYOTIC_DIR, "final_mag_dataset", "final_eukaryotic_MAG_report.tsv"),
-        statistics=os.path.join(EUKARYOTIC_DIR, "final_mag_dataset", "statistics_eukaryotic_mag_dataset.tsv"),
-        names=os.path.join(EUKARYOTIC_DIR, "final_mag_dataset", "final_representative_MAG_names.txt"),
-        inventory=os.path.join(EUKARYOTIC_DIR, "final_mag_dataset", "representative_MAG_inventory.tsv")
-    params: script=EUKARYOTIC_SCRIPT
+        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalEukaryoticBins")),
+        report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_eukaryotic_MAG_report.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "final_dataset.log")
     shell:
-        """python {params.script:q} finalize --report {input.report:q} --drep {input.drep:q} \
-            --bins {output.representatives:q} --final-report {output.report:q} \
-            --statistics {output.statistics:q} --names {output.names:q} --inventory {output.inventory:q} > {log:q} 2>&1"""
+        """python scripts/eukaryotic_mag_pipeline.py finalize --report {input.report:q} --drep {input.drep:q} \
+            --bins {output.representatives:q} --final-report {output.report:q} > {log:q} 2>&1"""
+
+checkpoint representative_eukaryotic_mag_inventory:
+    input:
+        bins=rules.final_eukaryotic_mag_dataset.output.representatives
+    output:
+        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "eukaryotic", "representative_MAG_inventory.tsv")
+    log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "representative_mag_inventory.log")
+    shell:
+        """python scripts/build_mag_inventory.py --bins {input.bins:q} \
+            --output {output.inventory:q} --allow-empty > {log:q} 2>&1"""
+

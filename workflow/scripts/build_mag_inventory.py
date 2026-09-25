@@ -12,6 +12,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bins", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--allow-empty", action="store_true", help="Write a header-only inventory if no MAGs passed QC")
     args = parser.parse_args()
 
     bins = Path(args.bins)
@@ -21,7 +22,7 @@ def main():
         path for path in bins.iterdir()
         if path.is_file() and path.suffix.lower() in FASTA_SUFFIXES
     )
-    if not fastas:
+    if not fastas and not args.allow_empty:
         raise ValueError(f"No representative MAG FASTAs found in {bins}")
     names = [path.stem for path in fastas]
     duplicates = sorted(name for name, count in Counter(names).items() if count > 1)

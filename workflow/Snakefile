@@ -91,8 +91,7 @@ rule build_mag_dataset:
 rule build_eukaryotic_mag_dataset:
     input:
         rules.final_eukaryotic_mag_dataset.output,
-        rules.eukaryotic_candidate_inventory.output.report
-
+        rules.representative_eukaryotic_mag_inventory.output.inventory,
 rule build_binned_viral_dataset:
     input:
         rules.statistics_binned_viral_dataset.output.statistics,

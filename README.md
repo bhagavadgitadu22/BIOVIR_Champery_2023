@@ -106,9 +106,12 @@ MAGs with 30–<50% completeness are retained as partial genomes.
 Thresholds live under `eukaryotic_mags`; similarity settings under `eukaryotic_drep`.
 Eukaryotic MAG IDs use `<sample>_<binner>_<original_bin_ID>` throughout assessment,
 dereplication, and final outputs. Prokaryotic MAG IDs retain `<sample>_<original_bin_ID>`.
-Outputs, including the candidate-selection audit, QC report, representatives,
-clustered-bin statistics, and representative inventory, are under
-`<results_dir>/bins/eukaryotic/`. These representatives are kept separate from the
+Candidate-selection and QC files are under
+`<results_dir>/bins/eukaryotic/`. The final report and `finalEukaryoticBins` are
+under `<results_dir>/bins/final_mag_dataset/`. A separate
+`representative_eukaryotic_mag_inventory` checkpoint inventories the FASTAs in
+`bins/final_mag_dataset/eukaryotic/representative_MAG_inventory.tsv`.
+No separate eukaryotic statistics or names file is produced. These representatives are kept separate from the
 prokaryotic annotation and abundance targets.
 
 ### Binned viral dataset and detection reports

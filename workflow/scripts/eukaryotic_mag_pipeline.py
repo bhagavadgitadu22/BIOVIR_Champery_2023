@@ -8,7 +8,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-
 FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
 SELECTION_FIELDS = [
     "Name", "Assembly", "Source_binner", "Original_bin_ID", "Source_FASTA",
@@ -19,11 +18,9 @@ QUALITY_FIELDS = ["Name", "Completeness", "Contamination", "EukCC_lineage", "Euk
 QC_FIELDS = SELECTION_FIELDS + QUALITY_FIELDS[1:] + ["N50", "Intactness_score", "Pass_QC"]
 FINAL_FIELDS = QC_FIELDS + ["dRep_cluster", "Cluster_representative", "Cluster_size", "Representation"]
 
-
 def read_table(path, delimiter="\t"):
     with Path(path).open(newline="") as handle:
         return list(csv.DictReader(handle, delimiter=delimiter))
-
 
 def write_table(path, fields, rows, delimiter="\t"):
     path = Path(path)
@@ -32,7 +29,6 @@ def write_table(path, fields, rows, delimiter="\t"):
         writer = csv.DictWriter(handle, fieldnames=fields, delimiter=delimiter, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-
 
 def unique_rows(rows):
     result = {}
@@ -43,13 +39,11 @@ def unique_rows(rows):
         result[name] = row
     return result
 
-
 def fastas(directory):
     directory = Path(directory)
     if not directory.is_dir():
         raise FileNotFoundError(directory)
     return sorted(p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in FASTA_SUFFIXES)
-
 
 def fasta_lengths(path):
     lengths = {}
@@ -71,7 +65,6 @@ def fasta_lengths(path):
         raise ValueError(f"Empty FASTA or sequence in {path}")
     return lengths
 
-
 def empty_output_directory(path):
     """Clear a dedicated generated output directory, never an input directory."""
     path = Path(path)
@@ -79,7 +72,6 @@ def empty_output_directory(path):
         shutil.rmtree(path)
     path.mkdir(parents=True)
     return path
-
 
 def extract(args):
     domains = {}
@@ -130,7 +122,6 @@ def extract(args):
             shutil.copy2(row["Source_FASTA"], destination / f"{row['Name']}.fa")
     write_table(args.report, SELECTION_FIELDS, sorted(rows, key=lambda r: r["Name"]))
 
-
 def inventory(args):
     all_rows = unique_rows(row for path in args.reports for row in read_table(path))
     ordered = [all_rows[name] for name in sorted(all_rows)]
@@ -140,7 +131,6 @@ def inventory(args):
             raise FileNotFoundError(row["FASTA"])
     write_table(args.inventory, SELECTION_FIELDS, candidates)
     write_table(args.report, SELECTION_FIELDS, ordered)
-
 
 def assess(args):
     work = empty_output_directory(args.work)
@@ -170,7 +160,6 @@ def assess(args):
             raise ValueError(f"Invalid EukCC quality values for {args.fasta}")
         quality.update(Completeness=comp, Contamination=cont, EukCC_lineage=row.get("ncbi_lng", ""))
     write_table(args.output, QUALITY_FIELDS, [quality])
-
 
 def prepare(args):
     candidates = unique_rows(read_table(args.inventory))
@@ -203,7 +192,6 @@ def prepare(args):
     write_table(args.report, QC_FIELDS, rows)
     write_table(args.genome_info, ["genome", "completeness", "contamination"], genome_info, ",")
 
-
 def dereplicate(args):
     genomes = fastas(args.bins)
     info = read_table(args.genome_info, ",")
@@ -232,7 +220,6 @@ def dereplicate(args):
         "Input_count": len(genomes), "Mode": "dRep" if len(genomes) > 1 else "singleton" if genomes else "empty",
     }])
 
-
 def finalize(args):
     qc = unique_rows(read_table(args.report))
     clusters = {}
@@ -256,7 +243,7 @@ def finalize(args):
         raise ValueError("Some dRep clusters lack a representative")
     from collections import Counter
     sizes = Counter(clusters.values())
-    all_rows, clustered_rows = [], []
+    all_rows = []
     destination = empty_output_directory(args.bins)
     for name in sorted(qc):
         cluster = clusters.get(name, "")
@@ -266,17 +253,9 @@ def finalize(args):
                    Representation="Representative" if name in winners else
                    "Cluster_member" if cluster else "Filtered_by_EukCC")
         all_rows.append(row)
-        if cluster:
-            clustered_rows.append(row)
         if name in winners:
             shutil.copy2(winners[name], destination / f"{name}.fa")
     write_table(args.final_report, FINAL_FIELDS, all_rows)
-    write_table(args.statistics, FINAL_FIELDS, clustered_rows)
-    write_table(args.inventory, ["MAG", "FASTA"], [
-        {"MAG": name, "FASTA": str((destination / f"{name}.fa").resolve())} for name in sorted(winners)
-    ])
-    Path(args.names).write_text("".join(f"{name}\n" for name in sorted(winners)))
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -312,12 +291,11 @@ def main():
     p.add_argument("--threads", type=int, required=True)
     p.set_defaults(func=dereplicate)
     p = commands.add_parser("finalize")
-    for key in ("report", "drep", "bins", "final-report", "statistics", "names", "inventory"):
+    for key in ("report", "drep", "bins", "final-report"):
         p.add_argument("--" + key, required=True)
     p.set_defaults(func=finalize)
     args = parser.parse_args()
     args.func(args)
-
 
 if __name__ == "__main__":
     main()
