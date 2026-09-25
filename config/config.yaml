@@ -31,6 +31,7 @@ metacat:
   engine: "cpu"
 metawrap:
   threads: 14
+  # Shared quality thresholds for MetaWRAP, dRep, and Pass_QC.
   completeness: 50
   contamination: 10
   repository: "https://github.com/masalgar/metaWRAP.git"
@@ -44,8 +45,6 @@ checkm2:
   database: "${databases_dir}/checkm2/v1.1/CheckM2_database"
 dRep:
   threads: 28
-  comp: 50
-  cont: 10
   ani: 0.95
   coverage: 0.30
 gtdbtk:

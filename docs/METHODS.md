@@ -88,21 +88,28 @@ groups determine which samples contribute differential coverage; they do not
 co-assemble their reads. Changing them can change recovered MAGs.
 
 MetaBAT2, COMEBin, and MetaCAT bins are reconciled with a pinned CheckM2-enabled
-MetaWRAP fork. MetaWRAP intentionally uses 0% minimum completeness and 100%
-maximum contamination so unusual or poor bins reach the common QC stage.
+MetaWRAP fork. MetaWRAP and dRep share `metawrap.completeness` and
+`metawrap.contamination` in `config/config.yaml` (currently 50% minimum
+completeness and 10% maximum contamination).
 
-### Retain all MAGs during dRep clustering
+### Quality filtering and dRep clustering
 
-All recovered MAGs enter dRep, including CheckM2 failures. dRep uses
-`-comp 0 -con 100`, 95% secondary ANI (`-sa 0.95`), and 30% minimum overlap
+Refined bins are reassessed with CheckM2. The combined CheckM2 scores directly
+supply dRep genomeInfo, allowing dereplication and GTDB-Tk classification to run
+independently. GTDB-Tk classifies all refined bins, including nonrepresentatives;
+taxonomy and quality are joined in the reports. dRep applies the shared quality
+thresholds to these scores before clustering, using inclusive minimum
+completeness and maximum contamination boundaries, as does `Pass_QC`.
+dRep uses 95% secondary ANI (`-sa 0.95`) and 30% minimum overlap
 (`-nc 0.30`). Low overlap accommodates incomplete genomes, but clusters based on
 a small shared fraction need more caution than near-complete comparisons.
 
-This is intentional because recovery quality may vary systematically among
-taxa. QC is metadata rather than an entry filter. `statistics_mag_dataset.tsv`
-contains CheckM2 values, GTDB-Tk taxonomy, quality level, N50,
-intactness, configured `Pass_QC`, dRep cluster, representative status, and
-cluster size for every input MAG.
+`statistics_mag_dataset.tsv` retains CheckM2 values, GTDB-Tk taxonomy, quality
+level, N50, intactness, configured `Pass_QC`, dRep cluster, cluster representative,
+and cluster size for each MAG retained in a dRep cluster, including selected
+representatives and nonrepresentative members. Bins excluded by dRep are omitted
+from this table; their QC metadata remain in the pre-dRep report and in
+`final_MAG_report.tsv`, where they are marked `Filtered_by_dRep`. Only selected representatives are copied to `finalBins`.
 
 dRep representative scoring is completeness - 5 × contamination + 0.5 ×
 log10(N50): completeness weight 1, contamination weight 5, N50 weight 0.5, and
@@ -110,20 +117,21 @@ zero weights for strain heterogeneity, size, and centrality. A representative is
 the best available reconstruction under this score, not necessarily a
 high-quality MAG.
 
-The descriptive pre-dRep labels are:
+The descriptive pre-dRep labels use fixed definitions, independently of the
+configurable `Pass_QC` thresholds:
 
 - `NC`: completeness at least 90%, contamination below 5%;
 - `MQ`: completeness at least 50% and contamination below 10%;
 - `LQ`: everything else.
 
-`finalBins_HQ` contains representatives labelled `NC`. It does not test formal
-MIMAG rRNA/tRNA criteria and should be described as near-complete.
+`finalBins` contains all dRep representatives, with quality labels retained in
+`final_MAG_report.tsv`. No separate near-complete dataset is generated.
 
 ### Preserve native MAG contigs
 
 Bakta, DefenseFinder, gRodon, and MAG abundance calculations use the native
 multi-contig FASTAs in `finalBins`. A validated inventory checkpoint reads the
-representative-name list and confirms that it matches the FASTAs in `finalBins`
+FASTAs in `finalBins` and checks for empty inventories and duplicate or unsafe MAG names
 before dynamically scheduling per-MAG analyses. No artificial pseudochromosomes
 are created.
 

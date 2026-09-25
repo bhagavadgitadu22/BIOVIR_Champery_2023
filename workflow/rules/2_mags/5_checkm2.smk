@@ -25,7 +25,7 @@ rule checkm2:
 rule collect_all_checkm2_bins:
     input:
         reports=expand(os.path.join(RESULTS_DIR, "bins/{assembly}/checkm2/quality_report.tsv"), assembly=SAMPLES_MAG),
-        bins=expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"), assembly=SAMPLES_MAG)
+        bins=expand(rules.metawrap_refinement.output.bins, assembly=SAMPLES_MAG)
     output:
         bins=directory(os.path.join(RESULTS_DIR, "bins/qc/pre_drep/all_mags")),
         quality=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/checkm2_all.tsv")

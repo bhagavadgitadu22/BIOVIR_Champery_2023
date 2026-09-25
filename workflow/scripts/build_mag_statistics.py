@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Combine CheckM2, GTDB-Tk, and dRep results into one row per MAG."""
+"""Combine CheckM2, GTDB-Tk, and dRep results into one row per clustered MAG."""
 
 import argparse
 import csv
@@ -125,14 +125,14 @@ def main():
             raise ValueError(f"Multiple representatives found for dRep cluster {cluster}")
         representative_by_cluster[cluster] = name
 
-    missing_clusters = set(checkm) - set(cluster_by_mag)
-    if missing_clusters:
-        preview = ", ".join(sorted(missing_clusters)[:5])
-        raise ValueError(f"{len(missing_clusters)} CheckM2 MAGs lack a dRep cluster ({preview})")
-    missing_qc = set(checkm) - set(qc)
+    missing_checkm = set(cluster_by_mag) - set(checkm)
+    if missing_checkm:
+        preview = ", ".join(sorted(missing_checkm)[:5])
+        raise ValueError(f"{len(missing_checkm)} clustered MAGs lack CheckM2 metadata ({preview})")
+    missing_qc = set(cluster_by_mag) - set(qc)
     if missing_qc:
         preview = ", ".join(sorted(missing_qc)[:5])
-        raise ValueError(f"{len(missing_qc)} CheckM2 MAGs lack QC metadata ({preview})")
+        raise ValueError(f"{len(missing_qc)} clustered MAGs lack QC metadata ({preview})")
     missing_representatives = set(cluster_sizes) - set(representative_by_cluster)
     if missing_representatives:
         preview = ", ".join(sorted(missing_representatives)[:5])
@@ -152,7 +152,7 @@ def main():
     with output.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=output_columns, delimiter="\t", lineterminator="\n")
         writer.writeheader()
-        for name in sorted(checkm):
+        for name in sorted(cluster_by_mag):
             checkm_row = checkm[name]
             cluster = cluster_by_mag[name]
             writer.writerow({

@@ -6,9 +6,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 
-
 FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -45,7 +43,6 @@ def main():
         writer.writerow(["MAG", "FASTA"])
         for name in names:
             writer.writerow([name, fasta_by_name[name]])
-
 
 if __name__ == "__main__":
     main()

@@ -70,7 +70,7 @@ with report_file.open("w", newline="") as target:
             quality = "LQ"
         passed_qc = (
             completeness >= minimum_completeness
-            and contamination < maximum_contamination
+            and contamination <= maximum_contamination
         )
         writer.writerow({
             "Name": name,

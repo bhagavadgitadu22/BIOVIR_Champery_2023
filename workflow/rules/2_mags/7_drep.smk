@@ -1,9 +1,9 @@
 rule dRep_prepare:
     input:
-        report=rules.pre_drep_report.output.report
+        checkm=rules.collect_all_checkm2_bins.output.quality
     output:
         genome_info=os.path.join(RESULTS_DIR, "bins", "qc", "pre_drep", "drep_genome_info.csv")
-    message: "Converting all rows of the pre-dRep report to genomeInfo format"
+    message: "Converting CheckM2 quality scores to dRep genomeInfo format"
     script:
         "../../scripts/pre_drep_to_drep.py"
 
@@ -18,15 +18,17 @@ rule dRep:
         out=os.path.join(RESULTS_DIR, "logs/drep/drep.out.log"),
         err=os.path.join(RESULTS_DIR, "logs/drep/drep.err.log")
     params:
+        completeness=config["metawrap"]["completeness"],
+        contamination=config["metawrap"]["contamination"],
         ani=config["dRep"]["ani"],
         coverage=config["dRep"]["coverage"]
     threads: config["dRep"]["threads"]
-    message: "Clustering all MAGs and selecting representatives by intactness score"
+    message: "Filtering MAGs by shared quality thresholds and selecting dRep representatives"
     shell:
         """
         (date &&
         dRep dereplicate {output.work} -p {threads} \
-            -comp 0 -con 100 \
+            -comp {params.completeness} -con {params.contamination} \
             -sa {params.ani} -nc {params.coverage} \
             -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
             --genomeInfo {input.genome_info} -g {input.bins}/*.fa &&
@@ -41,10 +43,8 @@ rule final_mag_datasets:
     output:
         report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_MAG_report.tsv"),
         representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins")),
-        hq=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins_HQ")),
-        representative_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_representative_MAG_names.txt"),
-        hq_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_HQ_MAG_names.txt")
-    message: "Annotating dRep membership and creating representative and HQ datasets"
+        representative_names=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_representative_MAG_names.txt")
+    message: "Annotating dRep membership and creating the representative dataset"
     script:
         "../../scripts/build_final_mag_datasets.py"
 
@@ -83,7 +83,7 @@ rule statistics_mag_dataset:
     output:
         statistics = os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
-    message: "Combining CheckM2, GTDB-Tk, and dRep statistics for every MAG"
+    message: "Combining CheckM2, GTDB-Tk, and dRep statistics for clustered MAGs"
     shell:
         """(date && python scripts/build_mag_statistics.py \
             --checkm {input.checkm:q} \

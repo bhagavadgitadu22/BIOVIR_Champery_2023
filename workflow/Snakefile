@@ -84,7 +84,10 @@ rule build_assemblies:
 
 # Make viral and MAG dataset
 rule build_mag_dataset:
-    input: rules.statistics_mag_dataset.output.statistics
+    input:
+        rules.statistics_mag_dataset.output.statistics,
+        rules.final_mag_datasets.output,
+        rules.representative_mag_inventory.output.inventory
 
 rule build_viral_dataset:
     input: rules.statistics_viral_dataset.output.statistics
@@ -149,9 +152,7 @@ rule create_output_manifest:
         mag_dataset=rules.statistics_mag_dataset.output.statistics,
         mag_report=rules.final_mag_datasets.output.report,
         mag_representatives=rules.final_mag_datasets.output.representatives,
-        near_complete_mag_representatives=rules.final_mag_datasets.output.hq,
         mag_representative_names=rules.final_mag_datasets.output.representative_names,
-        near_complete_mag_names=rules.final_mag_datasets.output.hq_names,
         mag_inventory=rules.representative_mag_inventory.output.inventory,
         viral_dataset=rules.statistics_viral_dataset.output.statistics,
         viral_representatives=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,

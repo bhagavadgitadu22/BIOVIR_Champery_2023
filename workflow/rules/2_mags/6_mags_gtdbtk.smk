@@ -1,4 +1,4 @@
-# GTDB-Tk taxonomy is assigned before dereplication so it can be included in the report describing all MAGs supplied to dRep
+# Classify all refined MAGs independently of dRep; join taxonomy in the reports.
 rule gtdbtk_pre_drep:
     input:
         bins=rules.collect_all_checkm2_bins.output.bins,
@@ -9,7 +9,7 @@ rule gtdbtk_pre_drep:
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk_pre_drep.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
-    message: "Assigning GTDB-Tk taxonomy to MAGs before dereplication"
+    message: "Assigning GTDB-Tk taxonomy to all refined MAGs"
     shell:
         """
         (date && export GTDBTK_DATA_PATH={input.db} &&
@@ -28,8 +28,8 @@ rule pre_drep_report:
     output:
         report=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/MAG_report.tsv")
     params:
-        completeness=config["dRep"]["comp"],
-        contamination=config["dRep"]["cont"]
+        completeness=config["metawrap"]["completeness"],
+        contamination=config["metawrap"]["contamination"]
     message: "Building the annotated report for all MAGs supplied to dRep"
     script:
         "../../scripts/build_pre_drep_report.py"
