@@ -31,8 +31,6 @@ class MagQualityFilteringTests(unittest.TestCase):
                                  'low\t49.9\t2\ndirty\t90\t10.1\n')
                 for name in ('boundary', 'good', 'low', 'dirty'):
                     (bins / f'{name}.fa').write_text(f'>{name}\nACGT\n')
-                taxonomy = root / 'taxonomy.tsv'
-                taxonomy.write_text('user_genome\tclassification\n')
                 drep = root / 'drep'
                 tables = drep / 'data_tables'
                 tables.mkdir(parents=True)
@@ -45,7 +43,7 @@ class MagQualityFilteringTests(unittest.TestCase):
                 representatives = root / 'finalBins'
                 runpy.run_path(str(SCRIPTS / 'build_final_mag_datasets.py'), init_globals={
                     'snakemake': SimpleNamespace(
-                        input=SimpleNamespace(drep=drep, all_bins=bins, checkm=checkm, bac=taxonomy, arc=taxonomy),
+                        input=SimpleNamespace(drep=drep, all_bins=bins, checkm=checkm),
                         params=SimpleNamespace(completeness=completeness, contamination=contamination),
                         output=SimpleNamespace(report=final, representatives=representatives))})
                 final_rows = {r['Name']: r for r in read_tsv(final)}

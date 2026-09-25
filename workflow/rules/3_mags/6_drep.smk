@@ -39,8 +39,6 @@ rule final_mag_datasets:
     input:
         drep=rules.dRep.output.work,
         checkm=rules.collect_all_checkm2_bins.output.quality,
-        bac=rules.collect_all_gtdbtk_results.output.bac,
-        arc=rules.collect_all_gtdbtk_results.output.arc,
         all_bins=rules.collect_all_checkm2_bins.output.bins
     output:
         report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_MAG_report.tsv"),

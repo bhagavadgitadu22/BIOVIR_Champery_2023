@@ -160,7 +160,7 @@ def read_mag_statistics(path):
         aliases = {"Name": "MAG name", "Taxonomy": "GTDB-Tk taxonomy",
                    "dRep_cluster": "dRep cluster", "Cluster_representative": "Cluster representative"}
         final_report = "Representation" in (reader.fieldnames or [])
-        required = {"MAG name", "GTDB-Tk taxonomy", "dRep cluster", "Cluster representative"}
+        required = {"MAG name", "dRep cluster", "Cluster representative"}
         columns = {aliases.get(c, c) if final_report else c for c in (reader.fieldnames or [])}
         missing = required - columns
         if missing:
@@ -208,8 +208,8 @@ def deepest_shared_taxonomy(left_mags, right_mags, statistics):
     for left in sorted(left_mags):
         for right in sorted(right_mags):
             shared = []
-            left_tax = parse_taxonomy(statistics[left]["GTDB-Tk taxonomy"])
-            right_tax = parse_taxonomy(statistics[right]["GTDB-Tk taxonomy"])
+            left_tax = parse_taxonomy(statistics[left].get("GTDB-Tk taxonomy", ""))
+            right_tax = parse_taxonomy(statistics[right].get("GTDB-Tk taxonomy", ""))
             for rank in RANKS:
                 if rank not in left_tax or left_tax.get(rank) != right_tax.get(rank):
                     break
@@ -235,7 +235,7 @@ def majority_taxonomy(nodes, lengths, memberships, statistics, denominator):
     for rank in RANKS:
         bp_by_taxon = defaultdict(int)
         for node in nodes:
-            taxa = {parse_taxonomy(statistics[mag]["GTDB-Tk taxonomy"]).get(rank)
+            taxa = {parse_taxonomy(statistics[mag].get("GTDB-Tk taxonomy", "")).get(rank)
                     for mag in memberships.get(node, set())}
             if len(taxa) == 1 and None not in taxa:
                 bp_by_taxon[next(iter(taxa))] += lengths[node]

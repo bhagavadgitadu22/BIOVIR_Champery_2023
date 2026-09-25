@@ -12,6 +12,18 @@ megahit:
   nodes: 1
   n: 1
 
+comebin:
+  time: "03-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
+metacat_cluster:
+  time: "03-00:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
 metawrap_refinement:
   time: "02-00:00:00"
   qos: "serial"
@@ -23,13 +35,6 @@ checkm2:
   qos: "serial"
   nodes: 1
   n: 1
-
-gtdbtk_pre_drep:
-  time: "02-00:00:00"
-  qos: "bigmem"
-  nodes: 1
-  n: 1
-  extra: "--partition=bigmem"
 
 dRep:
   time: "02-00:00:00"
@@ -78,6 +83,13 @@ checkv_all_viruses:
   qos: "serial"
   nodes: 1
   n: 1
+
+gtdbtk_prokaryotic_representatives:
+  time: "02-00:00:00"
+  qos: "hugemem"
+  nodes: 1
+  n: 1
+  extra: "--partition=hugemem"
 
 pharokka:
   time: "01-06:00:00"
@@ -172,19 +184,6 @@ metacat_cov:
 
 metacat_seed:
   time: "01-00:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-# CPU binning jobs
-comebin:
-  time: "03-00:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-metacat_cluster:
-  time: "03-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1

@@ -1,7 +1,9 @@
 # for host prediction first we need to prepare iphop database
 rule denovo_gtdbtk_bacteria:
     output:
-        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree")
+        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree"),
+        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-table"),
+        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-taxonomy")
     input:
         bins = rules.final_mag_datasets.output.representatives,
         db = config["gtdbtk"]["database"]
@@ -18,7 +20,9 @@ rule denovo_gtdbtk_bacteria:
 
 rule denovo_gtdbtk_archaea:
     output:
-        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree")
+        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree"),
+        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-table"),
+        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-taxonomy")
     input:
         bins = rules.final_mag_datasets.output.representatives,
         db = config["gtdbtk"]["database"]
@@ -38,17 +42,21 @@ rule combine_denovo_gtdbtk:
         gtdbtk_dir = directory(os.path.join(RESULTS_DIR, "iphop_preparation", "combined_denovo_gtdbtk"))
     input:
         bacteria_decorated = rules.denovo_gtdbtk_bacteria.output.gtdbtk_decorated,
-        archaea_decorated = rules.denovo_gtdbtk_archaea.output.gtdbtk_decorated
+        archaea_decorated = rules.denovo_gtdbtk_archaea.output.gtdbtk_decorated,
+        bacteria_table = rules.denovo_gtdbtk_bacteria.output.table,
+        bacteria_taxonomy = rules.denovo_gtdbtk_bacteria.output.taxonomy,
+        archaea_table = rules.denovo_gtdbtk_archaea.output.table,
+        archaea_taxonomy = rules.denovo_gtdbtk_archaea.output.taxonomy
     log: os.path.join(RESULTS_DIR, "logs/combine_denovo_gtdbtk.log")
     shell:
         """(date && 
         mkdir -p {output} &&
         cp {input.bacteria_decorated} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree &&
-        cp {input.bacteria_decorated}-table {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-table &&
-        cp {input.bacteria_decorated}-taxonomy {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-taxonomy &&
+        cp {input.bacteria_table} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-table &&
+        cp {input.bacteria_taxonomy} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-taxonomy &&
         cp {input.archaea_decorated} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree &&
-        cp {input.archaea_decorated}-table {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-table &&
-        cp {input.archaea_decorated}-taxonomy {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-taxonomy &&
+        cp {input.archaea_table} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-table &&
+        cp {input.archaea_taxonomy} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-taxonomy &&
         date) &> {log}"""
 
 rule create_iphop_db:

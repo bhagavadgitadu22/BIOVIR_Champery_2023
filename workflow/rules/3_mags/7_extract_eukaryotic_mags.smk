@@ -14,7 +14,7 @@ rule extract_eukaryotic_candidates:
         min_eukaryote_fraction=config["eukaryotic_mags"]["min_eukaryote_fraction"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "candidates_{assembly}.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py extract --assembly {wildcards.assembly:q} \
+        """python scripts/extract_eukaryotic_candidates.py --assembly {wildcards.assembly:q} \
             --refined {input.refined:q} --metabat2 {input.metabat2:q} \
             --comebin {input.comebin:q} --metacat {input.metacat:q} \
             --domain-report {input.domain_report:q} --min-eukaryote-fraction {params.min_eukaryote_fraction} \
@@ -29,7 +29,7 @@ checkpoint eukaryotic_candidate_inventory:
         report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidate_selection.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "candidate_inventory.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py inventory --reports {input.reports:q} \
+        """python scripts/collect_eukaryotic_candidates.py --reports {input.reports:q} \
             --inventory {output.inventory:q} --report {output.report:q} > {log:q} 2>&1"""
 
 def eukaryotic_candidate_paths():
@@ -43,22 +43,32 @@ rule eukcc_per_mag:
         fasta=lambda wildcards: eukaryotic_candidate_paths()[wildcards.mag],
         database=config["eukcc"]["database"]
     output:
-        quality=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{mag}", "quality.tsv"),
         work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{mag}", "raw"))
     conda: os.path.join(ENV_DIR, "eukcc.yaml")
     threads: config["eukcc"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{mag}.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py assess --fasta {input.fasta:q} --database {input.database:q} \
-            --threads {threads} --work {output.work:q} --output {output.quality:q} > {log:q} 2>&1"""
+        r"""
+        (
+        rm -rf {output.work:q}
+        mkdir -p {output.work:q}
+        status=0
+        eukcc single --DNA --db {input.database:q} --threads {threads} \
+            --out {output.work:q} {input.fasta:q} || status=$?
+        case "$status" in
+            0|201|204) printf '%s\n' "$status" > {output.work:q}/exit_code.txt ;;
+            *) exit "$status" ;;
+        esac
+        ) > {log:q} 2>&1
+        """
 
-def eukaryotic_quality_reports(wildcards):
-    return expand(rules.eukcc_per_mag.output.quality, mag=sorted(eukaryotic_candidate_paths()))
+def eukaryotic_result_directories(wildcards):
+    return expand(rules.eukcc_per_mag.output.work, mag=sorted(eukaryotic_candidate_paths()))
 
 rule prepare_eukaryotic_drep:
     input:
         inventory=rules.eukaryotic_candidate_inventory.output.inventory,
-        quality=eukaryotic_quality_reports
+        results=eukaryotic_result_directories
     output:
         bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "passing_bins")),
         report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "EukCC_report.tsv"),
@@ -68,7 +78,7 @@ rule prepare_eukaryotic_drep:
         contamination=config["eukaryotic_mags"]["contamination"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "prepare_drep.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py prepare --inventory {input.inventory:q} --quality {input.quality:q} \
+        """python scripts/prepare_eukaryotic_drep.py --inventory {input.inventory:q} --results {input.results:q} \
             --completeness {params.completeness} --contamination {params.contamination} \
             --bins {output.bins:q} --report {output.report:q} --genome-info {output.genome_info:q} > {log:q} 2>&1"""
 
@@ -87,9 +97,33 @@ rule eukaryotic_dRep:
     threads: config["eukaryotic_drep"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "drep.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py dereplicate --bins {input.bins:q} --genome-info {input.genome_info:q} \
-            --work {output.work:q} --threads {threads} --completeness {params.completeness} \
-            --contamination {params.contamination} --ani {params.ani} --coverage {params.coverage} > {log:q} 2>&1"""
+        r"""
+        (
+        rm -rf {output.work:q}
+        mkdir -p {output.work:q}
+        shopt -s nullglob
+        genomes=({input.bins:q}/*.fa)
+        count=${{#genomes[@]}}
+        if [ "$count" -gt 1 ]; then
+            dRep dereplicate {output.work:q} -p {threads} \
+                -comp {params.completeness} -con {params.contamination} -l 0 \
+                -sa {params.ani} -nc {params.coverage} \
+                -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
+                --genomeInfo {input.genome_info:q} -g "${{genomes[@]}}"
+            mode=dRep
+        else
+            mkdir -p {output.work:q}/data_tables {output.work:q}/dereplicated_genomes
+            printf 'genome,secondary_cluster\n' > {output.work:q}/data_tables/Cdb.csv
+            mode=empty
+            if [ "$count" -eq 1 ]; then
+                cp "${{genomes[0]}}" {output.work:q}/dereplicated_genomes/
+                printf '%s,1_1\n' "$(basename "${{genomes[0]}}")" >> {output.work:q}/data_tables/Cdb.csv
+                mode=singleton
+            fi
+        fi
+        printf 'Input_count\tMode\n%s\t%s\n' "$count" "$mode" > {output.work:q}/run_status.tsv
+        ) > {log:q} 2>&1
+        """
 
 rule final_eukaryotic_mag_dataset:
     input:
@@ -100,7 +134,7 @@ rule final_eukaryotic_mag_dataset:
         report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_eukaryotic_MAG_report.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "final_dataset.log")
     shell:
-        """python scripts/eukaryotic_mag_pipeline.py finalize --report {input.report:q} --drep {input.drep:q} \
+        """python scripts/build_final_eukaryotic_mag_dataset.py --report {input.report:q} --drep {input.drep:q} \
             --bins {output.representatives:q} --final-report {output.report:q} > {log:q} 2>&1"""
 
 checkpoint representative_eukaryotic_mag_inventory:

@@ -1,7 +1,7 @@
 # Mapping reads to MAGs
 def choose_input_file(wildcards):
     if wildcards.kingdom == "bins":
-        return rules.final_mag_datasets.output.representatives
+        return checkpoints.combined_mag_inventory.get().output.bins
     elif wildcards.kingdom == "viruses":
         return rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses
 

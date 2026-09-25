@@ -100,9 +100,28 @@ thebigbam_calculate:
   threads: 20
 
 # Analysis
-bakta:
+eggnog_mapper:
   threads: 4
-  database: "${databases_dir}/Bakta_v6/db"
+  # eggNOG-mapper v2 data directory (eggnog.db, eggnog.taxa.db, eggnog_proteins.dmnd).
+  database: "${databases_dir}/eggnog_mapper"
+metaeuk:
+  threads: 8
+  # Set to an installed eukaryotic protein FASTA or MMseqs2 sequence database prefix.
+  database: "${databases_dir}/MetaEuk/reference_proteins.faa"
+eukulele:
+  threads: 8
+  # Prepared EUKulele reference directory; e.g. EukProt or a custom freshwater reference.
+  database: "${databases_dir}/EUKulele/eukprot"
+  ref_fasta: "reference.pep.fa"
+  tax_table: "tax-table.txt"
+  protein_map: "prot-map.json"
+  # Agreement among reference hits for each protein; not a MAG-level cutoff.
+  consensus_cutoff: 0.75
+grodon:
+  # Assumed optimal growth temperature in Celsius; use "none" if unknown.
+  temperature: 10
+  version: "2.7.2"
+  revision: "caf67cf2bc2503d1d90c8b198c986f3d0e8b43d8"
 defensefinder:
   threads: 4
 pharokka:

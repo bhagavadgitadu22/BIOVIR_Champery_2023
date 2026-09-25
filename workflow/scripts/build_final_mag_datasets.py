@@ -26,23 +26,6 @@ def read_checkm(path):
         raise ValueError(f"No MAGs found in CheckM2 report {path}")
     return rows, [column for column in columns if column != "Name"]
 
-def read_taxonomy(paths):
-    taxonomy = {}
-    for path in paths:
-        with open(path, newline="") as handle:
-            reader = csv.DictReader(handle, delimiter="\t")
-            columns = set(reader.fieldnames or [])
-            required = {"user_genome", "classification"}
-            if not required.issubset(columns):
-                raise ValueError(f"Missing GTDB-Tk columns in {path}: {sorted(required - columns)}")
-            for row in reader:
-                name = mag_name(row["user_genome"])
-                classification = row["classification"] or "Unclassified"
-                if name in taxonomy and taxonomy[name] != classification:
-                    raise ValueError(f"Conflicting GTDB-Tk classifications for {name}")
-                taxonomy[name] = classification
-    return taxonomy
-
 def read_clusters(path):
     cluster_by_mag = {}
     with open(path, newline="") as handle:
@@ -93,7 +76,6 @@ def fasta_n50(path):
 
 
 checkm, checkm_fields = read_checkm(snakemake.input.checkm)
-taxonomy = read_taxonomy([snakemake.input.bac, snakemake.input.arc])
 drep = Path(snakemake.input.drep)
 clusters = read_clusters(drep / "data_tables/Cdb.csv")
 representatives = {p.stem for p in (drep / "dereplicated_genomes").iterdir()
@@ -126,7 +108,7 @@ for name, checkm_row in sorted(checkm.items()):
     n50 = fasta_n50(source)
     quality = "NC" if completeness >= 90 and contamination < 5 else "MQ" if completeness >= 50 and contamination < 10 else "LQ"
     cluster = clusters.get(name, "")
-    rows.append({**checkm_row, "Name": name, "Taxonomy": taxonomy.get(name, "Unclassified"),
+    rows.append({**checkm_row, "Name": name,
                  "Quality_level": quality, "N50": n50,
                  "Intactness_score": f"{completeness - 5 * contamination + .5 * math.log10(n50):.6f}",
                  "Pass_QC": str(completeness >= minimum_completeness and contamination <= maximum_contamination),
@@ -134,7 +116,7 @@ for name, checkm_row in sorted(checkm.items()):
                  "Representation": "Representative" if name in representatives else "Cluster_member" if name in clusters else "Filtered_by_dRep",
                  "Cluster_representative": representative_by_cluster.get(cluster, ""),
                  "Cluster_size": sizes.get(cluster, "")})
-columns = list(dict.fromkeys(["Name", *checkm_fields, "Taxonomy", "Quality_level", "N50", "Intactness_score", "Pass_QC",
+columns = list(dict.fromkeys(["Name", *checkm_fields, "Quality_level", "N50", "Intactness_score", "Pass_QC",
                             "dRep_cluster", "Representation", "Cluster_representative", "Cluster_size"]))
 report = Path(snakemake.output.report)
 report.parent.mkdir(parents=True, exist_ok=True)

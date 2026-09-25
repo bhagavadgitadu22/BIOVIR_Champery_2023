@@ -15,7 +15,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop", "eukcc"):
+for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "eggnog_mapper", "metaeuk", "eukulele", "pharokka", "checkamg", "iphop", "eukcc"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
@@ -145,6 +145,9 @@ rule viral_analysis:
 
 rule mag_analysis:
     input:
+        inventory = rules.combined_mag_inventory.output.inventory,
+        prokaryotic_taxonomy = rules.prokaryotic_mag_taxonomy.output.taxonomy,
+        eukaryotic_taxonomy = rules.eukaryotic_mag_taxonomy.output.taxonomy,
         mags_defense = rules.defenseFinder_all_mags.output.systems,
         mag_annotations = rules.combine_mag_annotations.output,
         grodon = rules.global_grodon.output,
@@ -169,8 +172,13 @@ rule all_analysis:
 rule create_output_manifest:
     input:
         mag_report=rules.final_mag_datasets.output.report,
+        prokaryotic_taxonomy=rules.prokaryotic_mag_taxonomy.output.taxonomy,
+        eukaryotic_taxonomy=rules.eukaryotic_mag_taxonomy.output.taxonomy,
         mag_representatives=rules.final_mag_datasets.output.representatives,
         mag_inventory=rules.representative_mag_inventory.output.inventory,
+        combined_mag_inventory=rules.combined_mag_inventory.output.inventory,
+        eukaryotic_report=rules.final_eukaryotic_mag_dataset.output.report,
+        eukaryotic_representatives=rules.final_eukaryotic_mag_dataset.output.representatives,
         viral_dataset=rules.statistics_viral_dataset.output.statistics,
         viral_detection_report=rules.viral_detection_report.output.report,
         viral_representatives=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,

@@ -33,7 +33,9 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | Biopython | [Cock et al.; Biopython](https://biopython.org/) | v1.81 |
 | SeqKit | [Shen et al.; SeqKit](https://bioinf.shenwei.me/seqkit/) | v2.6.1 |
 | SeqTK | [Li; SeqTK](https://github.com/lh3/seqtk) | v1.4 |
-| Bakta | [Schwengers et al.; Bakta](https://github.com/oschwengers/bakta) | v1.9.4 |
+| Prodigal | [Hyatt et al.; Prodigal](https://github.com/hyattpd/Prodigal) | v2.6.3 |
+| MetaEuk | [Levy Karin et al.; MetaEuk](https://github.com/soedinglab/metaeuk) | v7.bba0d80 |
+| eggNOG-mapper | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper) | v2.1.13 |
 | Pharokka | [Bouras et al.; Pharokka](https://github.com/gbouras13/pharokka) | v1.10.1 |
 | CheckAMG | [CheckAMG](https://github.com/Rounge-lab/CheckAMG) | v1.1.1 |
 | DefenseFinder | [Tesson et al.; DefenseFinder](https://github.com/mdmparis/defense-finder) | v3.0.0 |
@@ -58,7 +60,8 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 | Universal single-copy gene profiles | [Lopez-Garcia et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10504350/) | `data/all_USCG.hmm` |
 | GTDB | [Genome Taxonomy Database](https://gtdb.ecogenomic.org/) | release R232 |
 | CheckV database | [CheckV](https://portal.nersc.gov/CheckV/) | v1.5 |
-| Bakta database | [Bakta](https://github.com/oschwengers/bakta) | v6 |
+| eggNOG-mapper data | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper) | Install v2-compatible data; set `eggnog_mapper.database` |
+| MetaEuk protein reference | [MetaEuk](https://github.com/soedinglab/metaeuk) | User-supplied eukaryotic protein FASTA/MMseqs2 sequence DB; set `metaeuk.database` |
 | iPHoP reference database | [iPHoP](https://bitbucket.org/srouxjgi/iphop/src/main/) | `Jun_2025_pub_rw` |
 | CheckAMG database | [CheckAMG](https://github.com/Rounge-lab/CheckAMG) | `CheckAMG_db_v1_20260128` |
 | CheckM2 database | [CheckM2](https://github.com/chklovski/CheckM2) | `uniref100.KO.1.dmnd` |
@@ -95,17 +98,23 @@ completeness and 10% maximum contamination).
 ### Quality filtering and dRep clustering
 
 Refined bins are reassessed with CheckM2. The combined CheckM2 scores directly
-supply dRep genomeInfo, allowing dereplication and GTDB-Tk classification to run
-independently. GTDB-Tk classifies all refined bins per assembly, including nonrepresentatives;
-per-assembly summaries are merged with sample-prefixed MAG IDs before taxonomy
-and quality are joined in the reports. dRep applies the shared quality
+supply dRep genomeInfo. No pre-dRep taxonomy classification is performed.
+After dRep, `gtdbtk_prokaryotic_representatives` runs `classify_wf` on
+prokaryotic `finalBins` only. `prokaryotic_mag_taxonomy` combines the bacterial
+and archaeal summaries into `final_mag_dataset/prokaryotic_MAG_taxonomy.tsv`,
+retaining GTDB-Tk classification details and warnings. There is one row per
+representative; genomes absent from the summaries are marked `Not_in_summary`.
+The table is separate from `final_MAG_report.tsv` and included in `mag_analysis`
+and the output manifest. The de novo trees remain dedicated to iPHoP.
+
+dRep applies the shared quality
 thresholds to these scores before clustering, using inclusive minimum
 completeness and maximum contamination boundaries, as does `Pass_QC`.
 dRep uses 95% secondary ANI (`-sa 0.95`) and 30% minimum overlap
 (`-nc 0.30`). Low overlap accommodates incomplete genomes, but clusters based on
 a small shared fraction need more caution than near-complete comparisons.
 
-`final_MAG_report.tsv` retains all CheckM2 values, GTDB-Tk taxonomy, quality
+`final_MAG_report.tsv` retains all CheckM2 values, quality
 level, N50, intactness, configured `Pass_QC`, dRep cluster, cluster representative,
 and cluster size for every candidate MAG. `Representation` distinguishes
 `Representative`, `Cluster_member`, and `Filtered_by_dRep` rows. Only selected
@@ -131,11 +140,17 @@ configurable `Pass_QC` thresholds:
 
 ### Preserve native MAG contigs
 
-Bakta, DefenseFinder, gRodon, and MAG abundance calculations use the native
-multi-contig FASTAs in `finalBins`. A validated inventory checkpoint reads the
-FASTAs in `finalBins` and checks for empty inventories and duplicate or unsafe MAG names
-before dynamically scheduling per-MAG analyses. No artificial pseudochromosomes
-are created.
+MAG analysis uses both prokaryotic and eukaryotic final representatives. The
+`combined_mag_inventory` checkpoint combines their existing inventories into
+`final_mag_dataset/combined/representative_MAG_inventory.tsv` with columns
+`MAG`, `FASTA`, `Genome_type`, and `Source_FASTA`. An empty eukaryotic inventory
+is supported. Nonrepresentative cluster members are excluded.
+
+The checkpoint creates analysis FASTAs in `combined/bins`, prefixing each native
+contig ID with `<MAG>_`. This avoids collisions when whole recovered bins share
+contigs. Original final-bin files and sequence content remain unchanged; contigs
+are never joined. Annotation and coverage mapping use the same analysis copies.
+iPHoP and its GTDB-Tk database preparation continue to use prokaryotic `finalBins` only.
 
 ### Recover eukaryotic candidates rejected by MetaWRAP
 
@@ -163,6 +178,10 @@ retain `<assembly>_<original_bin_ID>` because they come from MetaWRAP outputs.
 EukCC assesses each bin
 independently, without merging. Expected missing-marker or no-protein outcomes
 are recorded as unassessed; unexpected tool failures stop the job.
+EukCC and dRep run directly in their Snakemake rules. Candidate extraction,
+collection, QC preparation, and final reporting each have a dedicated Python
+script. Preparation reads the native EukCC result tables and the recorded exit
+code in each bin's `raw/` directory; no per-bin normalized `quality.tsv` is created.
 
 Candidates must satisfy EukCC completeness >= `eukaryotic_mags.completeness`
 and contamination < `eukaryotic_mags.contamination` (defaults: 30 and 10).
@@ -237,19 +256,36 @@ Downstream analyses use these corrected representatives.
 
 ### MAG protein annotation
 
-TO-CHECK
-Bakta runs in metagenome mode and preserves MAG contig headers. 
+Prodigal in metagenome mode predicts prokaryotic genes; MetaEuk predicts
+intron-aware eukaryotic genes using the configured protein reference. Both outputs
+are normalized to matching `<MAG>_CDS_<number>` identifiers in protein FASTA,
+coding nucleotide FASTA, and GFF. MetaEuk CDS segments retain their coordinates
+and share transcript parents. GFFs embed the full contig sequences, including
+contigs with no genes.
+
+eggNOG-mapper annotates both protein sets with DIAMOND. Its annotation columns
+are retained as `eggnog_*` CDS qualifiers; descriptions provide `product`.
+DefenseFinder uses the same protein IDs and enriches these GFFs for theBIGbam.
+The configured eggNOG database directory and MetaEuk protein reference must be
+installed before running `mag_analysis`; the example paths are not downloaded
+automatically.
 
 ### MAG growth estimates
 
-TO-CHECK
-gRodon identifies highly expressed genes from Bakta products matching
-`ribosomal protein` or `ribosomal subunit protein` and predicts growth at a fixed
-10 °C. The `full` model is used only for representative MAGs labelled `NC`
-(at least 90% complete, below 5% contamination); all other
-representatives use the `partial` model. The selected model is recorded in the
-`gRodon_mode` output column. Estimates from fragmented, contaminated, or unusual
-MAGs retained by design must still be interpreted with their QC.
+gRodon2 is pinned to version 2.7.2, revision
+`caf67cf2bc2503d1d90c8b198c986f3d0e8b43d8`. Highly expressed genes are selected
+by ID from eggNOG descriptions matching ribosomal proteins, excluding descriptions
+of modifying enzymes and assembly factors. gRodon receives coding nucleotide
+sequences (spliced for eukaryotes), not genomic sequence or proteins.
+Prokaryotic representatives labelled `NC` use `full`; other prokaryotic
+representatives use `partial`. Eukaryotic representatives use `eukaryote`.
+`grodon.temperature` sets the assumed optimal growth temperature (default 10 °C;
+`none` is allowed). This is an OGT assumption, not a measured sample temperature.
+Outputs include genome type, QC, model, ribosomal-gene count, temperature, and
+estimate status. No identified ribosomal genes yields an explicit missing estimate.
+The combined table is `bins/mag_characteristics/grodon/all_grodon.csv`, merged by
+column name to accommodate model-specific outputs. Estimates from incomplete
+MAGs should be interpreted with their QC and marker counts.
 
 ### Viral lifestyle
 
@@ -350,3 +386,23 @@ CheckV and geNomad assess the joined sequences; geNomad provirus extraction is d
 The bin report counts original contigs assigned uniquely to either viral class by DeepMicroClass, contigs detected by geNomad, and their intersection. Multiple geNomad provirus hits on the same parent count once. Hard fractions use native sequence lengths; counts are unweighted. The separate contig detection audit uses the requested inclusive sum-of-viral-scores threshold >=0.5 instead of hard assignment. Raw DeepMicroClass scores are reported without normalization. Its union with geNomad hits is collapsed to parent-contig IDs and annotated with the parent's taxonomy and marker count. The geNomad provirus flag indicates at least one detected provirus region in that parent.
 
 Taxonomic marker counts are geNomad `n_genes_with_taxonomy` (genes with non-root taxonomic assignments), not viral hallmark counts. Taxonomy is read from `lineage`; whole-contig and provirus taxonomy tables are pooled so extracted proviruses receive their own taxonomy and marker counts in the contig statistics. A sequence absent from these completed taxonomy tables has zero taxonomic markers; missing DeepMicroClass scores are reported as NA.
+
+### Eukaryotic representative taxonomy
+
+`eukulele_representatives` in `2_mag_taxa.smk` runs EUKulele 2.1.2 once on the
+normalized MetaEuk proteins of all final eukaryotic representatives. It uses MAG
+mode, DIAMOND, and `--no_busco` because EukCC already supplies quality estimates.
+Configure `eukulele.database` and the three reference filenames for an installed,
+EUKulele-formatted reference (for example EukProt or a custom reference).
+The reference files are explicit inputs, so missing files stop scheduling rather
+than initiating an automatic download. EUKulele can create its DIAMOND index in
+the reference directory, which must be writable for initial setup.
+
+`eukaryotic_MAG_taxonomy.tsv` contains one row per representative, the existing
+EukCC lineage, and EUKulele's most frequent taxon and proportion at each reported
+rank. These proportions are retained without forcing a species assignment or
+joining independent rank votes into a fabricated lineage. `consensus_cutoff`
+controls per-protein assignment, not the required MAG-wide agreement. Native
+protein classifications and rank summaries remain in `bins/taxonomy/eukulele/results`.
+With no eukaryotic representatives the tool is skipped and a header-only report
+is produced. The report is included in `mag_analysis` and the output manifest.

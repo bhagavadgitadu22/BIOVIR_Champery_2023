@@ -42,8 +42,6 @@ class MagNameTests(unittest.TestCase):
             genome_info = root / 'genome_info.csv'
             run_script('pre_drep_to_drep.py', input=NS(checkm=quality), output=NS(genome_info=genome_info))
             self.assertEqual([r['genome'] for r in rows(genome_info, ',')], [n + '.fa' for n in names])
-            taxonomy = root / 'taxonomy.tsv'
-            taxonomy.write_text('user_genome\tclassification\n' + ''.join(f'{n}\td__Bacteria\n' for n in names))
             drep = root / 'drep'
             (drep / 'data_tables').mkdir(parents=True)
             winners = drep / 'dereplicated_genomes'
@@ -53,11 +51,11 @@ class MagNameTests(unittest.TestCase):
             (winners / f'{names[0]}.fa').write_text('>contig\nACGT\n')
             final = root / 'final.tsv'
             final_bins = root / 'finalBins'
-            run_script('build_final_mag_datasets.py', input=NS(drep=drep, all_bins=pooled, checkm=quality, bac=taxonomy, arc=taxonomy),
+            run_script('build_final_mag_datasets.py', input=NS(drep=drep, all_bins=pooled, checkm=quality),
                        params=NS(completeness=50, contamination=10), output=NS(report=final, representatives=final_bins))
             self.assertEqual([p.stem for p in final_bins.iterdir()], [names[0]])
             self.assertEqual([r['Name'] for r in rows(final)], names)
-            self.assertTrue(all(r['Taxonomy'] == 'd__Bacteria' for r in rows(final)))
+            self.assertNotIn('Taxonomy', rows(final)[0])
             self.assertTrue(all(r['Cluster_representative'] == names[0] for r in rows(final)))
 
     def test_collection_rejects_duplicate_names(self):

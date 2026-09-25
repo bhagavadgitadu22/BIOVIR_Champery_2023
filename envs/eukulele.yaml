@@ -1,0 +1,6 @@
+name: eukulele
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - eukulele=2.1.2
