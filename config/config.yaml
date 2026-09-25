@@ -29,8 +29,10 @@ comebin:
 metacat:
   threads: 16
   engine: "cpu"
+bin_domain_report:
+  threads: 4
 metawrap:
-  threads: 14
+  threads: 8
   # Shared quality thresholds for MetaWRAP, dRep, and Pass_QC.
   completeness: 50
   contamination: 10
@@ -42,7 +44,7 @@ metawrap:
 checkm2:
   threads: 20
   extension: "fa"
-  database: "${databases_dir}/checkm2/v1.1/CheckM2_database"
+  database: "${databases_dir}/checkm2/v1.1/CheckM2_database/uniref100.KO.1.dmnd"
 dRep:
   threads: 28
   ani: 0.95

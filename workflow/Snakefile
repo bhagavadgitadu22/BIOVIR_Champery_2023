@@ -38,7 +38,7 @@ SAMPLES_NO_CONTROLS = [sample for sample in SAMPLES if "Control" not in sample]
 
 # MAGs and viral detection must not be performed on controls
 SAMPLES_VIR = SAMPLES_NO_CONTROLS
-SAMPLES_MAG = SAMPLES_NO_CONTROLS
+SAMPLES_MAG = [s for s in SAMPLES_NO_CONTROLS if s != "T6_23_S1_Water_MG"]
 
 # Load binning metadata only when a MAG rule requests a group.
 from functools import lru_cache

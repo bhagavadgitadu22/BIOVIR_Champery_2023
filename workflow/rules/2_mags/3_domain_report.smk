@@ -11,6 +11,7 @@ rule bin_domain_report_per_assembly:
     params:
         script=srcdir("../../scripts/build_bin_domain_report.py")
     conda: os.path.join(ENV_DIR, "bin_domain_report.yaml")
+    threads: config["bin_domain_report"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs/bin_domain_report/{assembly}.log")
     shell:
         """python {params.script:q} --assembly {wildcards.assembly:q} \
