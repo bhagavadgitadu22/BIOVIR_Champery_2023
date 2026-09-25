@@ -170,7 +170,7 @@ def read_mag_statistics(path):
 
 def read_mag_memberships(directory, sample, statistics):
     memberships = defaultdict(set)
-    prefix = f"{sample}__"
+    prefix = f"{sample}_"
     files = sorted(path for path in Path(directory).iterdir()
                    if path.is_file() and path.suffix.lower() in FASTA_SUFFIXES and path.stem.startswith(prefix))
     for path in files:

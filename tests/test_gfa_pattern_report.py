@@ -43,10 +43,10 @@ class GfaPatternReportTests(unittest.TestCase):
         lengths = {"v": 1200, "m": 1800, "short": 100, "isolated": 700}
         adjacency = {"v": {"short"}, "short": {"v", "m"}, "m": {"short"}, "isolated": set()}
         edges = {("short", "v"), ("m", "short")}
-        memberships = defaultdict(set, {"m": {"S__mag1"}})
-        stats = {"S__mag1": {
+        memberships = defaultdict(set, {"m": {"S_mag1"}})
+        stats = {"S_mag1": {
             "GTDB-Tk taxonomy": "d__Bacteria;p__P;c__C;o__O;f__F;g__G;s__one",
-            "dRep cluster": "1", "Cluster representative": "S__mag1",
+            "dRep cluster": "1", "Cluster representative": "S_mag1",
         }}
         rows = MODULE.build_component_rows(
             "S", lengths, adjacency, edges, {"v"}, memberships, stats, 1000,
@@ -55,7 +55,7 @@ class GfaPatternReportTests(unittest.TestCase):
         connected = next(row for row in rows if row["graph_segment_count"] == 3)
         self.assertEqual(connected["segments_ge_1kb"], 2)
         self.assertEqual(connected["bp_ge_1kb"], 3000)
-        self.assertEqual(connected["dominant_mag"], "S__mag1")
+        self.assertEqual(connected["dominant_mag"], "S_mag1")
         isolated = next(row for row in rows if row["component_id"] == "isolated")
         self.assertEqual(isolated["segments_ge_1kb"], 0)
 

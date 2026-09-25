@@ -2,10 +2,9 @@ from pathlib import Path
 import csv
 import math
 
-
 def key(value):
-    return Path(value).stem
-
+    path = Path(str(value))
+    return path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta"} else path.name
 
 def fasta_n50(path):
     lengths = []
@@ -29,7 +28,6 @@ def fasta_n50(path):
         if cumulative >= halfway:
             return length
     raise AssertionError("Unable to calculate N50")
-
 
 with Path(snakemake.input.checkm).open(newline="") as handle:
     checkm_rows = list(csv.DictReader(handle, delimiter="\t"))

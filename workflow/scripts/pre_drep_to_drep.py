@@ -10,8 +10,10 @@ with Path(snakemake.input.checkm).open(newline="") as source, output_file.open(
     writer = csv.writer(target)
     writer.writerow(["genome", "completeness", "contamination"])
     for row in reader:
+        path = Path(row["Name"])
+        name = path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta"} else path.name
         writer.writerow([
-            f"{Path(row['Name']).stem}.fa",
+            f"{name}.fa",
             row["Completeness"],
             row["Contamination"],
         ])

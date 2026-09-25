@@ -67,11 +67,9 @@ def representative_mag_paths():
     with open(inventory) as handle:
         return {row["MAG"]: row["FASTA"] for row in csv.DictReader(handle, delimiter="\t")}
 
-
 def representative_mag_ids():
     """Return representative MAG IDs in deterministic inventory order."""
     return list(representative_mag_paths())
-
 
 rule statistics_mag_dataset:
     input:

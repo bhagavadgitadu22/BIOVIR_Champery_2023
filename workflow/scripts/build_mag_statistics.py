@@ -6,13 +6,11 @@ import csv
 from collections import Counter
 from pathlib import Path
 
-
 FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
 
-
 def mag_name(value):
-    return Path(str(value)).stem
-
+    path = Path(str(value))
+    return path.stem if path.suffix.lower() in FASTA_SUFFIXES else path.name
 
 def read_checkm(path):
     with open(path, newline="") as handle:
@@ -29,7 +27,6 @@ def read_checkm(path):
     if not rows:
         raise ValueError(f"No MAGs found in CheckM2 report {path}")
     return rows, [column for column in columns if column != "Name"]
-
 
 def read_taxonomy(paths):
     taxonomy = {}
@@ -48,7 +45,6 @@ def read_taxonomy(paths):
                 taxonomy[name] = classification
     return taxonomy
 
-
 def read_qc(path):
     fields = ["Quality_level", "N50", "Intactness_score", "Pass_QC"]
     rows = {}
@@ -64,7 +60,6 @@ def read_qc(path):
                 raise ValueError(f"Duplicate MAG in QC report: {name}")
             rows[name] = {field: row[field] for field in fields}
     return rows, fields
-
 
 def read_clusters(path):
     cluster_by_mag = {}
@@ -90,7 +85,6 @@ def read_clusters(path):
     if not cluster_by_mag:
         raise ValueError(f"No MAGs found in dRep table {path}")
     return cluster_by_mag
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -164,7 +158,6 @@ def main():
                 "Cluster representative": representative_by_cluster[cluster],
                 "Cluster size": cluster_sizes[cluster],
             })
-
 
 if __name__ == "__main__":
     main()

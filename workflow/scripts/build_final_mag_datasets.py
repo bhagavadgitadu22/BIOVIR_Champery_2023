@@ -3,7 +3,8 @@ import csv
 import shutil
 
 def stem(value):
-    return Path(str(value)).stem
+    path = Path(str(value))
+    return path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta"} else path.name
 
 drep_dir = Path(snakemake.input.drep)
 cdb_file = drep_dir / "data_tables" / "Cdb.csv"
