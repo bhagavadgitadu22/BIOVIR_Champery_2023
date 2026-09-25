@@ -5,6 +5,7 @@ rule genomad:
         db = config["genomad"]["database"]
     output: 
         taxonomy = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_annotate", "{assembly}.filtered.renamed.contigs_taxonomy.tsv"),
+        provirus_taxonomy = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_find_proviruses", "{assembly}.filtered.renamed.contigs_provirus_taxonomy.tsv"),
         summary = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus_summary.tsv"),
         fasta = os.path.join(RESULTS_DIR, "viruses", "genomad", "geNomad_{assembly}.filtered.renamed.contigs", "{assembly}.filtered.renamed.contigs_summary", "{assembly}.filtered.renamed.contigs_virus.fna"),
     params:

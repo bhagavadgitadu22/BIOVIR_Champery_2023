@@ -53,6 +53,23 @@ gtdbtk:
   threads: 20
   database: "${databases_dir}/GTDBTk/release232/"
 
+# Recovery of whole raw bins not retained by MetaWRAP.
+eukaryotic_mags:
+  # any_unrepresented: retain bins with any contigs absent from selected bins.
+  # zero_overlap: retain only bins sharing no contigs with selected bins.
+  candidate_policy: "any_unrepresented"
+  min_eukaryote_fraction: 0.5  # Require a strictly greater hard, length-weighted fraction.
+  completeness: 30
+  contamination: 10  # Strict upper bound (<), unlike dRep's inclusive bound.
+eukcc:
+  threads: 8
+  database: "${databases_dir}/EukCC/eukcc2_db_ver_1.1"
+eukaryotic_drep:
+  threads: 28
+  # Operational similarity thresholds, not a universal eukaryotic species definition.
+  ani: 0.95
+  coverage: 0.30
+
 # Viral detection
 genomad:
   threads: 20
@@ -108,3 +125,11 @@ empathi:
 phastyle:
   threads: 8
   image: "obalasz/phastyle:v1.1"
+
+# Raw bins: strict combined DeepMicroClass hard viral fraction; artificial N gaps.
+binned_viruses:
+  min_viral_fraction: 0.5
+  separator_length: 100
+  min_ani: 95
+  min_tcov: 85
+  min_qcov: 0

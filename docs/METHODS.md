@@ -96,8 +96,9 @@ completeness and 10% maximum contamination).
 
 Refined bins are reassessed with CheckM2. The combined CheckM2 scores directly
 supply dRep genomeInfo, allowing dereplication and GTDB-Tk classification to run
-independently. GTDB-Tk classifies all refined bins, including nonrepresentatives;
-taxonomy and quality are joined in the reports. dRep applies the shared quality
+independently. GTDB-Tk classifies all refined bins per assembly, including nonrepresentatives;
+per-assembly summaries are merged with sample-prefixed MAG IDs before taxonomy
+and quality are joined in the reports. dRep applies the shared quality
 thresholds to these scores before clustering, using inclusive minimum
 completeness and maximum contamination boundaries, as does `Pass_QC`.
 dRep uses 95% secondary ANI (`-sa 0.95`) and 30% minimum overlap
@@ -134,6 +135,54 @@ multi-contig FASTAs in `finalBins`. A validated inventory checkpoint reads the
 FASTAs in `finalBins` and checks for empty inventories and duplicate or unsafe MAG names
 before dynamically scheduling per-MAG analyses. No artificial pseudochromosomes
 are created.
+
+### Recover eukaryotic candidates rejected by MetaWRAP
+
+`build_eukaryotic_mag_dataset` starts from the original MetaBAT2, COMEBin, and
+MetaCAT bins, before prokaryotic quality selection. A candidate must contain at
+least one contig absent from the union of MetaWRAP-selected bins for its assembly
+and have `Hard_fraction_Eukaryote > 0.5` in the raw-bin DeepMicroClass domain
+report. This is a length-weighted hard assignment across the whole bin;
+EukaryoteVirus, missing predictions, and ties do not count as Eukaryote.
+The fraction threshold is configured by `eukaryotic_mags.min_eukaryote_fraction`.
+The overlap policy is `any_unrepresented`; `zero_overlap` can be selected to
+require that no contigs occur in the selected MetaWRAP bins.
+
+This contig-based definition is an operational recovery criterion, not a record
+of MetaWRAP's internal rejection decisions. Partially represented bins remain
+intact, including shared contigs. There is no separate inclusion of dRep rejects
+or nonrepresentatives, and unbinned contigs are not recovered. The selection table
+records all raw bins, their MetaWRAP overlap, Eukaryote fraction, and selection.
+
+Eukaryotic candidate names use `<assembly>_<binner>_<original_bin_ID>`, where
+binner is `metabat2`, `comebin`, or `metacat`. This distinguishes identically
+named raw bins from different binners. Dotted IDs and the full original bin name
+are preserved; duplicate IDs within a binner cause an error. Prokaryotic MAGs
+retain `<assembly>_<original_bin_ID>` because they come from MetaWRAP outputs.
+EukCC assesses each bin
+independently, without merging. Expected missing-marker or no-protein outcomes
+are recorded as unassessed; unexpected tool failures stop the job.
+
+Candidates must satisfy EukCC completeness >= `eukaryotic_mags.completeness`
+and contamination < `eukaryotic_mags.contamination` (defaults: 30 and 10).
+This retains partial eukaryotic MAGs with 30–<50% completeness; these do not meet
+the 50% completeness threshold used for the medium-quality subset.
+Filtering is explicit because dRep's contamination limit is inclusive. EukCC
+scores are supplied as dRep `--genomeInfo`; CheckM is not run for these genomes.
+Separate `eukaryotic_drep` settings default to 95% ANI and 30% overlap. They are
+operational similarity thresholds, not universal eukaryotic species boundaries.
+Representative scoring uses completeness - 5 × contamination + 0.5 × log10(N50),
+as in the prokaryotic branch. The dRep minimum-length filter is disabled so no
+extra length cutoff is applied beyond candidate selection and EukCC QC.
+
+Outputs live under `<results_dir>/bins/eukaryotic/`. `candidate_selection.tsv`
+records all raw bins; `qc/EukCC_report.tsv` records all assessed or unassessed
+candidates. `final_mag_dataset/` contains representative FASTAs in `finalBins`,
+their names and inventory, an all-candidate `final_eukaryotic_MAG_report.tsv`, and
+`statistics_eukaryotic_mag_dataset.tsv` with only representatives and other
+cluster members. Empty datasets produce empty directories and header-only tables;
+a single passing bin is retained directly. `dRep/run_status.tsv` distinguishes
+empty and singleton shortcuts from an actual dRep run.
 
 ## 3. Viral discovery, correction, and clustering
 
@@ -284,3 +333,13 @@ receive `NA` normalization factors and normalized abundances.
 Gene abundances are exported from theBIGbam using `thebigbam analysis cds-mapping-patterns`.
 Only viral contigs and MAGs with a minimum trimmed-mean coverage of 10 are included in the analysis 
 (prior to USCG normalization).
+
+### Binned viral candidates and detection audit
+
+Raw bins from MetaBAT2, COMEBin, and MetaCAT are selected when the sum of the two length-weighted hard viral domain fractions exceeds 0.5. Selection does not depend on MetaWRAP acceptance. Whole bins are retained and named with assembly, binner, and original bin ID. Contigs are concatenated in source FASTA order using configurable N gaps (default 100 bp), without assuming physical adjacency. Native and joined lengths, inserted Ns, native contig N50, and a coordinate map are reported separately.
+
+CheckV and geNomad assess the joined sequences; geNomad provirus extraction is disabled to preserve whole-bin identifiers. BLAST/ANI clustering uses the existing viral clustering implementation (default ANI >=95%, target coverage >=85%, query coverage >=0%). Representatives are ranked by CheckV quality, completeness, joined length, and ID. Joined lengths, including artificial gaps, enter these tools and coverage calculations; joining is a dataset representation rather than evidence of a complete viral genome. No circular-correction stage runs on this branch. Every selected bin, including nonrepresentative members, remains in its statistics table.
+
+The bin report counts original contigs assigned uniquely to either viral class by DeepMicroClass, contigs detected by geNomad, and their intersection. Multiple geNomad provirus hits on the same parent count once. Hard fractions use native sequence lengths; counts are unweighted. The separate contig detection audit uses the requested inclusive sum-of-viral-scores threshold >=0.5 instead of hard assignment. Raw DeepMicroClass scores are reported without normalization. Its union with geNomad hits is collapsed to parent-contig IDs and annotated with the parent's taxonomy and marker count. The geNomad provirus flag indicates at least one detected provirus region in that parent.
+
+Taxonomic marker counts are geNomad `n_genes_with_taxonomy` (genes with non-root taxonomic assignments), not viral hallmark counts. Taxonomy is read from `lineage`; whole-contig and provirus taxonomy tables are pooled so extracted proviruses receive their own taxonomy and marker counts in the contig statistics. A sequence absent from these completed taxonomy tables has zero taxonomic markers; missing DeepMicroClass scores are reported as NA.

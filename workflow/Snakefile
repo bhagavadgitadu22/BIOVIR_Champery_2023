@@ -15,7 +15,7 @@ RESULTS_DIR = config["results_dir"]
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop"):
+for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "bakta", "pharokka", "checkamg", "iphop", "eukcc"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
@@ -89,8 +89,22 @@ rule build_mag_dataset:
         rules.final_mag_datasets.output,
         rules.representative_mag_inventory.output.inventory
 
+rule build_eukaryotic_mag_dataset:
+    input:
+        rules.final_eukaryotic_mag_dataset.output,
+        rules.eukaryotic_candidate_inventory.output.report
+
+rule build_binned_viral_dataset:
+    input:
+        rules.statistics_binned_viral_dataset.output.statistics,
+        rules.cluster_binned_viruses.output.representatives,
+        rules.cluster_binned_viruses.output.names,
+        rules.merge_viral_bins.output
+
 rule build_viral_dataset:
-    input: rules.statistics_viral_dataset.output.statistics
+    input:
+        rules.statistics_viral_dataset.output.statistics,
+        rules.viral_detection_report.output.report
 
 # Calculate viral and MAG abundances (normalised by USCG)
 rule build_viral_normalised_abundances:
@@ -155,6 +169,7 @@ rule create_output_manifest:
         mag_representative_names=rules.final_mag_datasets.output.representative_names,
         mag_inventory=rules.representative_mag_inventory.output.inventory,
         viral_dataset=rules.statistics_viral_dataset.output.statistics,
+        viral_detection_report=rules.viral_detection_report.output.report,
         viral_representatives=rules.extract_dereplicated_circular_viral_contigs.output.circular_viruses,
         viral_clusters=rules.ani_for_dereplication.output.clustering_results,
         viral_representative_names=rules.viruses_dereplicated.output.list_viruses_derep,

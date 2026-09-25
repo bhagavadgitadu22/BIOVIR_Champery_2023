@@ -75,8 +75,8 @@ rule statistics_mag_dataset:
     input:
         checkm=rules.collect_all_checkm2_bins.output.quality,
         qc_report=rules.pre_drep_report.output.report,
-        gtdbtk_bac=rules.gtdbtk_pre_drep.output.bac,
-        gtdbtk_arc=rules.gtdbtk_pre_drep.output.arc,
+        gtdbtk_bac=rules.collect_all_gtdbtk_results.output.bac,
+        gtdbtk_arc=rules.collect_all_gtdbtk_results.output.arc,
         clusters=rules.dRep.output.work
     output:
         statistics = os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv"),

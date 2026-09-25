@@ -2,6 +2,7 @@
 rule taxonomy_all_viruses:
     input: 
         viruses_taxa = expand(rules.genomad.output.taxonomy, assembly=SAMPLES_VIR),
+        provirus_taxa = expand(rules.genomad.output.provirus_taxonomy, assembly=SAMPLES_VIR),
         viruses_summary = expand(rules.genomad.output.summary, assembly=SAMPLES_VIR),
     output:
         taxonomy = os.path.join(RESULTS_DIR, "viruses", "viral_characteristics", "genomad", "all_viruses_annotate", "all_viruses_taxonomy.tsv"),
@@ -11,7 +12,7 @@ rule taxonomy_all_viruses:
     shell:
         """
         (date &&
-        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.viruses_taxa} > {output.taxonomy} &&
+        awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.viruses_taxa:q} {input.provirus_taxa:q} > {output.taxonomy} &&
         awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input.viruses_summary} > {output.summary} &&
         date) &> {log}
         """
@@ -33,6 +34,7 @@ rule checkv_all_viruses:
 # get statistics about the viruses
 rule statistics_viral_dataset:
     input:
+        deepmicroclass = expand(rules.deepmicroclass.output, assembly=SAMPLES_VIR),
         checkv = rules.checkv_all_viruses.output.checkv_quality,
         genomad_taxonomy = rules.taxonomy_all_viruses.output.taxonomy,
         genomad_summary = rules.taxonomy_all_viruses.output.summary,
@@ -46,6 +48,7 @@ rule statistics_viral_dataset:
     message: "Combining CheckV, geNomad, circular correction, and dereplication statistics"
     shell:
         """(date && python scripts/build_viral_statistics.py \
+            --deepmicroclass {input.deepmicroclass:q} \
             --checkv {input.checkv} \
             --genomad-summary {input.genomad_summary} \
             --genomad-taxonomy {input.genomad_taxonomy} \
@@ -53,3 +56,18 @@ rule statistics_viral_dataset:
             --dtr-report {input.dtr_report} \
             --clusters {input.clusters} \
             --output {output.statistics} && date) &> {log}"""
+
+# One row per original assembly contig; this audit does not change the FASTA set.
+rule viral_detection_report:
+    input:
+        predictions=expand(rules.deepmicroclass.output, assembly=SAMPLES_VIR),
+        taxonomy=rules.taxonomy_all_viruses.output.taxonomy,
+        summary=rules.taxonomy_all_viruses.output.summary
+    output:
+        report=os.path.join(RESULTS_DIR, "viruses/viral_characteristics/viral_detection_report.tsv")
+    params: script=srcdir("../../scripts/build_viral_detection_report.py")
+    conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
+    log: os.path.join(RESULTS_DIR, "logs/viral_detection_report.log")
+    shell:
+        """python {params.script:q} --deepmicroclass {input.predictions:q} --taxonomy {input.taxonomy:q} \
+            --summary {input.summary:q} --output {output.report:q} > {log:q} 2>&1"""

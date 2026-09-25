@@ -24,6 +24,7 @@ sbatch -q serial -N 1 -n 1 -c 1 -t 24:00:00 --wrap="snakemake -j 100 --use-conda
 Main targets are:
 - `build_assemblies`: preprocess and assemble all samples
 - `build_mag_dataset`: obtain MAG dataset with taxonomy, quality, and statistics
+- `build_eukaryotic_mag_dataset`: assess MetaWRAP-rejected raw bins with EukCC and dereplicate passing bins
 - `build_viral_dataset`: produce viral dataset with taxonomy, quality, and statistics
 - `build_normalised_abundances`: produce the principal abundance outputs
 - `build_mapping_patterns`: produce the principal viral mapping pattern outputs
@@ -88,3 +89,32 @@ and ProkaryoteVirus when the hard ProkaryoteVirus fraction is strictly greater
 than 0.5. Otherwise (including exactly 0.5), it is Undetermined. This is an inspection label, not a quality assessment.
 Plasmid remains a separate class in both sets of score columns. No candidate
 directories are created and no bins are removed, split or routed by this target.
+
+## Eukaryotic MAG recovery
+
+Set `eukcc.database` in `config/config.yaml` to your installed EukCC v2 database,
+then run from `workflow/`:
+
+```bash
+snakemake --use-conda --cores 16 build_eukaryotic_mag_dataset
+```
+
+This target assesses intact raw bins with contigs missing from MetaWRAP's selected
+bins and a length-weighted DeepMicroClass Eukaryote fraction strictly above 50%.
+EukCC completeness must be at least 30% and contamination strictly below 10%.
+MAGs with 30–<50% completeness are retained as partial genomes.
+Thresholds live under `eukaryotic_mags`; similarity settings under `eukaryotic_drep`.
+Eukaryotic MAG IDs use `<sample>_<binner>_<original_bin_ID>` throughout assessment,
+dereplication, and final outputs. Prokaryotic MAG IDs retain `<sample>_<original_bin_ID>`.
+Outputs, including the candidate-selection audit, QC report, representatives,
+clustered-bin statistics, and representative inventory, are under
+`<results_dir>/bins/eukaryotic/`. These representatives are kept separate from the
+prokaryotic annotation and abundance targets.
+
+### Binned viral dataset and detection reports
+
+Run `snakemake --cores <N> build_binned_viral_dataset` from `workflow/` to collect raw bins whose combined length-weighted DeepMicroClass hard fractions for EukaryoteVirus and ProkaryoteVirus are **> 0.5**. Settings are under `binned_viruses` in `config/config.yaml`. Bins are named `Sample_binner_binID`; each bin's contigs are joined with 100 Ns by default. Native FASTAs, joined FASTAs, contig coordinates, and a selection audit are retained under `results/viruses/binned/`.
+
+This target runs CheckV, geNomad, and ANI clustering on the joined bins, and writes `representatives.fna` and `statistics_binned_viral_dataset.tsv`. Statistics include all selected bins, representative membership, all five hard domain fractions, combined viral fraction, and counts of original contigs detected by DeepMicroClass, geNomad, and both. DeepMicroClass counts use unique viral hard assignments, consistent with bin selection; geNomad counts include parent contigs of detected proviruses, counted once. No circular corrections are applied. geNomad provirus extraction is disabled for artificial joined bins; their provirus status is `Not assessed`.
+
+`build_viral_dataset` additionally writes `viruses/viral_characteristics/viral_detection_report.tsv`: one row per original contig detected by geNomad **or** having `EukaryoteVirus + ProkaryoteVirus >= 0.5`. It includes all five original DeepMicroClass scores, detection flags, geNomad provirus status and hit IDs, parent-contig taxonomy, and taxonomic marker count. This extra report does not change the contig dataset's FASTAs. `statistics_viral_dataset.tsv` also includes DeepMicroClass scores (parent scores for extracted proviruses) and taxonomic marker counts beside taxonomy.
