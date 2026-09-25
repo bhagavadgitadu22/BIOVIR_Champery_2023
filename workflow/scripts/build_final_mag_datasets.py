@@ -4,10 +4,69 @@ from collections import Counter
 import csv
 import math
 import shutil
-import sys
+FASTA_SUFFIXES = {".fa", ".fna", ".fasta"}
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_mag_statistics import read_checkm, read_taxonomy, read_clusters, FASTA_SUFFIXES
+def mag_name(value):
+    path = Path(str(value))
+    return path.stem if path.suffix.lower() in FASTA_SUFFIXES else path.name
+
+def read_checkm(path):
+    with open(path, newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        columns = list(reader.fieldnames or [])
+        if "Name" not in columns:
+            raise ValueError(f"No Name column in CheckM2 report {path}")
+        rows = {}
+        for row in reader:
+            name = mag_name(row["Name"])
+            if name in rows:
+                raise ValueError(f"Duplicate MAG in CheckM2 report: {name}")
+            rows[name] = row
+    if not rows:
+        raise ValueError(f"No MAGs found in CheckM2 report {path}")
+    return rows, [column for column in columns if column != "Name"]
+
+def read_taxonomy(paths):
+    taxonomy = {}
+    for path in paths:
+        with open(path, newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            columns = set(reader.fieldnames or [])
+            required = {"user_genome", "classification"}
+            if not required.issubset(columns):
+                raise ValueError(f"Missing GTDB-Tk columns in {path}: {sorted(required - columns)}")
+            for row in reader:
+                name = mag_name(row["user_genome"])
+                classification = row["classification"] or "Unclassified"
+                if name in taxonomy and taxonomy[name] != classification:
+                    raise ValueError(f"Conflicting GTDB-Tk classifications for {name}")
+                taxonomy[name] = classification
+    return taxonomy
+
+def read_clusters(path):
+    cluster_by_mag = {}
+    with open(path, newline="") as handle:
+        reader = csv.DictReader(handle)
+        columns = list(reader.fieldnames or [])
+        if "genome" not in columns:
+            raise ValueError(f"No genome column in dRep table {path}")
+        if "secondary_cluster" in columns:
+            cluster_column = "secondary_cluster"
+        elif "primary_cluster" in columns:
+            cluster_column = "primary_cluster"
+        else:
+            raise ValueError(f"No cluster column in dRep table {path}")
+        for row in reader:
+            name = mag_name(row["genome"])
+            if name in cluster_by_mag:
+                raise ValueError(f"Duplicate MAG in dRep table: {name}")
+            cluster = row[cluster_column].strip()
+            if not cluster:
+                raise ValueError(f"Empty dRep cluster for MAG {name}")
+            cluster_by_mag[name] = cluster
+    if not cluster_by_mag:
+        raise ValueError(f"No MAGs found in dRep table {path}")
+    return cluster_by_mag
 
 def fasta_n50(path):
     lengths = []

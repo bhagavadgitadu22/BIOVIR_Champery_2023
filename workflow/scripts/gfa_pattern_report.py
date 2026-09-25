@@ -157,11 +157,19 @@ def read_mag_statistics(path):
     result = {}
     with open(path, newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
+        aliases = {"Name": "MAG name", "Taxonomy": "GTDB-Tk taxonomy",
+                   "dRep_cluster": "dRep cluster", "Cluster_representative": "Cluster representative"}
+        final_report = "Representation" in (reader.fieldnames or [])
         required = {"MAG name", "GTDB-Tk taxonomy", "dRep cluster", "Cluster representative"}
-        missing = required - set(reader.fieldnames or [])
+        columns = {aliases.get(c, c) if final_report else c for c in (reader.fieldnames or [])}
+        missing = required - columns
         if missing:
             raise ValueError(f"Missing MAG-statistics columns: {sorted(missing)}")
         for row in reader:
+            if final_report:
+                if row["Representation"] not in {"Representative", "Cluster_member"}:
+                    continue
+                row = {aliases.get(k, k): v for k, v in row.items()}
             if row["MAG name"] in result:
                 raise ValueError(f"Duplicate MAG statistics for {row['MAG name']}")
             result[row["MAG name"]] = row

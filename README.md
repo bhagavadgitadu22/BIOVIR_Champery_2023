@@ -120,6 +120,6 @@ This target runs CheckV, geNomad, and ANI clustering on the joined bins, and wri
 `build_viral_dataset` additionally writes `viruses/viral_characteristics/viral_detection_report.tsv`: one row per original contig detected by geNomad **or** having `EukaryoteVirus + ProkaryoteVirus >= 0.5`. It includes all five original DeepMicroClass scores, detection flags, geNomad provirus status and hit IDs, parent-contig taxonomy, and taxonomic marker count. This extra report does not change the contig dataset's FASTAs. `statistics_viral_dataset.tsv` also includes DeepMicroClass scores (parent scores for extracted proviruses) and taxonomic marker counts beside taxonomy.
 
 The prokaryotic MAG target produces one all-candidate `final_MAG_report.tsv`;
-`statistics_mag_dataset.tsv` is its clustered-MAG subset. Representative IDs
+its `Representation` column identifies representatives, cluster members, and filtered MAGs. Representative IDs
 and FASTA paths are provided by `representative_MAG_inventory.tsv`; no separate
 pre-dRep report or representative-name list is generated.

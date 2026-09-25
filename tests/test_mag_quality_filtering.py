@@ -3,8 +3,6 @@
 import csv
 from pathlib import Path
 import runpy
-import subprocess
-import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -60,22 +58,11 @@ class MagQualityFilteringTests(unittest.TestCase):
                 self.assertEqual(sorted(r['Name'] for r in final_rows.values() if r['Pass_QC'] == 'True'), passing)
                 self.assertEqual([p.name for p in representatives.iterdir()], ['good.fa'])
 
-                statistics = root / 'statistics.tsv'
-                result = subprocess.run([
-                    sys.executable, str(SCRIPTS / 'build_mag_statistics.py'),
-                    '--report', str(final),
-                    '--output', str(statistics),
-                ], capture_output=True, text=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                stats = {r['MAG name']: r for r in read_tsv(statistics)}
-                self.assertEqual(sorted(stats), passing)
-                self.assertEqual(stats['good']['Cluster representative'], 'good')
+                self.assertEqual(final_rows['good']['Cluster_representative'], 'good')
+                self.assertEqual(final_rows['good']['Cluster_size'], str(len(passing)))
                 if 'boundary' in passing:
-                    self.assertEqual(stats['boundary']['Cluster representative'], 'good')
-                    self.assertEqual(stats['boundary']['dRep cluster'], stats['good']['dRep cluster'])
-                self.assertEqual(stats['good']['Cluster size'], str(len(passing)))
-                self.assertNotIn('low', stats)
-                self.assertNotIn('dirty', stats)
+                    self.assertEqual(final_rows['boundary']['Cluster_representative'], 'good')
+                self.assertEqual(final_rows['low']['Cluster_representative'], '')
 
 
 if __name__ == '__main__':

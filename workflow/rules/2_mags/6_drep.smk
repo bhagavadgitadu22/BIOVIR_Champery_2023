@@ -74,14 +74,3 @@ def representative_mag_paths():
 def representative_mag_ids():
     """Return representative MAG IDs in deterministic inventory order."""
     return list(representative_mag_paths())
-
-rule statistics_mag_dataset:
-    input:
-        report=rules.final_mag_datasets.output.report
-    output:
-        statistics=os.path.join(RESULTS_DIR, "bins", "mag_characteristics", "statistics_mag_dataset.tsv")
-    log: os.path.join(RESULTS_DIR, "logs", "statistics_mag_dataset.log")
-    message: "Extracting clustered MAG statistics from the final MAG report"
-    shell:
-        """(date && python scripts/build_mag_statistics.py \
-            --report {input.report:q} --output {output.statistics:q} && date) &> {log:q}"""

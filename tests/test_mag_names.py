@@ -2,8 +2,6 @@
 import csv
 from pathlib import Path
 import runpy
-import subprocess
-import sys
 import tempfile
 from types import SimpleNamespace as NS
 import unittest
@@ -60,13 +58,7 @@ class MagNameTests(unittest.TestCase):
             self.assertEqual([p.stem for p in final_bins.iterdir()], [names[0]])
             self.assertEqual([r['Name'] for r in rows(final)], names)
             self.assertTrue(all(r['Taxonomy'] == 'd__Bacteria' for r in rows(final)))
-            output = root / 'statistics.tsv'
-            result = subprocess.run([sys.executable, str(SCRIPTS / 'build_mag_statistics.py'),
-                                     '--report', str(final),
-                                     '--output', str(output)], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual([r['MAG name'] for r in rows(output)], names)
-            self.assertTrue(all(r['Cluster representative'] == names[0] for r in rows(output)))
+            self.assertTrue(all(r['Cluster_representative'] == names[0] for r in rows(final)))
 
     def test_collection_rejects_duplicate_names(self):
         for duplicate_files in (False, True):

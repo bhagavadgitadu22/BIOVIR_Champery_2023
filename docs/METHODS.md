@@ -105,13 +105,12 @@ dRep uses 95% secondary ANI (`-sa 0.95`) and 30% minimum overlap
 (`-nc 0.30`). Low overlap accommodates incomplete genomes, but clusters based on
 a small shared fraction need more caution than near-complete comparisons.
 
-`statistics_mag_dataset.tsv` retains CheckM2 values, GTDB-Tk taxonomy, quality
+`final_MAG_report.tsv` retains all CheckM2 values, GTDB-Tk taxonomy, quality
 level, N50, intactness, configured `Pass_QC`, dRep cluster, cluster representative,
-and cluster size for each MAG retained in a dRep cluster, including selected
-representatives and nonrepresentative members. Bins excluded by dRep are omitted
-from this table; their QC metadata remain in `final_MAG_report.tsv`, where they are marked `Filtered_by_dRep`. Only selected representatives are copied to `finalBins`.
-The final report joins all CheckM2 fields, taxonomy, quality metrics, and dRep
-membership once. No separate pre-dRep report or representative-name list is
+and cluster size for every candidate MAG. `Representation` distinguishes
+`Representative`, `Cluster_member`, and `Filtered_by_dRep` rows. Only selected
+representatives are copied to `finalBins`. GFA reports use the clustered rows.
+No separate statistics table, pre-dRep report, or representative-name list is
 produced; downstream MAG IDs and FASTA paths come from the representative inventory.
 
 dRep representative scoring is completeness - 5 × contamination + 0.5 ×

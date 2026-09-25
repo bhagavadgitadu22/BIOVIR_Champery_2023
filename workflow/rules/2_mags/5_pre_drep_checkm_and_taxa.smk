@@ -30,7 +30,7 @@ rule gtdbtk_pre_drep:
         arc=os.path.join(RESULTS_DIR, "bins/{assembly}/gtdbtk/classify/gtdbtk.ar53.summary.tsv")
     params:
         gtdbtk_db=config["gtdbtk"]["database"],
-        summaries=srcdir("../../scripts/collect_all_gtdbtk_results.py")
+        summaries=srcdir("../../scripts/collect_all_gtdbtk_results.py"),
         threads_pplacer=config["gtdbtk"]["threads_pplacer"]
     log: os.path.join(RESULTS_DIR, "logs/gtdbtk/{assembly}.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
