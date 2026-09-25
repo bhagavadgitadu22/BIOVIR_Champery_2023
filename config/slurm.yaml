@@ -26,9 +26,10 @@ checkm2:
 
 gtdbtk_pre_drep:
   time: "02-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 dRep:
   time: "02-00:00:00"

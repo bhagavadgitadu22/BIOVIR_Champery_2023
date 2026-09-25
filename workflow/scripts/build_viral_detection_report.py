@@ -4,11 +4,14 @@ import argparse
 import csv
 from pathlib import Path
 import re
-from build_viral_statistics import deepmicroclass_tables, deepmicroclass_scores, DMC_COLUMNS, keyed_table, value, taxonomy_markers
+from build_viral_statistics import deepmicroclass_tables, DMC_CLASSES, keyed_table, value, taxonomy_markers
 
-COLUMNS = ['Contig', 'DeepMicroClass_detected', 'DeepMicroClass_viral_score', 'geNomad_detected',
-           'geNomad provirus', 'geNomad_sequence_names', 'geNomad taxonomy', 'geNomad taxonomic markers'] + DMC_COLUMNS
-
+COLUMNS = [
+    'Contig', 'DeepMicroClass_detected',
+    "Eukaryote", "EukaryoteVirus", "Plasmid", "Prokaryote", "ProkaryoteVirus",
+    'geNomad_detected', 'geNomad provirus', 'geNomad_sequence_names', 
+    'geNomad taxonomy', 'geNomad taxonomic markers'
+]
 
 def build(prediction_paths, summary_path, taxonomy_path, output):
     predictions = deepmicroclass_tables(prediction_paths)
@@ -32,14 +35,13 @@ def build(prediction_paths, summary_path, taxonomy_path, output):
             tax = taxonomy.get(name, {})
             writer.writerow({
                 'Contig': name, 'DeepMicroClass_detected': scores.get(name, -1) >= .5,
-                'DeepMicroClass_viral_score': scores.get(name, 'NA'), 'geNomad_detected': bool(hits),
+                **{c: predictions.get(name, {}).get(c, "NA") for c in DMC_CLASSES},
+                'geNomad_detected': bool(hits),
                 'geNomad provirus': 'Yes' if any(re.search(r'\|provirus_\d+_\d+$', h) for h in hits) else 'No',
                 'geNomad_sequence_names': ','.join(hits) or 'NA',
                 'geNomad taxonomy': value(tax, 'lineage', 'taxonomy'),
                 'geNomad taxonomic markers': taxonomy_markers(tax),
-                **deepmicroclass_scores(name, predictions),
             })
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -48,7 +50,6 @@ def main():
         parser.add_argument('--' + key, required=True)
     args = parser.parse_args()
     build(args.deepmicroclass, args.summary, args.taxonomy, args.output)
-
 
 if __name__ == '__main__':
     main()

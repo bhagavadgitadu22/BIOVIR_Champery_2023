@@ -57,7 +57,7 @@ rule statistics_viral_dataset:
             --clusters {input.clusters} \
             --output {output.statistics} && date) &> {log}"""
 
-# One row per original assembly contig; this audit does not change the FASTA set.
+# One row per original assembly contig (if detected by geNomad, or if its two DeepMicroClass viral scores sum to ≥0.5)
 rule viral_detection_report:
     input:
         predictions=expand(rules.deepmicroclass.output, assembly=SAMPLES_VIR),
@@ -65,9 +65,8 @@ rule viral_detection_report:
         summary=rules.taxonomy_all_viruses.output.summary
     output:
         report=os.path.join(RESULTS_DIR, "viruses/viral_characteristics/viral_detection_report.tsv")
-    params: script=srcdir("../../scripts/build_viral_detection_report.py")
     conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
     log: os.path.join(RESULTS_DIR, "logs/viral_detection_report.log")
     shell:
-        """python {params.script:q} --deepmicroclass {input.predictions:q} --taxonomy {input.taxonomy:q} \
+        """python scripts/build_viral_detection_report.py --deepmicroclass {input.predictions:q} --taxonomy {input.taxonomy:q} \
             --summary {input.summary:q} --output {output.report:q} > {log:q} 2>&1"""

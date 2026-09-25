@@ -112,4 +112,3 @@ checkpoint representative_eukaryotic_mag_inventory:
     shell:
         """python scripts/build_mag_inventory.py --bins {input.bins:q} \
             --output {output.inventory:q} --allow-empty > {log:q} 2>&1"""
-

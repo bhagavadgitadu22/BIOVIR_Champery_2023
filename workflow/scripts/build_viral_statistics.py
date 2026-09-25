@@ -8,16 +8,15 @@ import re
 from pathlib import Path
 
 DMC_CLASSES = ("Eukaryote", "EukaryoteVirus", "Plasmid", "Prokaryote", "ProkaryoteVirus")
-DMC_COLUMNS = ["DeepMicroClass source contig"] + [f"DeepMicroClass {c}" for c in DMC_CLASSES]
-
 COLUMNS = [
-    "vOTU name", "Contig length (bp)", "CheckV gene count",
-    "CheckV viral genes", "CheckV host genes",
-    "CheckV quality", "MIUVIG quality", "CheckV completeness",
-    "CheckV completeness_method", "geNomad provirus", "geNomad taxonomy", "geNomad taxonomic markers",
+    "vOTU name", "Contig length (bp)", 
+    "DeepMicroClass source contig", "Eukaryote", "EukaryoteVirus", "Plasmid", "Prokaryote", "ProkaryoteVirus",
+    "CheckV gene count", "CheckV viral genes", "CheckV host genes",
+    "CheckV quality", "MIUVIG quality", "CheckV completeness", "CheckV completeness_method", 
+    "geNomad provirus", "geNomad taxonomy", "geNomad taxonomic markers",
     "Contig length post correction (bp)", "Concatemer correction (bp)",
     "DTR correction (bp)", "Cluster representative", "Cluster size",
-] + DMC_COLUMNS
+]
 
 def value(row, *names, default="NA"):
     for name in names:
@@ -39,7 +38,6 @@ def taxonomy_markers(row):
     if count < 0:
         raise ValueError("Negative geNomad taxonomic marker count")
     return count
-
 
 def correction_data(paths):
     removed = {}
@@ -93,14 +91,12 @@ def deepmicroclass_tables(paths):
                 result[name] = row
     return result
 
-
 def deepmicroclass_scores(contig, predictions):
     # geNomad extracted proviruses inherit the parent assembly contig's scores.
     source = contig if contig in predictions else re.sub(r"\|provirus_\d+_\d+$", "", contig)
     scores = predictions.get(source, {})
     return {"DeepMicroClass source contig": source if scores else "NA",
-            **{f"DeepMicroClass {c}": scores.get(c, "NA") for c in DMC_CLASSES}}
-
+            **{c: scores.get(c, "NA") for c in DMC_CLASSES}}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -143,7 +139,13 @@ def main():
                 genomad_provirus = "No"
             row = {
                 "vOTU name": contig,
-                "Contig length (bp)": value(cv, "contig_length", "length"),
+                "Contig length (bp)": value(cv, "contig_length", "length")
+            }
+            row.update(deepmicroclass_scores(contig, predictions))
+            row.update({
+                "geNomad provirus": genomad_provirus,
+                "geNomad taxonomy": value(gt, "lineage", "taxonomy", default=value(gs, "taxonomy")),
+                "geNomad taxonomic markers": taxonomy_markers(gt),
                 "CheckV gene count": value(cv, "gene_count"),
                 "CheckV viral genes": value(cv, "viral_genes"),
                 "CheckV host genes": value(cv, "host_genes"),
@@ -151,16 +153,12 @@ def main():
                 "MIUVIG quality": value(cv, "miuvig_quality"),
                 "CheckV completeness": value(cv, "completeness"),
                 "CheckV completeness_method": value(cv, "completeness_method"),
-                "geNomad provirus": genomad_provirus,
-                "geNomad taxonomy": value(gt, "lineage", "taxonomy", default=value(gs, "taxonomy")),
-                "geNomad taxonomic markers": taxonomy_markers(gt),
                 "Contig length post correction (bp)": corrected_lengths.get(contig, "NA"),
                 "Concatemer correction (bp)": concatemer.get(contig, 0),
                 "DTR correction (bp)": dtr.get(contig, 0),
                 "Cluster representative": representative,
                 "Cluster size": size,
-            }
-            row.update(deepmicroclass_scores(contig, predictions))
+            })
             writer.writerow(row)
 
 if __name__ == "__main__":

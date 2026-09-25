@@ -91,12 +91,13 @@ rule build_mag_dataset:
 rule build_eukaryotic_mag_dataset:
     input:
         rules.final_eukaryotic_mag_dataset.output,
-        rules.representative_eukaryotic_mag_inventory.output.inventory,
+        rules.representative_eukaryotic_mag_inventory.output.inventory
+        
 rule build_binned_viral_dataset:
     input:
         rules.statistics_binned_viral_dataset.output.statistics,
-        rules.cluster_binned_viruses.output.representatives,
-        rules.cluster_binned_viruses.output.names,
+        rules.viruses_dereplicated_binned_viruses.output.fna_viruses_derep,
+        rules.viruses_dereplicated_binned_viruses.output.list_viruses_derep,
         rules.merge_viral_bins.output
 
 rule build_binned_datasets:

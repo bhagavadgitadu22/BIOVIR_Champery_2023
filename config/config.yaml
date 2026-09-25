@@ -131,6 +131,3 @@ phastyle:
 binned_viruses:
   min_viral_fraction: 0.5
   separator_length: 100
-  min_ani: 95
-  min_tcov: 85
-  min_qcov: 0

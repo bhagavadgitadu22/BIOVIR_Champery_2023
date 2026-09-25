@@ -340,6 +340,11 @@ Only viral contigs and MAGs with a minimum trimmed-mean coverage of 10 are inclu
 
 Raw bins from MetaBAT2, COMEBin, and MetaCAT are selected when the sum of the two length-weighted hard viral domain fractions exceeds 0.5. Selection does not depend on MetaWRAP acceptance. Whole bins are retained and named with assembly, binner, and original bin ID. Contigs are concatenated in source FASTA order using configurable N gaps (default 100 bp), without assuming physical adjacency. Native and joined lengths, inserted Ns, native contig N50, and a coordinate map are reported separately.
 
+Collection and N-gap joining are implemented in `collect_viral_bins.py` and
+`merge_viral_bins.py`. Snakemake rules invoke CheckV, geNomad, BLAST, the shared
+ANI scripts, and seqtk directly; `build_binned_viral_statistics.py` joins their
+results. As in the contig viral workflow, the analysis rules expect nonempty input FASTAs.
+
 CheckV and geNomad assess the joined sequences; geNomad provirus extraction is disabled to preserve whole-bin identifiers. BLAST/ANI clustering uses the existing viral clustering implementation (default ANI >=95%, target coverage >=85%, query coverage >=0%). Representatives are ranked by CheckV quality, completeness, joined length, and ID. Joined lengths, including artificial gaps, enter these tools and coverage calculations; joining is a dataset representation rather than evidence of a complete viral genome. No circular-correction stage runs on this branch. Every selected bin, including nonrepresentative members, remains in its statistics table.
 
 The bin report counts original contigs assigned uniquely to either viral class by DeepMicroClass, contigs detected by geNomad, and their intersection. Multiple geNomad provirus hits on the same parent count once. Hard fractions use native sequence lengths; counts are unweighted. The separate contig detection audit uses the requested inclusive sum-of-viral-scores threshold >=0.5 instead of hard assignment. Raw DeepMicroClass scores are reported without normalization. Its union with geNomad hits is collapsed to parent-contig IDs and annotated with the parent's taxonomy and marker count. The geNomad provirus flag indicates at least one detected provirus region in that parent.

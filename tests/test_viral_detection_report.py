@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'workflow/scripts'))
 import build_viral_detection_report as report
 import build_viral_statistics as stats
-from build_binned_viral_dataset import write_table, read_table
+from collect_viral_bins import write_table, read_table
 
 
 class ViralDetectionReport(unittest.TestCase):
@@ -28,10 +28,13 @@ class ViralDetectionReport(unittest.TestCase):
             self.assertEqual(rows['parent']['geNomad provirus'],'Yes')
             self.assertEqual(rows['parent']['geNomad taxonomic markers'],'7')
             self.assertEqual(rows['parent']['geNomad taxonomy'],'Viruses;Parent')
-            self.assertEqual(rows['genomad_only']['DeepMicroClass EukaryoteVirus'],'NA')
+            self.assertEqual(rows['genomad_only']['EukaryoteVirus'],'NA')
             self.assertEqual(rows['exact']['geNomad taxonomic markers'],'0')
             self.assertEqual(rows['both']['geNomad provirus'],'No')
-            self.assertTrue(set(stats.DMC_COLUMNS) <= set(fields))
+            self.assertTrue(set(stats.DMC_CLASSES) <= set(fields))
+            self.assertEqual(fields, report.COLUMNS)
+            self.assertNotIn("DeepMicroClass source contig", fields)
+            self.assertEqual([rows["exact"][c] for c in stats.DMC_CLASSES], ["0.5", "0.25", "0", "0", "0.25"])
 
     def test_contig_statistics_provirus_taxonomy_and_scores(self):
         from unittest.mock import patch
@@ -49,11 +52,13 @@ class ViralDetectionReport(unittest.TestCase):
                   '--genomad-taxonomy',str(p/'tax'),'--concatemer-report',str(p/'concat'),'--dtr-report',str(p/'dtr'),
                   '--clusters',str(p/'clusters'),'--output',str(p/'out'),'--deepmicroclass',str(p/'pred')]
             with patch.object(sys,'argv',argv): stats.main()
-            _, rows=read_table(p/'out')
+            fields, rows=read_table(p/'out')
+            self.assertEqual(fields, stats.COLUMNS)
+            self.assertEqual(rows[0]["DeepMicroClass source contig"], "parent")
             self.assertEqual(rows[0]['geNomad provirus'],'Yes')
             self.assertEqual(rows[0]['geNomad taxonomic markers'],'2')
             self.assertEqual(rows[0]['geNomad taxonomy'],'Viruses;Region')
-            self.assertEqual(rows[0]['DeepMicroClass ProkaryoteVirus'],'0.2')
+            self.assertEqual(rows[0]['ProkaryoteVirus'],'0.2')
 
     def test_marker_count_cannot_silently_disappear(self):
         self.assertEqual(stats.taxonomy_markers({}),0)
