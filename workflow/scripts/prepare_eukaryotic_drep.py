@@ -77,8 +77,13 @@ def prepare(args):
         unexpected = quality.keys() - selected.keys()
         summary.append((assembly, len(selected), len(selected.keys() & quality.keys()),
                         len(missing), len(unexpected)))
-        if selected.keys() != quality.keys():
+        if unexpected:
             mismatches.append(assembly)
+        # Folder mode can omit bins without an estimate, including bins with
+        # some marker genes or no predicted proteins. Keep their quality unknown.
+        for name in missing:
+            quality[name] = dict.fromkeys(QUALITY_FIELDS, "")
+            quality[name].update(Name=name, EukCC_status="Missing_result")
         for name, row in selected.items():
             if name in candidates:
                 raise ValueError(f"Duplicate MAG name: {name}")

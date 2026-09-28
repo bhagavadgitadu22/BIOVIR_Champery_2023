@@ -212,7 +212,6 @@ class EukaryoticMagTests(unittest.TestCase):
 
     def test_inconsistent_results_fail(self):
         for rows, error in [
-            ([('S_metabat2_metabat.2', 30, 0)], 'result names differ'),
             ([('other', 30, 0)], 'result names differ'),
             ([('S_metabat2_metabat.2', 30, 0)] * 2, 'Duplicate MAG name'),
             ([('S_metabat2_metabat.2', 'nan', 0)], 'Invalid quality'),
@@ -224,7 +223,7 @@ class EukaryoticMagTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     prepare(self.preparation_args(root, root/'raw'))
 
-    def test_summary_includes_samples_after_name_mismatch(self):
+    def test_missing_results_are_reported_and_excluded_from_drep(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.candidates(root)
@@ -238,11 +237,32 @@ class EukaryoticMagTests(unittest.TestCase):
             args.candidate_bins.append(root/'empty_bins')
             args.results.append(root/'empty_raw')
             output = io.StringIO()
-            with redirect_stdout(output), self.assertRaisesRegex(ValueError, 'result names differ for S'):
+            with redirect_stdout(output):
                 prepare(args)
             self.assertIn('S\t2\t1\t1\t0\n', output.getvalue())
             self.assertIn('empty\t0\t0\t0\t0\n', output.getvalue())
-            self.assertFalse(args.bins.exists())
+            rows = PIPELINE.unique_rows(PIPELINE.read_table(args.report))
+            missing = rows['S_comebin_comebin.1']
+            self.assertEqual(missing['EukCC_status'], 'Missing_result')
+            self.assertEqual(missing['Pass_QC'], 'False')
+            for field in ('Completeness', 'Contamination', 'EukCC_lineage', 'Intactness_score'):
+                self.assertEqual(missing[field], '')
+            self.assertEqual([p.stem for p in PIPELINE.fastas(args.bins)], ['S_metabat2_metabat.2'])
+            self.assertEqual([r['genome'] for r in PIPELINE.read_table(args.genome_info, ',')],
+                             ['S_metabat2_metabat.2.fa'])
+
+    def test_all_results_missing_produces_empty_drep_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.candidates(root)
+            self.folder_results(root/'raw', [])
+            args = self.preparation_args(root, root/'raw')
+            prepare(args)
+            rows = PIPELINE.read_table(args.report)
+            self.assertEqual(len(rows), 2)
+            self.assertTrue(all(row['EukCC_status'] == 'Missing_result' for row in rows))
+            self.assertEqual(PIPELINE.fastas(args.bins), [])
+            self.assertEqual(PIPELINE.read_table(args.genome_info, ','), [])
 
     def test_empty_candidate_preparation(self):
         with tempfile.TemporaryDirectory() as tmp:
