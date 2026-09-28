@@ -34,7 +34,7 @@ rule eukcc:
         """(date &&
         mkdir -p {output.work:q} &&
         if compgen -G "{input.bins}/*.fa" > /dev/null; then
-            eukcc folder --DNA --n_combine 0 --db {input.database:q} --threads {threads} --out {output.work:q} {input.bins:q}
+            eukcc folder --n_combine 0 --db {input.database:q} --threads {threads} --out {output.work:q} {input.bins:q}
         else
             printf 'bin\tcompleteness\tcontamination\tncbi_lng\n' > {output.work:q}/eukcc.csv
         fi &&

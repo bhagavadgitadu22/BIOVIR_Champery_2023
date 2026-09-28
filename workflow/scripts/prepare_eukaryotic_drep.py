@@ -14,7 +14,6 @@ def mag_name(value):
     path = Path(value)
     return path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta"} else path.name
 
-
 def read_eukcc(work):
     """Read folder-mode quality tables and explicit missing-marker results."""
     work = Path(work)
@@ -53,7 +52,6 @@ def read_eukcc(work):
                 quality.update(Name=mag_name(line.strip()), EukCC_status="No_marker_set")
                 estimates.append(quality)
     return unique_rows(estimates)
-
 
 def prepare(args):
     if not len(args.assemblies) == len(args.selections) == len(args.candidate_bins) == len(args.results):
@@ -111,7 +109,6 @@ def main():
     for key in ("completeness", "contamination"):
         parser.add_argument("--" + key, type=float, required=True)
     prepare(parser.parse_args())
-
 
 if __name__ == "__main__":
     main()

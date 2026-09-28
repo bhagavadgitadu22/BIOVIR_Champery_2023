@@ -107,7 +107,7 @@ eggnog_mapper:
 metaeuk:
   threads: 8
   # Set to an installed eukaryotic protein FASTA or MMseqs2 sequence database prefix.
-  database: "${databases_dir}/MetaEuk/reference_proteins.faa"
+  database: "${databases_dir}/mmseqs2/UniRef90"
 eukulele:
   threads: 8
   # Prepared EUKulele reference directory; e.g. EukProt or a custom freshwater reference.
