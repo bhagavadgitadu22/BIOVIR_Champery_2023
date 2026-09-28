@@ -10,13 +10,17 @@ from pathlib import Path
 
 from Bio import SeqIO
 
-source = Path(str(snakemake.input.proteins))
+protein_inputs = snakemake.input.proteins
+sources = [Path(str(path)) for path in (
+    [protein_inputs] if isinstance(protein_inputs, (str, os.PathLike)) else protein_inputs
+)]
+source = ", ".join(map(str, sources))
 destination = Path(str(snakemake.output.shards))
 maximum = int(snakemake.params.shard_count)
 if maximum < 1:
     raise ValueError("shard_count must be positive")
 
-records = list(SeqIO.parse(source, "fasta"))
+records = [record for path in sources for record in SeqIO.parse(path, "fasta")]
 if not records:
     raise ValueError(f"Protein FASTA contains no sequences: {source}")
 identifiers = [record.id for record in records]

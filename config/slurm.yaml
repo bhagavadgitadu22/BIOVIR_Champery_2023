@@ -91,6 +91,12 @@ pharokka:
   nodes: 1
   n: 1
 
+defenseFinder_mag_shard:
+  time: "01-06:00:00"
+  qos: "serial"
+  nodes: 1
+  n: 1
+
 antiDefenseFinder_virus_shard:
   time: "01-06:00:00"
   qos: "serial"

@@ -26,7 +26,7 @@ class DefenseFinderShardingTests(unittest.TestCase):
                 annotations.write("##gff-version 3\n")
                 for contig_index in range(205):
                     for protein_index in range(2):
-                        identifier = f"protein_{contig_index}_{protein_index}"
+                        identifier = f"protein_{contig_index}_CDS_{protein_index}"
                         expected.add(identifier)
                         fasta.write(f">{identifier}\n{'A' * (10 + contig_index % 17)}\n")
                         annotations.write(
@@ -52,10 +52,44 @@ class DefenseFinderShardingTests(unittest.TestCase):
             self.assertEqual(len(identifiers), 410)
             for contig_index in range(205):
                 self.assertEqual(
-                    shard_by_protein[f"protein_{contig_index}_0"],
-                    shard_by_protein[f"protein_{contig_index}_1"],
+                    shard_by_protein[f"protein_{contig_index}_CDS_0"],
+                    shard_by_protein[f"protein_{contig_index}_CDS_1"],
                 )
             self.assertEqual(len((output / "manifest.tsv").read_text().splitlines()), 101)
+
+    def test_multiple_mag_fastas_are_balanced_without_splitting_mags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            proteins = []
+            for index in range(200):
+                path = root / f"mag_{index}.faa"
+                path.write_text(
+                    f">mag_{index}_CDS_000001\n{'A' * (200 - index)}\n"
+                    f">mag_{index}_CDS_000002\nAA\n"
+                )
+                proteins.append(path)
+            output = root / "shards"
+            snakemake = SimpleNamespace(
+                input=SimpleNamespace(proteins=proteins),
+                output=SimpleNamespace(shards=output),
+                params=SimpleNamespace(shard_count=100),
+            )
+            runpy.run_path(str(SPLIT_SCRIPT), init_globals={"snakemake": snakemake})
+            with (output / "manifest.tsv").open() as handle:
+                manifest = list(csv.DictReader(handle, delimiter="\t"))
+            self.assertEqual(len(manifest), 100)
+            self.assertEqual({int(row["residues"]) for row in manifest}, {205})
+            seen = set()
+            for path in output.glob("*.faa"):
+                ids = [line[1:] for line in path.read_text().splitlines() if line.startswith(">")]
+                self.assertEqual(len(ids), 4)
+                for identifier in ids:
+                    mag = identifier.rsplit("_CDS_", 1)[0]
+                    self.assertIn(f"{mag}_CDS_000001", ids)
+                    self.assertIn(f"{mag}_CDS_000002", ids)
+                    self.assertNotIn(identifier, seen)
+                    seen.add(identifier)
+            self.assertEqual(len(seen), 400)
 
     def test_merge_preserves_native_system_ids(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -71,7 +105,7 @@ class DefenseFinderShardingTests(unittest.TestCase):
                     writer.writerow({"hit_id": f"protein_{chunk}", "sys_id": f"contig_{chunk}_system_1"})
                 paths.append(path)
             output = root / "combined.tsv"
-            COMBINE.combine(paths, output)
+            COMBINE.stage_combined(paths, output).replace(output)
             with output.open(newline="") as handle:
                 rows = list(csv.DictReader(handle, delimiter="\t"))
             self.assertEqual(list(rows[0]), ["hit_id", "sys_id"])
@@ -94,7 +128,7 @@ class DefenseFinderShardingTests(unittest.TestCase):
                     writer.writerow({"sys_id": "duplicated_system", "type": "RM"})
                 paths.append(path)
             with self.assertRaisesRegex(ValueError, "occurs in shards 000 and 001"):
-                COMBINE.combine(paths, root / "combined.tsv")
+                COMBINE.stage_combined(paths, root / "combined.tsv")
 
 
 if __name__ == "__main__":

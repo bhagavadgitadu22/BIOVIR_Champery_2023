@@ -269,6 +269,9 @@ contigs with no genes.
 eggNOG-mapper annotates both protein sets with DIAMOND. Its annotation columns
 are retained as `eggnog_*` CDS qualifiers; descriptions provide `product`.
 DefenseFinder uses the same protein IDs and enriches these GFFs for theBIGbam.
+MAG proteins are split into up to 100 nonempty shards balanced by total amino-acid
+count, keeping all proteins from each MAG together. Shard results are validated
+and combined into the MAG-wide systems and genes tables.
 The configured eggNOG database directory and MetaEuk protein reference must be
 installed before running `mag_analysis`; the example paths are not downloaded
 automatically.

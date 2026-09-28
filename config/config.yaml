@@ -124,6 +124,7 @@ grodon:
   revision: "caf67cf2bc2503d1d90c8b198c986f3d0e8b43d8"
 defensefinder:
   threads: 4
+  shards: 100
 pharokka:
   threads: 20
   database: "${databases_dir}/pharokka_db"
