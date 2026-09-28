@@ -194,32 +194,32 @@ phastyle_install:
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=50G"
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
 
 phastyle:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=50G"
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
 
 empathi_install:
   time: "00-10:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=50G"
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
 
 empathi:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=50G"
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
 
 sublyme:
   time: "02-00:00:00"
   qos: "normal"
   nodes: 1
   n: 1
-  extra: "--partition=l40s --gres=gpu:1 --mem=50G"
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
