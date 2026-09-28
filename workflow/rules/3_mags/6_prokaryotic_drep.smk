@@ -60,14 +60,3 @@ checkpoint representative_mag_inventory:
         """(date && python scripts/build_mag_inventory.py \
             --bins {input.bins:q} \
             --output {output.inventory:q} && date) &> {log:q}"""
-
-def representative_mag_paths():
-    """Return native FASTA paths after the generated directory is inventoried."""
-    import csv
-    inventory = checkpoints.representative_mag_inventory.get().output.inventory
-    with open(inventory) as handle:
-        return {row["MAG"]: row["FASTA"] for row in csv.DictReader(handle, delimiter="\t")}
-
-def representative_mag_ids():
-    """Return representative MAG IDs in deterministic inventory order."""
-    return list(representative_mag_paths())

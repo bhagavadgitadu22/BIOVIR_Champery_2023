@@ -101,7 +101,9 @@ snakemake --use-conda --cores 16 build_eukaryotic_mag_dataset
 
 This target assesses intact raw bins with contigs missing from MetaWRAP's selected
 bins and a length-weighted DeepMicroClass Eukaryote fraction strictly above 50%.
-EukCC completeness must be at least 30% and contamination strictly below 10%.
+EukCC runs once per assembly; assessed bins are pooled for dRep filtering.
+Completeness must be at least 30%, contamination at most 10%, and genome length
+at least 50 kb, matching the prokaryotic dRep length cutoff.
 MAGs with 30–<50% completeness are retained as partial genomes.
 Thresholds live under `eukaryotic_mags`; similarity settings under `eukaryotic_drep`.
 Eukaryotic MAG IDs use `<sample>_<binner>_<original_bin_ID>` throughout assessment,

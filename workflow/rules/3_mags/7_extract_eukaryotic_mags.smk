@@ -20,56 +20,44 @@ rule extract_eukaryotic_candidates:
             --domain-report {input.domain_report:q} --min-eukaryote-fraction {params.min_eukaryote_fraction} \
             --policy {params.policy:q} --bins {output.bins:q} --report {output.report:q} > {log:q} 2>&1"""
 
-checkpoint eukaryotic_candidate_inventory:
+rule eukcc:
     input:
-        reports=expand(rules.extract_eukaryotic_candidates.output.report, assembly=SAMPLES_MAG),
-        bins=expand(rules.extract_eukaryotic_candidates.output.bins, assembly=SAMPLES_MAG)
-    output:
-        inventory=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidate_inventory.tsv"),
-        report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidate_selection.tsv")
-    log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "candidate_inventory.log")
-    shell:
-        """python scripts/collect_eukaryotic_candidates.py --reports {input.reports:q} \
-            --inventory {output.inventory:q} --report {output.report:q} > {log:q} 2>&1"""
-
-def eukaryotic_candidate_paths():
-    import csv
-    inventory = checkpoints.eukaryotic_candidate_inventory.get().output.inventory
-    with open(inventory) as handle:
-        return {row["Name"]: row["FASTA"] for row in csv.DictReader(handle, delimiter="\t")}
-
-rule eukcc_per_mag:
-    input:
-        fasta=lambda wildcards: eukaryotic_candidate_paths()[wildcards.mag],
+        bins=rules.extract_eukaryotic_candidates.output.bins,
         database=config["eukcc"]["database"]
     output:
-        work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{mag}", "raw"))
+        work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{assembly}", "raw"))
     conda: os.path.join(ENV_DIR, "eukcc.yaml")
     threads: config["eukcc"]["threads"]
-    log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{mag}.log")
+    log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{assembly}.log")
+    # Assess the original candidates without generating merged bins.
     shell:
-        """(date && 
-        eukcc single --DNA --db {input.database} --threads {threads} --out {output.work:q} {input.fasta:q} &&
+        """(date &&
+        mkdir -p {output.work:q} &&
+        if compgen -G "{input.bins}/*.fa" > /dev/null; then
+            eukcc folder --DNA --n_combine 0 --db {input.database:q} --threads {threads} --out {output.work:q} {input.bins:q}
+        else
+            printf 'bin\tcompleteness\tcontamination\tncbi_lng\n' > {output.work:q}/eukcc.csv
+        fi &&
         date) &> {log}
         """
 
-def eukaryotic_result_directories(wildcards):
-    return expand(rules.eukcc_per_mag.output.work, mag=sorted(eukaryotic_candidate_paths()))
-
 rule prepare_eukaryotic_drep:
     input:
-        inventory=rules.eukaryotic_candidate_inventory.output.inventory,
-        results=eukaryotic_result_directories
+        selections=expand(rules.extract_eukaryotic_candidates.output.report, assembly=SAMPLES_MAG),
+        candidate_bins=expand(rules.extract_eukaryotic_candidates.output.bins, assembly=SAMPLES_MAG),
+        results=expand(rules.eukcc.output.work, assembly=SAMPLES_MAG)
     output:
-        bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "passing_bins")),
+        bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "all_assessed_bins")),
         report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "EukCC_report.tsv"),
         genome_info=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "qc", "drep_genome_info.csv")
     params:
+        assemblies=SAMPLES_MAG,
         completeness=config["eukaryotic_mags"]["completeness"],
         contamination=config["eukaryotic_mags"]["contamination"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "prepare_drep.log")
     shell:
-        """python scripts/prepare_eukaryotic_drep.py --inventory {input.inventory:q} --results {input.results:q} \
+        """python scripts/prepare_eukaryotic_drep.py --assemblies {params.assemblies:q} --selections {input.selections:q} \
+            --candidate-bins {input.candidate_bins:q} --results {input.results:q} \
             --completeness {params.completeness} --contamination {params.contamination} \
             --bins {output.bins:q} --report {output.report:q} --genome-info {output.genome_info:q} > {log:q} 2>&1"""
 
@@ -90,11 +78,10 @@ rule eukaryotic_dRep:
     shell:
         """
         (date &&
-        dRep dereplicate {output.work} -p {threads} \
-            -comp {params.completeness} -con {params.contamination} \
-            -sa {params.ani} -nc {params.coverage} \
-            -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
-            --genomeInfo {input.genome_info} -g {input.bins}/*.fa &&
+        python scripts/run_eukaryotic_drep.py --work {output.work:q} --threads {threads} \
+            --completeness {params.completeness} --contamination {params.contamination} \
+            --ani {params.ani} --coverage {params.coverage} \
+            --genome-info {input.genome_info:q} --bins {input.bins:q} &&
         date) &> {log}
         """
 

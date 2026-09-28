@@ -63,7 +63,7 @@ eukaryotic_mags:
   completeness: 30
   contamination: 10  # Strict upper bound (<), unlike dRep's inclusive bound.
 eukcc:
-  threads: 8
+  threads: 12
   database: "${databases_dir}/EukCC/eukcc2_db_ver_1.1"
 eukaryotic_drep:
   threads: 20
@@ -103,7 +103,7 @@ thebigbam_calculate:
 eggnog_mapper:
   threads: 4
   # eggNOG-mapper v2 data directory (eggnog.db, eggnog.taxa.db, eggnog_proteins.dmnd).
-  database: "${databases_dir}/eggnog_mapper"
+  database: "${databases_dir}/eggnog-mapper-3/"
 metaeuk:
   threads: 8
   # Set to an installed eukaryotic protein FASTA or MMseqs2 sequence database prefix.

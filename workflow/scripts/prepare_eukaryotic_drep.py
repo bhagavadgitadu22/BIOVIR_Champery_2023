@@ -1,41 +1,83 @@
 #!/usr/bin/env python3
-"""Read native EukCC results, apply quality thresholds, and prepare dRep inputs."""
+"""Collect per-assembly EukCC results and prepare unfiltered dRep inputs."""
 import argparse
 import math
 from pathlib import Path
 import shutil
 from extract_eukaryotic_candidates import (SELECTION_FIELDS, read_table, write_table,
-    unique_rows, fasta_lengths, empty_output_directory)
+    unique_rows, fastas, fasta_lengths, empty_output_directory)
 
 QUALITY_FIELDS = ["Name", "Completeness", "Contamination", "EukCC_lineage", "EukCC_status"]
 QC_FIELDS = SELECTION_FIELDS + QUALITY_FIELDS[1:] + ["N50", "Intactness_score", "Pass_QC"]
+
+def mag_name(value):
+    path = Path(value)
+    return path.stem if path.suffix.lower() in {".fa", ".fna", ".fasta"} else path.name
+
+
 def read_eukcc(work):
+    """Read folder-mode quality tables and explicit missing-marker results."""
     work = Path(work)
-    name = work.parent.name
-    code = int((work / "exit_code.txt").read_text().strip())
-    status = {0: "Assessed", 201: "No_marker_set", 204: "No_proteins"}[code]
-    quality = dict.fromkeys(QUALITY_FIELDS, "")
-    quality.update(Name=name, EukCC_status=status)
-    if code:
-        return quality
     result_files = [p for p in (work / "eukcc.tsv", work / "eukcc.csv") if p.is_file()]
     if len(result_files) != 1:
         raise ValueError(f"Expected one EukCC result table in {work}")
-    with result_files[0].open() as handle:
-        delimiter = "\t" if "\t" in handle.readline() else ","
-    rows = read_table(result_files[0], delimiter)
-    if len(rows) != 1 or Path(rows[0]["fasta"]).stem != name:
-        raise ValueError(f"EukCC result does not match candidate {name}")
-    row = rows[0]
-    quality.update(Completeness=float(row["completeness"]), Contamination=float(row["contamination"]),
-                   EukCC_lineage=row.get("ncbi_lng", ""))
-    return quality
+    estimates = []
+    for path, status in [(result_files[0], "Assessed"), (work / "bad_quality.csv", "Low_marker_support")]:
+        if not path.is_file():
+            continue
+        with path.open() as handle:
+            header = handle.readline().strip()
+        delimiter = "\t" if "\t" in header else ","
+        columns = header.split(delimiter)
+        name_column = "bin" if "bin" in columns else "fasta"
+        if not {name_column, "completeness", "contamination"} <= set(columns):
+            raise ValueError(f"Invalid EukCC report columns in {path}")
+        for row in read_table(path, delimiter):
+            name = mag_name(row[name_column])
+            quality = dict.fromkeys(QUALITY_FIELDS, "")
+            quality.update(Name=name, EukCC_status=status, EukCC_lineage=row.get("ncbi_lng", ""))
+            values = [row[k].strip() for k in ("completeness", "contamination")]
+            if all(v.lower() in {"", "na", "none"} for v in values):
+                quality["EukCC_status"] = "Not_assessed"
+            else:
+                comp, cont = map(float, values)
+                if not all(math.isfinite(x) and x >= 0 for x in (comp, cont)) or comp > 100:
+                    raise ValueError(f"Invalid quality values for {name}")
+                quality.update(Completeness=comp, Contamination=cont)
+            estimates.append(quality)
+    missing = work / "missing_marker_genes.txt"
+    if missing.is_file():
+        for line in missing.read_text().splitlines():
+            if line.strip():
+                quality = dict.fromkeys(QUALITY_FIELDS, "")
+                quality.update(Name=mag_name(line.strip()), EukCC_status="No_marker_set")
+                estimates.append(quality)
+    return unique_rows(estimates)
+
 
 def prepare(args):
-    candidates = unique_rows(read_table(args.inventory))
-    estimates = unique_rows(read_eukcc(path) for path in args.results)
-    if candidates.keys() != estimates.keys():
-        raise ValueError("Candidate inventory and EukCC result names differ")
+    if not len(args.assemblies) == len(args.selections) == len(args.candidate_bins) == len(args.results):
+        raise ValueError("Expected one selection, bin directory and EukCC directory per assembly")
+    candidates, estimates = {}, {}
+    for assembly, selection, bins, work in zip(args.assemblies, args.selections, args.candidate_bins, args.results):
+        selected = unique_rows(row for row in read_table(selection) if row["Candidate"] == "True")
+        if any(row["Assembly"] != assembly for row in selected.values()):
+            raise ValueError(f"Selection assembly mismatch: {assembly}")
+        paths = fastas(bins)
+        files = {p.stem: p for p in paths}
+        if len(files) != len(paths):
+            raise ValueError(f"Duplicate candidate FASTA names for {assembly}")
+        if selected.keys() != files.keys():
+            raise ValueError(f"Candidate selection and FASTAs differ for {assembly}")
+        quality = read_eukcc(work)
+        if selected.keys() != quality.keys():
+            raise ValueError(f"Candidate selection and EukCC result names differ for {assembly}")
+        for name, row in selected.items():
+            if name in candidates:
+                raise ValueError(f"Duplicate MAG name: {name}")
+            row["FASTA"] = str(files[name].resolve())
+            candidates[name] = row
+        estimates.update(quality)
     rows, genome_info = [], []
     destination = empty_output_directory(args.bins)
     for name in sorted(candidates):
@@ -50,13 +92,11 @@ def prepare(args):
         passed, score = False, ""
         if row["EukCC_status"] == "Assessed":
             comp, cont = float(row["Completeness"]), float(row["Contamination"])
-            if not all(math.isfinite(x) and x >= 0 for x in (comp, cont)) or comp > 100:
-                raise ValueError(f"Invalid quality values for {name}")
-            passed = comp >= args.completeness and cont < args.contamination
+            passed = comp >= args.completeness and cont <= args.contamination
             score = f"{comp - 5 * cont + 0.5 * math.log10(n50):.6f}"
-            if passed:
-                shutil.copy2(row["FASTA"], destination / f"{name}.fa")
-                genome_info.append({"genome": f"{name}.fa", "completeness": comp, "contamination": cont})
+            # dRep applies the thresholds; retain every assessed genome here.
+            shutil.copy2(row["FASTA"], destination / f"{name}.fa")
+            genome_info.append({"genome": f"{name}.fa", "completeness": comp, "contamination": cont})
         row.update(N50=n50, Intactness_score=score, Pass_QC=str(passed))
         rows.append(row)
     write_table(args.report, QC_FIELDS, rows)
@@ -64,9 +104,10 @@ def prepare(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("inventory", "bins", "report", "genome-info"):
+    for key in ("bins", "report", "genome-info"):
         parser.add_argument("--" + key, required=True)
-    parser.add_argument("--results", nargs="*", default=[])
+    for key in ("assemblies", "selections", "candidate-bins", "results"):
+        parser.add_argument("--" + key, nargs="*", default=[])
     for key in ("completeness", "contamination"):
         parser.add_argument("--" + key, type=float, required=True)
     prepare(parser.parse_args())

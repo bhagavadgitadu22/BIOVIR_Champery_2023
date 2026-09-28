@@ -18,9 +18,6 @@ def finalize(args):
         if name not in qc or qc[name]["Pass_QC"] != "True":
             raise ValueError(f"Clustered MAG did not pass EukCC QC: {name}")
         clusters[name] = row["secondary_cluster"]
-    passing = {name for name, row in qc.items() if row["Pass_QC"] == "True"}
-    if passing != clusters.keys():
-        raise ValueError("Not all EukCC-passing MAGs appear in dRep clusters")
     winners = {p.stem: p for p in fastas(Path(args.drep) / "dereplicated_genomes")}
     representative_by_cluster = {}
     for name in winners:
@@ -39,7 +36,8 @@ def finalize(args):
                    Cluster_representative=representative_by_cluster.get(cluster, ""),
                    Cluster_size=sizes[cluster] if cluster else "",
                    Representation="Representative" if name in winners else
-                   "Cluster_member" if cluster else "Filtered_by_EukCC")
+                   "Cluster_member" if cluster else
+                   "Filtered_by_dRep" if qc[name]["EukCC_status"] == "Assessed" else "Filtered_by_EukCC")
         all_rows.append(row)
         if name in winners:
             shutil.copy2(winners[name], destination / f"{name}.fa")

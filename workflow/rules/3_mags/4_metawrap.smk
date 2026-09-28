@@ -1,11 +1,6 @@
-# Match the selected-bin directory created by MetaWRAP for these thresholds.
-METAWRAP_REFINED_BINS = os.path.join(
-    RESULTS_DIR, "bins/{assembly}/metawrap",
-    f"metawrap_{config['metawrap']['completeness']}_{config['metawrap']['contamination']}_bins",
-)
 
 rule metawrap_all:
-    input: expand(METAWRAP_REFINED_BINS, assembly=SAMPLES_MAG)
+    input: expand(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap", "metawrap_{config['metawrap']['completeness']}_{config['metawrap']['contamination']}_bins"), assembly=SAMPLES_MAG)
 
 # using a fork of metawrap allowing the use of checkM2: https://github.com/masalgar/metaWRAP
 # preparing metawrap
@@ -56,7 +51,7 @@ rule metawrap_refinement:
         checkm2=rules.install_metawrap_checkm2_env.output.checkm2,
         mamba=rules.install_metawrap_checkm2_env.output.mamba
     output:
-        bins=directory(METAWRAP_REFINED_BINS)
+        bins=directory(os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap", "metawrap_{config['metawrap']['completeness']}_{config['metawrap']['contamination']}_bins"))
     params:
         outdir=os.path.join(RESULTS_DIR, "bins/{assembly}/metawrap"),
         completeness=config["metawrap"]["completeness"],

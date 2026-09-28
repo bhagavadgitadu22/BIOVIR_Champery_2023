@@ -175,28 +175,31 @@ binner is `metabat2`, `comebin`, or `metacat`. This distinguishes identically
 named raw bins from different binners. Dotted IDs and the full original bin name
 are preserved; duplicate IDs within a binner cause an error. Prokaryotic MAGs
 retain `<assembly>_<original_bin_ID>` because they come from MetaWRAP outputs.
-EukCC assesses each bin
-independently, without merging. Expected missing-marker or no-protein outcomes
-are recorded as unassessed; unexpected tool failures stop the job.
-EukCC and dRep run directly in their Snakemake rules. Candidate extraction,
-collection, QC preparation, and final reporting each have a dedicated Python
-script. Preparation reads the native EukCC result tables and the recorded exit
-code in each bin's `raw/` directory; no per-bin normalized `quality.tsv` is created.
+EukCC runs in folder mode once per assembly, with bin merging disabled. The
+preparation step joins each assembly's selection report, candidate FASTAs, and
+native EukCC results (`eukcc.csv` or `eukcc.tsv`). Missing-marker and unassessed
+bins remain in the report without invented quality scores; estimates from
+`bad_quality.csv` are recorded as low marker support and excluded from dRep.
+Unexpected tool failures or unmatched candidate/result names stop the job.
+All assessed bins are pooled in `qc/all_assessed_bins`, including those below
+the configured quality thresholds, and their scores are supplied through dRep
+`--genomeInfo`. CheckM is not run for these genomes. No per-bin inventory or
+recorded exit-code files are required.
 
 Candidates must satisfy EukCC completeness >= `eukaryotic_mags.completeness`
-and contamination < `eukaryotic_mags.contamination` (defaults: 30 and 10).
+and contamination <= `eukaryotic_mags.contamination` (defaults: 30 and 10).
 This retains partial eukaryotic MAGs with 30–<50% completeness; these do not meet
 the 50% completeness threshold used for the medium-quality subset.
-Filtering is explicit because dRep's contamination limit is inclusive. EukCC
-scores are supplied as dRep `--genomeInfo`; CheckM is not run for these genomes.
+dRep applies these inclusive thresholds, as in the prokaryotic branch.
 Separate `eukaryotic_drep` settings default to 95% ANI and 30% overlap. They are
 operational similarity thresholds, not universal eukaryotic species boundaries.
 Representative scoring uses completeness - 5 × contamination + 0.5 × log10(N50),
-as in the prokaryotic branch. The dRep minimum-length filter is disabled so no
-extra length cutoff is applied beyond candidate selection and EukCC QC.
+as in the prokaryotic branch. The same default dRep minimum length of 50 kb
+also applies. `Pass_QC` describes EukCC quality thresholds; an assessed bin
+excluded by dRep is labeled `Filtered_by_dRep` in the final report.
 
-Outputs live under `<results_dir>/bins/eukaryotic/`. `candidate_selection.tsv`
-records all raw bins; `qc/EukCC_report.tsv` records all assessed or unassessed
+Outputs live under `<results_dir>/bins/eukaryotic/`. `candidates/{assembly}/selection.tsv`
+records all raw bins per assembly; `qc/EukCC_report.tsv` records all assessed or unassessed
 candidates. `<results_dir>/bins/final_mag_dataset/` contains `finalEukaryoticBins`
 and the all-candidate `final_eukaryotic_MAG_report.tsv`. The separate
 `representative_eukaryotic_mag_inventory` checkpoint writes MAG IDs and FASTA
