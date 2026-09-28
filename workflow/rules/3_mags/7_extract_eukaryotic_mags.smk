@@ -7,8 +7,8 @@ rule extract_eukaryotic_candidates:
         metacat=rules.metacat_bins_only.output.folder,
         domain_report=rules.bin_domain_report_per_assembly.output
     output:
-        bins=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidates", "{assembly}", "bins")),
-        report=os.path.join(RESULTS_DIR, "bins", "eukaryotic", "candidates", "{assembly}", "selection.tsv")
+        bins=directory(os.path.join(RESULTS_DIR, "bins",  "{assembly}", "eukaryotic", "bins")),
+        report=os.path.join(RESULTS_DIR, "bins", "{assembly}", "eukaryotic", "selection.tsv")
     params:
         policy=config["eukaryotic_mags"]["candidate_policy"],
         min_eukaryote_fraction=config["eukaryotic_mags"]["min_eukaryote_fraction"]
@@ -25,7 +25,7 @@ rule eukcc:
         bins=rules.extract_eukaryotic_candidates.output.bins,
         database=config["eukcc"]["database"]
     output:
-        work=directory(os.path.join(RESULTS_DIR, "bins", "eukaryotic", "eukcc", "{assembly}", "raw"))
+        work=directory(os.path.join(RESULTS_DIR, "bins", "{assembly}", "eukcc", "raw"))
     conda: os.path.join(ENV_DIR, "eukcc.yaml")
     threads: config["eukcc"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{assembly}.log")
