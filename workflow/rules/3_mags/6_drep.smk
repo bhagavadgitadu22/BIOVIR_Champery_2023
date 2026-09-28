@@ -15,8 +15,7 @@ rule dRep:
         work=directory(os.path.join(RESULTS_DIR, "bins", "dRep"))
     conda: os.path.join(ENV_DIR, "binning_drep.yaml")
     log:
-        out=os.path.join(RESULTS_DIR, "logs/drep/drep.out.log"),
-        err=os.path.join(RESULTS_DIR, "logs/drep/drep.err.log")
+        os.path.join(RESULTS_DIR, "logs/drep/drep.log")
     params:
         completeness=config["metawrap"]["completeness"],
         contamination=config["metawrap"]["contamination"],
@@ -32,7 +31,7 @@ rule dRep:
             -sa {params.ani} -nc {params.coverage} \
             -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
             --genomeInfo {input.genome_info} -g {input.bins}/*.fa &&
-        date) 2> {log.err} > {log.out}
+        date) &> {log}
         """
 
 rule final_mag_datasets:

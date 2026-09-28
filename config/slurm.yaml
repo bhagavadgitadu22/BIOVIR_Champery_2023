@@ -42,12 +42,6 @@ dRep:
   nodes: 1
   n: 1
 
-eukcc_per_mag:
-  time: "01-06:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
 eukaryotic_dRep:
   time: "02-00:00:00"
   qos: "serial"

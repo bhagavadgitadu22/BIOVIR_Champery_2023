@@ -48,18 +48,9 @@ rule eukcc_per_mag:
     threads: config["eukcc"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "eukcc_{mag}.log")
     shell:
-        r"""
-        (
-        rm -rf {output.work:q}
-        mkdir -p {output.work:q}
-        status=0
-        eukcc single --DNA --db {input.database:q} --threads {threads} \
-            --out {output.work:q} {input.fasta:q} || status=$?
-        case "$status" in
-            0|201|204) printf '%s\n' "$status" > {output.work:q}/exit_code.txt ;;
-            *) exit "$status" ;;
-        esac
-        ) > {log:q} 2>&1
+        """(date && 
+        eukcc single --DNA --db {input.database} --threads {threads} --out {output.work:q} {input.fasta:q} &&
+        date) &> {log}
         """
 
 def eukaryotic_result_directories(wildcards):
@@ -97,32 +88,14 @@ rule eukaryotic_dRep:
     threads: config["eukaryotic_drep"]["threads"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "drep.log")
     shell:
-        r"""
-        (
-        rm -rf {output.work:q}
-        mkdir -p {output.work:q}
-        shopt -s nullglob
-        genomes=({input.bins:q}/*.fa)
-        count=${{#genomes[@]}}
-        if [ "$count" -gt 1 ]; then
-            dRep dereplicate {output.work:q} -p {threads} \
-                -comp {params.completeness} -con {params.contamination} -l 0 \
-                -sa {params.ani} -nc {params.coverage} \
-                -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
-                --genomeInfo {input.genome_info:q} -g "${{genomes[@]}}"
-            mode=dRep
-        else
-            mkdir -p {output.work:q}/data_tables {output.work:q}/dereplicated_genomes
-            printf 'genome,secondary_cluster\n' > {output.work:q}/data_tables/Cdb.csv
-            mode=empty
-            if [ "$count" -eq 1 ]; then
-                cp "${{genomes[0]}}" {output.work:q}/dereplicated_genomes/
-                printf '%s,1_1\n' "$(basename "${{genomes[0]}}")" >> {output.work:q}/data_tables/Cdb.csv
-                mode=singleton
-            fi
-        fi
-        printf 'Input_count\tMode\n%s\t%s\n' "$count" "$mode" > {output.work:q}/run_status.tsv
-        ) > {log:q} 2>&1
+        """
+        (date &&
+        dRep dereplicate {output.work} -p {threads} \
+            -comp {params.completeness} -con {params.contamination} \
+            -sa {params.ani} -nc {params.coverage} \
+            -comW 1 -conW 5 -strW 0 -N50W 0.5 -sizeW 0 -centW 0 \
+            --genomeInfo {input.genome_info} -g {input.bins}/*.fa &&
+        date) &> {log}
         """
 
 rule final_eukaryotic_mag_dataset:
