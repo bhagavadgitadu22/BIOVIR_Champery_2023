@@ -4,6 +4,7 @@ import argparse
 import math
 from pathlib import Path
 import shutil
+import sys
 from extract_eukaryotic_candidates import (SELECTION_FIELDS, read_table, write_table,
     unique_rows, fastas, fasta_lengths, empty_output_directory)
 
@@ -60,6 +61,7 @@ def prepare(args):
     if not len(args.assemblies) == len(args.selections) == len(args.candidate_bins) == len(args.results):
         raise ValueError("Expected one selection, bin directory and EukCC directory per assembly")
     candidates, estimates = {}, {}
+    summary, mismatches = [], []
     for assembly, selection, bins, work in zip(args.assemblies, args.selections, args.candidate_bins, args.results):
         selected = unique_rows(row for row in read_table(selection) if row["Candidate"] == "True")
         if any(row["Assembly"] != assembly for row in selected.values()):
@@ -71,14 +73,26 @@ def prepare(args):
         if selected.keys() != files.keys():
             raise ValueError(f"Candidate selection and FASTAs differ for {assembly}")
         quality = read_eukcc(work)
+        missing = selected.keys() - quality.keys()
+        unexpected = quality.keys() - selected.keys()
+        summary.append((assembly, len(selected), len(selected.keys() & quality.keys()),
+                        len(missing), len(unexpected)))
         if selected.keys() != quality.keys():
-            raise ValueError(f"Candidate selection and EukCC result names differ for {assembly}")
+            mismatches.append(assembly)
         for name, row in selected.items():
             if name in candidates:
                 raise ValueError(f"Duplicate MAG name: {name}")
             row["FASTA"] = str(files[name].resolve())
             candidates[name] = row
         estimates.update(quality)
+    print("EukCC result summary (Missing_bins = candidates absent from all EukCC reports):")
+    print("Assembly\tCandidate_bins\tReported_bins\tMissing_bins\tUnexpected_bins")
+    for counts in summary:
+        print("\t".join(map(str, counts)))
+    # Flush the summary before a traceback when stdout and stderr share a log.
+    sys.stdout.flush()
+    if mismatches:
+        raise ValueError("Candidate selection and EukCC result names differ for " + ", ".join(mismatches))
     rows, genome_info = [], []
     destination = empty_output_directory(args.bins)
     for name in sorted(candidates):

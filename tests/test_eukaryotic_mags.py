@@ -1,6 +1,8 @@
 """Test rejected-bin recovery and EukCC/dRep handoffs without external databases."""
 
 import os
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 import shutil
 import subprocess
@@ -221,6 +223,26 @@ class EukaryoticMagTests(unittest.TestCase):
                 self.folder_results(root/'raw', rows)
                 with self.assertRaisesRegex(ValueError, error):
                     prepare(self.preparation_args(root, root/'raw'))
+
+    def test_summary_includes_samples_after_name_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.candidates(root)
+            self.folder_results(root/'raw', [('S_metabat2_metabat.2', 30, 0)])
+            args = self.preparation_args(root, root/'raw')
+            PIPELINE.write_table(root/'empty.tsv', PIPELINE.SELECTION_FIELDS, [])
+            (root/'empty_bins').mkdir()
+            self.folder_results(root/'empty_raw', [])
+            args.assemblies.append('empty')
+            args.selections.append(root/'empty.tsv')
+            args.candidate_bins.append(root/'empty_bins')
+            args.results.append(root/'empty_raw')
+            output = io.StringIO()
+            with redirect_stdout(output), self.assertRaisesRegex(ValueError, 'result names differ for S'):
+                prepare(args)
+            self.assertIn('S\t2\t1\t1\t0\n', output.getvalue())
+            self.assertIn('empty\t0\t0\t0\t0\n', output.getvalue())
+            self.assertFalse(args.bins.exists())
 
     def test_empty_candidate_preparation(self):
         with tempfile.TemporaryDirectory() as tmp:
