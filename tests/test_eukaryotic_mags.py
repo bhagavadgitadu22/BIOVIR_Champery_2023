@@ -122,6 +122,21 @@ class EukaryoticMagTests(unittest.TestCase):
             self.assertEqual(result['S_comebin_bin.1']['EukCC_status'], 'No_marker_set')
             self.assertEqual(result['S_comebin_bin.1']['Completeness'], '')
 
+    def test_missing_marker_header_does_not_create_extra_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.candidates(root)
+            work = root / 'raw'
+            self.folder_results(work, [('S_metabat2_metabat.2.fa', 9.94, 0)])
+            (work/'missing_marker_genes.txt').write_text('bin\nS_comebin_comebin.1.fa\n')
+            args = self.preparation_args(root, work)
+            prepare(args)
+            rows = PIPELINE.unique_rows(PIPELINE.read_table(args.report))
+            self.assertEqual(set(rows), {'S_metabat2_metabat.2', 'S_comebin_comebin.1'})
+            self.assertEqual(rows['S_comebin_comebin.1']['EukCC_status'], 'No_marker_set')
+            self.assertEqual(rows['S_comebin_comebin.1']['Pass_QC'], 'False')
+            self.assertEqual([p.stem for p in PIPELINE.fastas(args.bins)], ['S_metabat2_metabat.2'])
+
     def test_quality_thresholds_do_not_filter_preparation(self):
         for contamination, passed in ((9.999, True), (10, True), (10.001, False)):
             with self.subTest(contamination=contamination), tempfile.TemporaryDirectory() as tmp:

@@ -46,11 +46,14 @@ def read_eukcc(work):
             estimates.append(quality)
     missing = work / "missing_marker_genes.txt"
     if missing.is_file():
-        for line in missing.read_text().splitlines():
-            if line.strip():
-                quality = dict.fromkeys(QUALITY_FIELDS, "")
-                quality.update(Name=mag_name(line.strip()), EukCC_status="No_marker_set")
-                estimates.append(quality)
+        names = [line.strip() for line in missing.read_text().splitlines() if line.strip()]
+        # EukCC may include a column header; also support older headerless lists.
+        if names and names[0] == "bin":
+            names = names[1:]
+        for name in names:
+            quality = dict.fromkeys(QUALITY_FIELDS, "")
+            quality.update(Name=mag_name(name), EukCC_status="No_marker_set")
+            estimates.append(quality)
     return unique_rows(estimates)
 
 def prepare(args):
