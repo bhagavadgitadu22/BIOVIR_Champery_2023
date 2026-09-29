@@ -49,12 +49,12 @@ rule final_mag_datasets:
     script:
         "../../scripts/build_final_mag_datasets.py"
 
-checkpoint representative_mag_inventory:
+checkpoint representative_prokaryotic_mag_inventory:
     input:
         bins=rules.final_mag_datasets.output.representatives
     output:
-        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "representative_MAG_inventory.tsv")
-    log: os.path.join(RESULTS_DIR, "logs", "representative_mag_inventory.log")
+        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "representative_prokaryotic_MAG_inventory.tsv")
+    log: os.path.join(RESULTS_DIR, "logs", "representative_prokaryotic_MAG_inventory.log")
     message: "Validating and inventorying representative MAG FASTAs"
     shell:
         """(date && python scripts/build_mag_inventory.py \

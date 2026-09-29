@@ -1,7 +1,7 @@
 # Both final representative sets drive MAG analysis; iPHoP keeps its prokaryotic input.
 checkpoint combined_mag_inventory:
     input:
-        prokaryotic=rules.representative_mag_inventory.output.inventory,
+        prokaryotic=rules.representative_prokaryotic_mag_inventory.output.inventory,
         eukaryotic=rules.representative_eukaryotic_mag_inventory.output.inventory
     output:
         inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "combined", "representative_MAG_inventory.tsv"),

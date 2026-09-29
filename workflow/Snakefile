@@ -86,7 +86,7 @@ rule build_assemblies:
 rule build_mag_dataset:
     input:
         rules.final_mag_datasets.output,
-        rules.representative_mag_inventory.output.inventory
+        rules.representative_prokaryotic_mag_inventory.output.inventory
 
 rule build_eukaryotic_mag_dataset:
     input:
@@ -175,7 +175,8 @@ rule create_output_manifest:
         prokaryotic_taxonomy=rules.prokaryotic_mag_taxonomy.output.taxonomy,
         eukaryotic_taxonomy=rules.eukaryotic_mag_taxonomy.output.taxonomy,
         mag_representatives=rules.final_mag_datasets.output.representatives,
-        mag_inventory=rules.representative_mag_inventory.output.inventory,
+        prokaryotic_inventory=rules.representative_prokaryotic_mag_inventory.output.inventory,
+        eukaryotic_inventory=rules.representative_eukaryotic_mag_inventory.output.inventory,
         combined_mag_inventory=rules.combined_mag_inventory.output.inventory,
         eukaryotic_report=rules.final_eukaryotic_mag_dataset.output.report,
         eukaryotic_representatives=rules.final_eukaryotic_mag_dataset.output.representatives,

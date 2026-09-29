@@ -112,7 +112,7 @@ Candidate-selection and QC files are under
 `<results_dir>/bins/eukaryotic/`. The final report and `finalEukaryoticBins` are
 under `<results_dir>/bins/final_mag_dataset/`. A separate
 `representative_eukaryotic_mag_inventory` checkpoint inventories the FASTAs in
-`bins/final_mag_dataset/eukaryotic/representative_MAG_inventory.tsv`.
+`bins/final_mag_dataset/eukaryotic/representative_eukaryotic_MAG_inventory.tsv`.
 No separate eukaryotic statistics or names file is produced. These representatives are kept separate from the
 prokaryotic annotation and abundance targets.
 
@@ -126,5 +126,5 @@ This target runs CheckV, geNomad, and ANI clustering on the joined bins, and wri
 
 The prokaryotic MAG target produces one all-candidate `final_MAG_report.tsv`;
 its `Representation` column identifies representatives, cluster members, and filtered MAGs. Representative IDs
-and FASTA paths are provided by `representative_MAG_inventory.tsv`; no separate
+and FASTA paths are provided by `representative_prokaryotic_MAG_inventory.tsv`; no separate
 pre-dRep report or representative-name list is generated.

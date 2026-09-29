@@ -20,7 +20,7 @@ rule gtdbtk_prokaryotic_representatives:
 rule prokaryotic_mag_taxonomy:
     input:
         gtdbtk=rules.gtdbtk_prokaryotic_representatives.output.work,
-        inventory=rules.representative_mag_inventory.output.inventory
+        inventory=rules.representative_prokaryotic_mag_inventory.output.inventory
     output:
         taxonomy=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "prokaryotic_MAG_taxonomy.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "prokaryotic_mag_taxonomy.log")
