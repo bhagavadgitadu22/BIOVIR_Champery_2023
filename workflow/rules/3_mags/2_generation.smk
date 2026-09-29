@@ -159,3 +159,46 @@ rule metacat_bins_only:
                     os.link(source.resolve(), target)
                 except OSError:
                     shutil.copy2(source, target)
+
+# Report on binner performance
+rule bins_per_sample:
+    input:
+        contigs=expand(rules.filter_length_1000.output, assembly=SAMPLES_MAG),
+        metabat2=expand(rules.metabat2.output, assembly=SAMPLES_MAG),
+        metacat=expand(rules.metacat_cluster.output.folder, assembly=SAMPLES_MAG),
+        comebin=expand(rules.comebin.output, assembly=SAMPLES_MAG)
+    output:
+        os.path.join(RESULTS_DIR, "bins/bins_per_sample.tsv")
+    params:
+        samples=SAMPLES_MAG
+    message: "Summarizing assembly bases and bin counts per sample"
+    run:
+        import csv
+        from pathlib import Path
+
+        def count_bins(folder):
+            return sum(
+                path.is_file() and path.suffix.lower() in (".fa", ".fasta", ".fna")
+                for path in Path(folder).iterdir()
+            )
+
+        Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
+        with open(output[0], "w", newline="") as handle:
+            writer = csv.writer(handle, delimiter="\t")
+            writer.writerow([
+                "Sample", "Total_bp_considered", "Metabat2_bins",
+                "Metacat_bins", "Comebin_bins",
+            ])
+            for sample, contigs, metabat2, metacat, comebin in zip(
+                params.samples, input.contigs, input.metabat2, input.metacat, input.comebin
+            ):
+                # Count all bases supplied to the binners, including unbinned contigs.
+                with open(contigs) as fasta:
+                    total_bp = sum(
+                        len("".join(line.split())) for line in fasta
+                        if not line.startswith(">")
+                    )
+                writer.writerow([
+                    sample, total_bp, count_bins(metabat2),
+                    count_bins(metacat), count_bins(comebin),
+                ])
