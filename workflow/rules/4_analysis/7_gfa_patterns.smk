@@ -3,7 +3,7 @@ rule gfa_reports_per_sample:
         gfa=rules.fastg2gfa.output,
         viral_statistics=rules.statistics_viral_dataset.output.statistics,
         mag_directory=rules.collect_all_checkm2_bins.output.bins,
-        mag_statistics=rules.final_mag_datasets.output.report
+        mag_statistics=rules.final_prokaryotic_mag_datasets.output.report
     output:
         components=os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_components.tsv"),
         viruses=os.path.join(RESULTS_DIR, "gfa_patterns", "{assembly}_gfa_component_vs_virus.tsv"),

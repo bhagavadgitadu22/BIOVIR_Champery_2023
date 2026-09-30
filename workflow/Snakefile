@@ -177,10 +177,10 @@ rule all_analysis:
 # Inventory only the explicitly declared final scientific products.
 rule create_output_manifest:
     input:
-        mag_report=rules.final_mag_datasets.output.report,
+        prokaryotic_mag_report=rules.final_prokaryotic_mag_datasets.output.report,
         prokaryotic_taxonomy=rules.prokaryotic_mag_taxonomy.output.taxonomy,
         eukaryotic_taxonomy=rules.eukaryotic_mag_taxonomy.output.taxonomy,
-        mag_representatives=rules.final_mag_datasets.output.representatives,
+        mag_representatives=rules.final_prokaryotic_mag_datasets.output.representatives,
         prokaryotic_inventory=rules.representative_prokaryotic_mag_inventory.output.inventory,
         eukaryotic_inventory=rules.representative_eukaryotic_mag_inventory.output.inventory,
         combined_mag_inventory=rules.combined_mag_inventory.output.inventory,

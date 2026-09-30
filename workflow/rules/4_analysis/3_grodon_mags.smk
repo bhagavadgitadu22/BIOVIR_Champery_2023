@@ -16,7 +16,7 @@ rule grodon_per_mag:
         ribosomal=rules.annotate_mag_gff.output.ribosomal,
         mag_report=lambda wc: (rules.final_eukaryotic_mag_dataset.output.report
             if analysis_mag_inventory()[wc.mag]["Genome_type"] == "eukaryotic"
-            else rules.final_mag_datasets.output.report)
+            else rules.final_prokaryotic_mag_datasets.output.report)
     params:
         genome_type=lambda wc: analysis_mag_inventory()[wc.mag]["Genome_type"],
         temperature=str(config["grodon"]["temperature"])

@@ -1,7 +1,7 @@
 # Classify only the final prokaryotic dRep representatives.
 rule gtdbtk_prokaryotic_representatives:
     input:
-        bins=rules.final_mag_datasets.output.representatives,
+        bins=rules.final_prokaryotic_mag_datasets.output.representatives,
         database=config["gtdbtk"]["database"]
     output:
         work=directory(os.path.join(RESULTS_DIR, "bins", "taxonomy", "gtdbtk"))
