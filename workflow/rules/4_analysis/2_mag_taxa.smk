@@ -28,7 +28,6 @@ rule prokaryotic_mag_taxonomy:
         """python scripts/collect_prokaryotic_mag_taxonomy.py --gtdbtk {input.gtdbtk:q} \
             --inventory {input.inventory:q} --output {output.taxonomy:q} > {log:q} 2>&1"""
 
-
 # Reuse predicted proteins, retaining one FASTA per final eukaryotic representative.
 def eukaryotic_representative_proteins(wildcards):
     import csv

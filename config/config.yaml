@@ -76,10 +76,10 @@ genomad:
   threads: 20
   database: "${databases_dir}/genomad_db/genomad_marker_metadata.tsv"
 checkv:
-  threads: 12
+  threads: 20
   database: "${databases_dir}/checkv-db-v1.5"
 blast:
-  threads: 12
+  threads: 20
 
 # Coverage
 pyrodigal:

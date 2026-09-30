@@ -85,13 +85,13 @@ fix_circular_viral_contigs_per_sample:
   n: 1
 
 checkv_all_viruses:
-  time: "01-06:00:00"
+  time: "02-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1
 
 checkv_binned_viruses:
-  time: "01-06:00:00"
+  time: "02-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1
