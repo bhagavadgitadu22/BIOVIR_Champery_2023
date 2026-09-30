@@ -112,7 +112,7 @@ Candidate-selection and QC files are under
 `<results_dir>/bins/eukaryotic/`. The final report and `finalEukaryoticBins` are
 under `<results_dir>/bins/final_mag_dataset/`. A separate
 `representative_eukaryotic_mag_inventory` checkpoint inventories the FASTAs in
-`bins/final_mag_dataset/eukaryotic/representative_eukaryotic_MAG_inventory.tsv`.
+`bins/final_mag_dataset/representative_eukaryotic_MAG_inventory.tsv`.
 No separate eukaryotic statistics or names file is produced. These representatives are kept separate from the
 prokaryotic annotation and abundance targets.
 

@@ -98,10 +98,10 @@ checkv_binned_viruses:
 
 gtdbtk_prokaryotic_representatives:
   time: "02-00:00:00"
-  qos: "hugemem"
+  qos: "bigmem"
   nodes: 1
   n: 1
-  extra: "--partition=hugemem"
+  extra: "--partition=bigmem"
 
 pharokka:
   time: "01-06:00:00"
@@ -129,15 +129,17 @@ checkamg:
 
 denovo_gtdbtk_bacteria:
   time: "03-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 denovo_gtdbtk_archaea:
   time: "02-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 create_iphop_db:
   time: "02-00:00:00"

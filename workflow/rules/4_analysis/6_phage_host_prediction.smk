@@ -24,7 +24,7 @@ rule denovo_gtdbtk_archaea:
         table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-table"),
         taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-taxonomy")
     input:
-        bins = rules.final_prokaryotic_prokaryotic_mag_datasets.output.representatives,
+        bins = rules.final_prokaryotic_mag_datasets.output.representatives,
         db = config["gtdbtk"]["database"]
     log: os.path.join(RESULTS_DIR, "logs/infer_gtdbtk_archaea.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")

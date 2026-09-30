@@ -101,7 +101,7 @@ checkpoint representative_eukaryotic_mag_inventory:
     input:
         bins=rules.final_eukaryotic_mag_dataset.output.representatives
     output:
-        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "eukaryotic", "representative_eukaryotic_MAG_inventory.tsv")
+        inventory=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "representative_eukaryotic_MAG_inventory.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "representative_eukaryotic_MAG_inventory.log")
     shell:
         """python scripts/build_mag_inventory.py --bins {input.bins:q} \

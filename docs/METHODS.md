@@ -203,7 +203,7 @@ records all raw bins per assembly; `qc/EukCC_report.tsv` records all assessed or
 candidates. `<results_dir>/bins/final_mag_dataset/` contains `finalEukaryoticBins`
 and the all-candidate `final_eukaryotic_MAG_report.tsv`. The separate
 `representative_eukaryotic_mag_inventory` checkpoint writes MAG IDs and FASTA
-paths to `bins/final_mag_dataset/eukaryotic/representative_eukaryotic_MAG_inventory.tsv`.
+paths to `bins/final_mag_dataset/representative_eukaryotic_MAG_inventory.tsv`.
 No separate statistics or names file is produced. Empty datasets produce empty directories and header-only tables;
 a single passing bin is retained directly. `dRep/run_status.tsv` distinguishes
 empty and singleton shortcuts from an actual dRep run.
