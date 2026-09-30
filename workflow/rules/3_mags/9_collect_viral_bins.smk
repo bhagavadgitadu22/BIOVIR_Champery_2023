@@ -58,7 +58,6 @@ rule genomad_binned_viruses:
         """(date && genomad end-to-end --disable-find-proviruses --threads {threads} --enable-score-calibration --composition virome --max-fdr 0.05 {input.fasta} $(dirname $(dirname {output.taxonomy})) $(dirname {input.db}) && date) &> {log}"""
 
 # Dereplication of the viruses
-
 rule blast_before_dereplication_binned_viruses:
     input:
         fna_viruses_not_derep = rules.merge_viral_bins.output.fasta

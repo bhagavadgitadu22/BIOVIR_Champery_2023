@@ -168,7 +168,7 @@ rule bins_per_sample:
         metacat=expand(rules.metacat_cluster.output.folder, assembly=SAMPLES_MAG),
         comebin=expand(rules.comebin.output, assembly=SAMPLES_MAG)
     output:
-        os.path.join(RESULTS_DIR, "bins/bins_per_sample.tsv")
+        os.path.join(RESULTS_DIR, "bins/qc/pre_metawrap/bins_found_per_binner_before_metawrap.tsv")
     params:
         samples=SAMPLES_MAG
     message: "Summarizing assembly bases and bin counts per sample"

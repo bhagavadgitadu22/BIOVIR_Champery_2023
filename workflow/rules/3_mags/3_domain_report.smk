@@ -23,7 +23,7 @@ rule bin_domain_report:
     input:
         expand(os.path.join(RESULTS_DIR, "bins/{assembly}/bin_domain_report.tsv"), assembly=SAMPLES_MAG)
     output:
-        os.path.join(RESULTS_DIR, "bins/qc/bin_domain_report.tsv")
+        os.path.join(RESULTS_DIR, "bins/qc/pre_metawrap/characteristics_per_bin_pre_metawrap.tsv")
     message: "Combining length-weighted domain reports for all raw bins"
     shell:
         """awk 'FNR == 1 && NR != 1 {{next}} {{print}}' {input:q} > {output:q}"""

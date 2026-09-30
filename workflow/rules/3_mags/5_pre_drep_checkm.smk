@@ -28,7 +28,7 @@ rule collect_all_checkm2_bins:
         bins=expand(rules.metawrap_refinement.output.bins, assembly=SAMPLES_MAG)
     output:
         bins=directory(os.path.join(RESULTS_DIR, "bins/qc/pre_drep/all_mags")),
-        quality=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/checkm2_all.tsv")
+        quality=os.path.join(RESULTS_DIR, "bins/qc/pre_drep/checkm2_bins_refined_by_metawrap.tsv")
     params: assemblies=SAMPLES_MAG
     message: "Collecting all refined MAGs and CheckM2 scores with unique names"
     script:

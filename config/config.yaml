@@ -47,7 +47,7 @@ checkm2:
   database: "${databases_dir}/checkm2/v1.1/CheckM2_database/uniref100.KO.1.dmnd"
 dRep:
   threads: 20
-  ani: 0.95
+  ani: 0.99
   coverage: 0.30
 gtdbtk:
   threads: 20
@@ -68,7 +68,7 @@ eukcc:
 eukaryotic_drep:
   threads: 20
   # Operational similarity thresholds, not a universal eukaryotic species definition.
-  ani: 0.95
+  ani: 0.99
   coverage: 0.30
 
 # Viral detection

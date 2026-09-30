@@ -83,9 +83,14 @@ rule build_assemblies:
         rules.deepmicroclass_all.output
 
 # Make viral and MAG datasets
-rule build_mag_dataset:
+rule binning_qc:
     input:
-        rules.final_mag_datasets.output,
+        rules.bins_per_sample.output,
+        rules.bin_domain_report.output
+
+rule build_prokaryotic_mag_dataset:
+    input:
+        rules.final_prokaryotic_mag_datasets.output,
         rules.representative_prokaryotic_mag_inventory.output.inventory
 
 rule build_eukaryotic_mag_dataset:
@@ -102,7 +107,8 @@ rule build_binned_viral_dataset:
 
 rule build_binned_datasets:
     input:
-        rules.build_mag_dataset.input,
+        rules.binning_qc.input,
+        rules.build_prokaryotic_mag_dataset.input,
         rules.build_eukaryotic_mag_dataset.input,
         rules.build_binned_viral_dataset.input
 

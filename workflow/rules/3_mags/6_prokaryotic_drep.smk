@@ -34,14 +34,14 @@ rule dRep:
         date) &> {log}
         """
 
-rule final_mag_datasets:
+rule final_prokaryotic_mag_datasets:
     input:
         drep=rules.dRep.output.work,
         checkm=rules.collect_all_checkm2_bins.output.quality,
         all_bins=rules.collect_all_checkm2_bins.output.bins
     output:
-        report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_MAG_report.tsv"),
-        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalBins"))
+        report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_prokaryotic_MAG_report.tsv"),
+        representatives=directory(os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "finalProkaryoticBins"))
     params:
         completeness=config["metawrap"]["completeness"],
         contamination=config["metawrap"]["contamination"]
