@@ -149,11 +149,14 @@ rule viral_analysis:
         tbb_viral_annotations = rules.build_viral_patterns.input.tbb_viral_annotations,
         tbb_viral_mappings = rules.build_viral_patterns.input.tbb_viral_mappings
 
+rule mag_taxa:
+    input:
+        prokaryotic_taxonomy = rules.prokaryotic_mag_taxonomy.output.taxonomy,
+        eukaryotic_taxonomy = rules.eukaryotic_mag_taxonomy.output.taxonomy
+
 rule mag_analysis:
     input:
         inventory = rules.combined_mag_inventory.output.inventory,
-        prokaryotic_taxonomy = rules.prokaryotic_mag_taxonomy.output.taxonomy,
-        eukaryotic_taxonomy = rules.eukaryotic_mag_taxonomy.output.taxonomy,
         mags_defense = rules.defenseFinder_all_mags.output.systems,
         mag_annotations = rules.combine_mag_annotations.output,
         grodon = rules.global_grodon.output,
@@ -171,6 +174,7 @@ rule combined_analysis:
 rule all_analysis:
     input:
         rules.viral_analysis.input,
+        rules.mag_taxa.input,
         rules.mag_analysis.input,
         rules.combined_analysis.input
         
