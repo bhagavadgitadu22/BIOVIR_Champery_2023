@@ -51,7 +51,7 @@ rule genomad_binned_viruses:
     output:
         taxonomy=os.path.join(RESULTS_DIR, "viruses", "binned", "genomad", "all_binned_viruses_annotate", "all_binned_viruses_taxonomy.tsv"),
         summary=os.path.join(RESULTS_DIR, "viruses", "binned", "genomad", "all_binned_viruses_summary", "all_binned_viruses_virus_summary.tsv")
-    threads: config["genomad"]["threads"]
+    threads: config["genomad_binned_viruses"]["threads"]
     conda: os.path.join(ENV_DIR, "viral_taxonomy.yaml")
     log: os.path.join(RESULTS_DIR, "logs/binned_viruses/genomad.log")
     shell:
@@ -64,7 +64,7 @@ rule blast_before_dereplication_binned_viruses:
     output: 
         blast_results = os.path.join(RESULTS_DIR, "viruses", "binned", "blastn_all_viruses_not_dereplicated.tsv")
     conda: os.path.join(ENV_DIR, "viral_dereplication.yaml")
-    threads: config['blast']['threads']
+    threads: config['blast_binned_viruses']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "binned_viruses", "blast.log")
     message: "BLAST all-vs-all of the viruses"
     shell:

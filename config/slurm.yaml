@@ -56,9 +56,10 @@ genomad:
 
 genomad_binned_viruses:
   time: "02-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 blast_before_dereplication:
   time: "02-00:00:00"
@@ -68,9 +69,10 @@ blast_before_dereplication:
 
 blast_before_dereplication_binned_viruses:
   time: "02-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 blast_dereplicated_viruses:
   time: "02-00:00:00"
@@ -97,7 +99,7 @@ checkv_binned_viruses:
   n: 1
 
 gtdbtk_prokaryotic_representatives:
-  time: "02-00:00:00"
+  time: "03-00:00:00"
   qos: "bigmem"
   nodes: 1
   n: 1
@@ -127,6 +129,13 @@ checkamg:
   nodes: 1
   n: 1
 
+metaeuk_per_mag:
+  time: "01-00:00:00"
+  qos: "bigmem"
+  nodes: 1
+  n: 1
+  extra: "--partition=bigmem"
+
 denovo_gtdbtk_bacteria:
   time: "03-00:00:00"
   qos: "bigmem"
@@ -135,26 +144,35 @@ denovo_gtdbtk_bacteria:
   extra: "--partition=bigmem"
 
 denovo_gtdbtk_archaea:
-  time: "02-00:00:00"
+  time: "03-00:00:00"
   qos: "bigmem"
   nodes: 1
   n: 1
   extra: "--partition=bigmem"
 
 create_iphop_db:
-  time: "02-00:00:00"
-  qos: "serial"
+  time: "03-00:00:00"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 iphop_prediction:
-  time: "02-00:00:00"
-  qos: "serial"
+  time: "03-00:00:00"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
+
+thebigbam_mapping:
+  time: "00-10:00:00"
+  qos: "bigmem"
+  nodes: 1
+  n: 1
+  extra: "--partition=bigmem"
 
 thebigbam_calculate:
-  time: "01-06:00:00"
+  time: "02-00:00:00"
   qos: "serial"
   nodes: 1
   n: 1

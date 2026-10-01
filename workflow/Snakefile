@@ -167,6 +167,7 @@ rule combined_analysis:
     input:
         genus_host_predictions = rules.iphop_prediction.output.genus,
         genome_host_predictions = rules.iphop_prediction.output.genome,
+        giant_host_prediction = rules.gianthost.output,
         gfa_components = rules.gfa_component_characteristics.output,
         gfa_component_vs_virus = rules.gfa_component_vs_virus.output,
         gfa_virus_vs_virus = rules.gfa_virus_vs_virus.output

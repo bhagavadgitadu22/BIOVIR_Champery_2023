@@ -1,12 +1,12 @@
 # for host prediction first we need to prepare iphop database
 rule denovo_gtdbtk_bacteria:
+    input:
+        bins = rules.final_prokaryotic_mag_datasets.output.representatives,
+        db = config["gtdbtk"]["database"]
     output:
         gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree"),
         table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-table"),
         taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-taxonomy")
-    input:
-        bins = rules.final_prokaryotic_mag_datasets.output.representatives,
-        db = config["gtdbtk"]["database"]
     log: os.path.join(RESULTS_DIR, "logs/infer_gtdbtk_bacteria.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -19,13 +19,13 @@ rule denovo_gtdbtk_bacteria:
         """
 
 rule denovo_gtdbtk_archaea:
+    input:
+        bins = rules.final_prokaryotic_mag_datasets.output.representatives,
+        db = config["gtdbtk"]["database"]
     output:
         gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree"),
         table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-table"),
         taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-taxonomy")
-    input:
-        bins = rules.final_prokaryotic_mag_datasets.output.representatives,
-        db = config["gtdbtk"]["database"]
     log: os.path.join(RESULTS_DIR, "logs/infer_gtdbtk_archaea.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -38,8 +38,6 @@ rule denovo_gtdbtk_archaea:
         """
 
 rule combine_denovo_gtdbtk:
-    output:
-        gtdbtk_dir = directory(os.path.join(RESULTS_DIR, "iphop_preparation", "combined_denovo_gtdbtk"))
     input:
         bacteria_decorated = rules.denovo_gtdbtk_bacteria.output.gtdbtk_decorated,
         archaea_decorated = rules.denovo_gtdbtk_archaea.output.gtdbtk_decorated,
@@ -47,6 +45,8 @@ rule combine_denovo_gtdbtk:
         bacteria_taxonomy = rules.denovo_gtdbtk_bacteria.output.taxonomy,
         archaea_table = rules.denovo_gtdbtk_archaea.output.table,
         archaea_taxonomy = rules.denovo_gtdbtk_archaea.output.taxonomy
+    output:
+        gtdbtk_dir = directory(os.path.join(RESULTS_DIR, "iphop_preparation", "combined_denovo_gtdbtk"))
     log: os.path.join(RESULTS_DIR, "logs/combine_denovo_gtdbtk.log")
     shell:
         """(date && 
@@ -60,12 +60,12 @@ rule combine_denovo_gtdbtk:
         date) &> {log}"""
 
 rule create_iphop_db:
-    output:
-        directory(os.path.join(RESULTS_DIR, "iphop_preparation", "iphop_db_with_custom_mags"))
     input:
         bins = rules.final_prokaryotic_mag_datasets.output.representatives,
         gtdbtk = rules.combine_denovo_gtdbtk.output.gtdbtk_dir,
         db = config["iphop"]["database"]
+    output:
+        directory(os.path.join(RESULTS_DIR, "iphop_preparation", "iphop_db_with_custom_mags"))
     log: os.path.join(RESULTS_DIR, "logs/create_iphop_db.log")
     conda: os.path.join(ENV_DIR, "iphop.yaml")
     threads: config['iphop']['threads']    
@@ -87,12 +87,12 @@ rule fix_header_circular_viruses:
         date) &> {log}"""
 
 rule iphop_prediction:
-    output: 
-        genus = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genus_m90.csv"),
-        genome = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genome_m90.csv")
     input: 
         viruses = rules.fix_header_circular_viruses.output,
         db = rules.create_iphop_db.output
+    output: 
+        genus = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genus_m90.csv"),
+        genome = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genome_m90.csv")
     log: os.path.join(RESULTS_DIR, "logs", "iphop_for_all_viruses.log")
     conda: os.path.join(ENV_DIR, "iphop.yaml")
     threads: config['iphop']['threads']    
@@ -101,3 +101,38 @@ rule iphop_prediction:
         """(date && 
         iphop predict --num_threads {threads} --fa_file {input.viruses} --db_dir {input.db} --out_dir $(dirname {output.genus}) &&
         date) &> {log}"""
+
+# prediction for NCDLV viral contigs
+rule gianthost_install:
+    output:
+        installation = directory(os.path.join(RESULTS_DIR, "software", "gianthost"))
+    params:
+        prefix = os.path.abspath(os.path.join(RESULTS_DIR, "software", "gianthost", "env"))
+    log: os.path.join(RESULTS_DIR, "logs", "gianthost_install.log")
+    message: "Installing GiantHost from GitHub"
+    shell:
+        """(date &&
+        mkdir -p {output.installation:q} &&
+        git clone https://github.com/FuchuanQu/GiantHost.git {output.installation:q}/GiantHost &&
+        mamba env create -y --prefix {params.prefix:q} -f {output.installation:q}/GiantHost/environment.yml &&
+        mamba run --prefix {params.prefix:q} python -m pip install -e {output.installation:q}/GiantHost &&
+        mamba run --prefix {params.prefix:q} gianthost --help &&
+        date) &> {log:q}"""
+
+rule gianthost:
+    input: 
+        viruses = rules.fix_header_circular_viruses.output,
+        db = config["gianthost"]["database"],
+        installation = rules.gianthost_install.output.installation
+    output: os.path.join(RESULTS_DIR, "gianthost", "predictions.csv"),
+    log: os.path.join(RESULTS_DIR, "logs", "gianthost_for_NCDLV_viruses.log")
+    params:
+        prefix = os.path.abspath(os.path.join(RESULTS_DIR, "software", "gianthost", "env")),
+        midfolder = os.path.join(RESULTS_DIR, "gianthost", "tmp")
+    threads: config['gianthost']['threads']    
+    message: "Global host prediction for NCDLV viral contigs"
+    shell:
+        """(date && 
+        mkdir -p {params.midfolder:q} &&
+        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {input.db:q} --output {output:q} &&
+        date) &> {log:q}"""

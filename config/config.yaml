@@ -50,7 +50,7 @@ dRep:
   ani: 0.99
   coverage: 0.30
 gtdbtk:
-  threads: 20
+  threads: 40
   threads_pplacer: 1
   database: "${databases_dir}/GTDBTk/release232/"
 
@@ -75,11 +75,15 @@ eukaryotic_drep:
 genomad:
   threads: 20
   database: "${databases_dir}/genomad_db/genomad_marker_metadata.tsv"
+genomad_binned_viruses:
+  threads: 40
 checkv:
   threads: 20
   database: "${databases_dir}/checkv-db-v1.5"
 blast:
   threads: 20
+blast_binned_viruses:
+  threads: 40
 
 # Coverage
 pyrodigal:
@@ -105,7 +109,7 @@ eggnog_mapper:
   # eggNOG-mapper v2 data directory (eggnog.db, eggnog.taxa.db, eggnog_proteins.dmnd).
   database: "${databases_dir}/eggnog-mapper-3/"
 metaeuk:
-  threads: 8
+  threads: 16
   # Set to an installed eukaryotic protein FASTA or MMseqs2 sequence database prefix.
   database: "${databases_dir}/mmseqs2/UniRef90"
 eukulele:
@@ -137,6 +141,9 @@ checkamg:
   repository: "https://github.com/AnantharamanLab/CheckAMG.git"
   revision: "d29aaef"
 iphop:
+  threads: 20
+  database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"
+gianthost:
   threads: 20
   database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"
 
