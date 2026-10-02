@@ -4,9 +4,9 @@ rule denovo_gtdbtk_bacteria:
         bins = rules.final_prokaryotic_mag_datasets.output.representatives,
         db = config["gtdbtk"]["database"]
     output:
-        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree"),
-        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-table"),
-        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.decorated.tree-taxonomy")
+        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.bac120.decorated.tree"),
+        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.bac120.decorated.tree-table"),
+        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_bacteria", "infer", "gtdbtk.bac120.decorated.tree-taxonomy")
     log: os.path.join(RESULTS_DIR, "logs/infer_gtdbtk_bacteria.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]
@@ -23,9 +23,9 @@ rule denovo_gtdbtk_archaea:
         bins = rules.final_prokaryotic_mag_datasets.output.representatives,
         db = config["gtdbtk"]["database"]
     output:
-        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree"),
-        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-table"),
-        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.decorated.tree-taxonomy")
+        gtdbtk_decorated = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.ar53.decorated.tree"),
+        table = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.ar53.decorated.tree-table"),
+        taxonomy = os.path.join(RESULTS_DIR, "iphop_preparation", "denovo_gtdbtk_archaea", "infer", "gtdbtk.ar53.decorated.tree-taxonomy")
     log: os.path.join(RESULTS_DIR, "logs/infer_gtdbtk_archaea.log")
     conda: os.path.join(ENV_DIR, "binning_gtdbtk.yaml")
     threads: config["gtdbtk"]["threads"]

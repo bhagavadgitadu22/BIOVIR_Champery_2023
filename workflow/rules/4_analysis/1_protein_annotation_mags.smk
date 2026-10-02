@@ -40,7 +40,8 @@ rule metaeuk_per_mag:
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "metaeuk_{mag}.log")
     shell:
-        """metaeuk easy-predict {input.contigs:q}/contigs {input.database:q} {params.prefix:q} \
+        """mkdir -p {params.tmp:q}
+        metaeuk easy-predict {input.contigs:q}/contigs {input.database:q} {params.prefix:q} \
             {params.tmp:q} --threads {threads} --remove-tmp-files 1 --split-memory-limit {params.memory} > {log:q} 2>&1"""
 
 def predicted_mag_genes(wildcards, extension):

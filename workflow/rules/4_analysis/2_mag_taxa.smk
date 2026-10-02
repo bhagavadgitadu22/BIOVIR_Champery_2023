@@ -66,6 +66,7 @@ rule metaeuk_taxonomy_per_mag:
     shell:
         """mkdir -p $(dirname {output.predictions:q})
         rm -rf {params.tmp:q}
+        mkdir -p {params.tmp:q}
         rm -f {output.predictions:q} {output.contigs:q}
         if [ -s {input.proteins:q} ]; then
             metaeuk taxtocontig {input.contigs:q}/contigs {input.proteins:q} \
