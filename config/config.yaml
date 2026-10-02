@@ -110,6 +110,7 @@ eggnog_mapper:
   database: "${databases_dir}/eggnog-mapper-2.1.12/"
 metaeuk:
   threads: 8
+  memory: "80G"
   # Taxonomy-enabled MMseqs2 reference; requires _mapping and _taxonomy companions.
   database: "${databases_dir}/mmseqs2/UniRef90_Eukaryota"
   # Minimum agreement for contig voting and MAG protein-vote consensus (>0.5).

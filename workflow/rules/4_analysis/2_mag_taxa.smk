@@ -36,6 +36,7 @@ rule metaeuk_reference_taxonomy:
         taxonomy=config["metaeuk"]["database"] + "_taxonomy"
     output:
         report=os.path.join(RESULTS_DIR, "bins", "taxonomy", "metaeuk", "reference_taxonomy.tsv")
+    threads: config["metaeuk"]["threads"]
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "metaeuk_reference_taxonomy.log")
     shell:
@@ -57,7 +58,8 @@ rule metaeuk_taxonomy_per_mag:
         prefix=lambda wc, output: os.path.join(os.path.dirname(output.predictions), "taxonomy"),
         tmp=os.path.join(TMP_DIR, "metaeuk", "{mag}", "taxonomy"),
         majority=config["metaeuk"]["taxonomy_majority"],
-        lca_mode=config["metaeuk"]["taxonomy_lca_mode"]
+        lca_mode=config["metaeuk"]["taxonomy_lca_mode"],
+        memory=config["metaeuk"]["memory"]
     threads: config["metaeuk"]["threads"]
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "metaeuk_taxonomy_{mag}.log")
@@ -69,7 +71,7 @@ rule metaeuk_taxonomy_per_mag:
             metaeuk taxtocontig {input.contigs:q}/contigs {input.proteins:q} \
                 {input.headers:q} {input.database:q} {params.prefix:q} {params.tmp:q} \
                 --majority {params.majority} --tax-lineage 2 --lca-mode {params.lca_mode} \
-                --threads {threads} --remove-tmp-files 1 > {log:q} 2>&1
+                --threads {threads} --remove-tmp-files 1 --split-memory-limit {params.memory} > {log:q} 2>&1
         else
             touch {output.predictions:q} {output.contigs:q}
             echo 'No predicted proteins; taxonomy is unclassified.' > {log:q}

@@ -18,6 +18,7 @@ rule metaeuk_contigs_per_mag:
     output:
         database=directory(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "contigs_db"))
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
+    threads: config["metaeuk"]["threads"]
     shell:
         """mkdir -p {output.database:q}
         metaeuk createdb {input.fasta:q} {output.database:q}/contigs --shuffle 0"""
@@ -33,13 +34,14 @@ rule metaeuk_per_mag:
         headers=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.headersMap.tsv")
     params:
         prefix=lambda wc, output: os.path.splitext(output.faa)[0],
-        tmp=os.path.join(TMP_DIR, "metaeuk", "{mag}", "predict")
+        tmp=os.path.join(TMP_DIR, "metaeuk", "{mag}", "predict"),
+        memory=config["metaeuk"]["memory"]
     threads: config["metaeuk"]["threads"]
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "metaeuk_{mag}.log")
     shell:
         """metaeuk easy-predict {input.contigs:q}/contigs {input.database:q} {params.prefix:q} \
-            {params.tmp:q} --threads {threads} --remove-tmp-files 1 > {log:q} 2>&1"""
+            {params.tmp:q} --threads {threads} --remove-tmp-files 1 --split-memory-limit {params.memory} > {log:q} 2>&1"""
 
 def predicted_mag_genes(wildcards, extension):
     eukaryotic = analysis_mag_inventory()[wildcards.mag]["Genome_type"] == "eukaryotic"
