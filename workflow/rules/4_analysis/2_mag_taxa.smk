@@ -28,73 +28,78 @@ rule prokaryotic_mag_taxonomy:
         """python scripts/collect_prokaryotic_mag_taxonomy.py --gtdbtk {input.gtdbtk:q} \
             --inventory {input.inventory:q} --output {output.taxonomy:q} > {log:q} 2>&1"""
 
-# Reuse predicted proteins, retaining one FASTA per final eukaryotic representative.
-def eukaryotic_representative_proteins(wildcards):
+# Native MetaEuk identifiers and contig database are required by taxtocontig.
+rule metaeuk_reference_taxonomy:
+    input:
+        database=config["metaeuk"]["database"],
+        mapping=config["metaeuk"]["database"] + "_mapping",
+        taxonomy=config["metaeuk"]["database"] + "_taxonomy"
+    output:
+        report=os.path.join(RESULTS_DIR, "bins", "taxonomy", "metaeuk", "reference_taxonomy.tsv")
+    conda: os.path.join(ENV_DIR, "metaeuk.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "metaeuk_reference_taxonomy.log")
+    shell:
+        """metaeuk taxonomyreport {input.database:q} {input.database:q} {output.report:q} \
+            --report-mode 0 > {log:q} 2>&1"""
+
+rule metaeuk_taxonomy_per_mag:
+    input:
+        contigs=rules.metaeuk_contigs_per_mag.output.database,
+        proteins=rules.metaeuk_per_mag.output.faa,
+        headers=rules.metaeuk_per_mag.output.headers,
+        database=config["metaeuk"]["database"],
+        mapping=config["metaeuk"]["database"] + "_mapping",
+        taxonomy=config["metaeuk"]["database"] + "_taxonomy"
+    output:
+        predictions=os.path.join(RESULTS_DIR, "bins", "taxonomy", "metaeuk", "{mag}", "taxonomy_tax_per_pred.tsv"),
+        contigs=os.path.join(RESULTS_DIR, "bins", "taxonomy", "metaeuk", "{mag}", "taxonomy_tax_per_contig.tsv")
+    params:
+        prefix=lambda wc, output: os.path.join(os.path.dirname(output.predictions), "taxonomy"),
+        tmp=os.path.join(TMP_DIR, "metaeuk", "{mag}", "taxonomy"),
+        majority=config["metaeuk"]["taxonomy_majority"],
+        lca_mode=config["metaeuk"]["taxonomy_lca_mode"]
+    threads: config["metaeuk"]["threads"]
+    conda: os.path.join(ENV_DIR, "metaeuk.yaml")
+    log: os.path.join(RESULTS_DIR, "logs", "metaeuk_taxonomy_{mag}.log")
+    shell:
+        """mkdir -p $(dirname {output.predictions:q})
+        rm -rf {params.tmp:q}
+        rm -f {output.predictions:q} {output.contigs:q}
+        if [ -s {input.proteins:q} ]; then
+            metaeuk taxtocontig {input.contigs:q}/contigs {input.proteins:q} \
+                {input.headers:q} {input.database:q} {params.prefix:q} {params.tmp:q} \
+                --majority {params.majority} --tax-lineage 2 --lca-mode {params.lca_mode} \
+                --threads {threads} --remove-tmp-files 1 > {log:q} 2>&1
+        else
+            touch {output.predictions:q} {output.contigs:q}
+            echo 'No predicted proteins; taxonomy is unclassified.' > {log:q}
+        fi"""
+
+
+def eukaryotic_metaeuk_taxonomy_inputs(wildcards):
     import csv
     inventory = checkpoints.representative_eukaryotic_mag_inventory.get().output.inventory
     with open(inventory) as handle:
         names = [row["MAG"] for row in csv.DictReader(handle, delimiter="\t")]
-    return expand(rules.prepare_mag_genes.output.faa, mag=names)
+    if not names:
+        return []
+    return [rules.metaeuk_reference_taxonomy.output.report, *expand(
+        [rules.metaeuk_taxonomy_per_mag.output.predictions,
+         rules.metaeuk_taxonomy_per_mag.output.contigs], mag=names)]
 
-rule collect_eukulele_proteins:
-    input: eukaryotic_representative_proteins
-    output: directory(os.path.join(RESULTS_DIR, "bins", "taxonomy", "eukulele_proteins"))
-    shell:
-        """rm -rf {output:q}
-        mkdir -p {output:q}
-        for protein in {input:q}; do
-            cp "$protein" {output:q}/
-        done"""
-
-rule eukulele_representatives:
-    input:
-        proteins=rules.collect_eukulele_proteins.output,
-        reference=lambda wc: ([os.path.join(config["eukulele"]["database"], filename)
-            for filename in (config["eukulele"]["ref_fasta"], config["eukulele"]["tax_table"],
-                             config["eukulele"]["protein_map"])]
-            if eukaryotic_representative_proteins(wc) else [])
-    output:
-        work=directory(os.path.join(RESULTS_DIR, "bins", "taxonomy", "eukulele"))
-    params:
-        reference=config["eukulele"]["database"],
-        ref_fasta=config["eukulele"]["ref_fasta"],
-        tax_table=config["eukulele"]["tax_table"],
-        protein_map=config["eukulele"]["protein_map"],
-        consensus=config["eukulele"]["consensus_cutoff"]
-    threads: config["eukulele"]["threads"]
-    conda: os.path.join(ENV_DIR, "eukulele.yaml")
-    log: os.path.join(RESULTS_DIR, "logs", "eukulele_representatives.log")
-    shell:
-        r"""
-        (
-        proteins=$(realpath {input.proteins:q})
-        reference=$(realpath -m {params.reference:q})
-        rm -rf {output.work:q}
-        mkdir -p {output.work:q}
-        cd {output.work:q}
-        shopt -s nullglob
-        fastas=("$proteins"/*.faa)
-        if [ "${{#fastas[@]}}" -gt 0 ]; then
-            EUKulele --sample_dir "$proteins" -m mags --out_dir results \
-                --reference_dir "$reference" --ref_fasta {params.ref_fasta:q} \
-                --tax_table {params.tax_table:q} --protein_map {params.protein_map:q} \
-                --alignment_choice diamond --protein_extension faa --CPUs {threads} \
-                --consensus_cutoff {params.consensus} --no_busco
-        else
-            mkdir -p results/max_level_mags
-        fi
-        ) > {log:q} 2>&1
-        """
 
 rule eukaryotic_mag_taxonomy:
     input:
-        eukulele=rules.eukulele_representatives.output.work,
+        assignments=eukaryotic_metaeuk_taxonomy_inputs,
         inventory=rules.representative_eukaryotic_mag_inventory.output.inventory,
         quality=rules.final_eukaryotic_mag_dataset.output.report
     output:
         taxonomy=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "eukaryotic_MAG_taxonomy.tsv")
+    params:
+        reports=os.path.join(RESULTS_DIR, "bins", "taxonomy", "metaeuk"),
+        majority=config["metaeuk"]["taxonomy_majority"]
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic_mag_taxonomy.log")
     shell:
-        """python scripts/collect_eukaryotic_mag_taxonomy.py --eukulele {input.eukulele:q} \
+        """python scripts/collect_eukaryotic_mag_taxonomy.py --metaeuk {params.reports:q} \
             --inventory {input.inventory:q} --quality {input.quality:q} \
-            --output {output.taxonomy:q} > {log:q} 2>&1"""
+            --majority {params.majority} --output {output.taxonomy:q} > {log:q} 2>&1"""

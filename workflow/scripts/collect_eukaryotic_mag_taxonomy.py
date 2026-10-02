@@ -1,65 +1,102 @@
 #!/usr/bin/env python3
-"""Collect EUKulele's rank-wise MAG assignments, retaining their native support."""
+"""Aggregate native MetaEuk protein taxonomy into a supported MAG lineage."""
 import argparse
 import csv
+from collections import Counter
 from pathlib import Path
 
-RANKS = ['domain', 'supergroup', 'kingdom', 'division', 'phylum', 'class',
-         'order', 'family', 'genus', 'species']
+FIELDS = ['Name', 'EukCC_lineage', 'Taxonomy', 'Taxid', 'Assigned_rank',
+          'Taxonomy_status', 'Total_proteins', 'Classified_proteins',
+          'Classified_fraction', 'Supporting_proteins', 'Supporting_fraction',
+          'Classified_contigs', 'Conflicting_contigs']
 
 
-def read_max_levels(path):
-    with path.open(newline='') as handle:
-        sample = handle.read(8192)
-        handle.seek(0)
-        delimiter = '\t' if '\t' in sample.splitlines()[0] else ','
-        reader = csv.DictReader(handle, delimiter=delimiter)
-        if not {'max_taxa', 'proportion_id'} <= set(reader.fieldnames or []):
-            raise ValueError(f'Missing EUKulele max_taxa/proportion_id columns in {path}')
-        rank_column = reader.fieldnames[0]  # EUKulele writes the rank as its DataFrame index.
-        return {row[rank_column].lower(): (row['max_taxa'], row['proportion_id']) for row in reader}
+def read_tree(path):
+    """Read the indented, six-column MMseqs2 taxonomyreport (Kraken format)."""
+    nodes, stack = {}, []
+    with open(path) as handle:
+        for row in csv.reader(handle, delimiter='\t'):
+            if len(row) != 6:
+                raise ValueError(f'Expected six taxonomyreport columns in {path}: {row}')
+            taxid = int(row[4])
+            if taxid == 0:
+                continue
+            name = row[5].lstrip(' ')
+            depth = len(row[5]) - len(name)
+            while stack and stack[-1][0] >= depth:
+                stack.pop()
+            ancestors = tuple(item[1] for item in stack) + (taxid,)
+            nodes[taxid] = (row[3], name, ancestors)
+            stack.append((depth, taxid))
+    return nodes
 
 
-def collect(eukulele, inventory, quality, output):
+def read_assignments(path, nodes):
+    assignments = {}
+    with open(path) as handle:
+        for row in csv.reader(handle, delimiter='\t'):
+            if len(row) < 4:
+                raise ValueError(f'Malformed taxonomy assignment in {path}: {row}')
+            identifier, taxid = row[0], int(row[1])
+            if identifier in assignments:
+                raise ValueError(f'Duplicate taxonomy assignment in {path}: {identifier}')
+            if taxid and taxid not in nodes:
+                raise ValueError(f'Taxid {taxid} absent from reference taxonomy report')
+            assignments[identifier] = taxid
+    return assignments
+
+
+def collect(metaeuk, inventory, quality, output, majority=0.8):
+    if not 0.5 < majority <= 1:
+        raise ValueError('majority must be greater than 0.5 and at most 1')
     with open(inventory) as handle:
         names = [row['MAG'] for row in csv.DictReader(handle, delimiter='\t')]
+    if len(names) != len(set(names)):
+        raise ValueError('Duplicate MAGs in inventory')
     with open(quality) as handle:
         lineages = {row['Name']: row.get('EukCC_lineage', '')
                     for row in csv.DictReader(handle, delimiter='\t')}
-    reports = {}
-    # EUKulele adds a report suffix to the sample name. Match the longest full
-    # MAG ID so dotted IDs and IDs that are prefixes of others remain distinct.
-    ordered = sorted(names, key=len, reverse=True)
-    for path in sorted((Path(eukulele) / 'results' / 'max_level_mags').glob('*')):
-        if not path.is_file() or path.name.startswith('.'):
-            continue
-        name = next((name for name in ordered if path.name == name or
-                     any(path.name.startswith(name + separator) for separator in ('.', '-', '_'))), None)
-        if name is None:
-            continue
-        if name in reports:
-            raise ValueError(f'Multiple EUKulele rank summaries for {name}')
-        reports[name] = read_max_levels(path)
-    missing = set(names) - reports.keys()
-    if missing:
-        raise FileNotFoundError('Missing EUKulele rank summaries for: ' + ', '.join(sorted(missing)))
-    ranks = [rank for rank in RANKS if any(rank in report for report in reports.values())]
-    ranks.extend(sorted({rank for report in reports.values() for rank in report} - set(ranks)))
-    fields = ['Name', 'EukCC_lineage'] + [field for rank in ranks
-                                         for field in (rank, rank + '_proportion')]
+    base = Path(metaeuk)
+    nodes = read_tree(base / 'reference_taxonomy.tsv') if names else {}
+    rows = []
+    for name in names:
+        predictions = read_assignments(base / name / 'taxonomy_tax_per_pred.tsv', nodes)
+        contigs = read_assignments(base / name / 'taxonomy_tax_per_contig.tsv', nodes)
+        counts = Counter()
+        classified = sum(taxid != 0 for taxid in predictions.values())
+        for taxid in predictions.values():
+            if taxid:
+                counts.update(nodes[taxid][2])
+        eligible = [taxid for taxid, count in counts.items()
+                    if taxid != 1 and count / classified >= majority]
+        selected = max(eligible, key=lambda taxid: len(nodes[taxid][2])) if eligible else 0
+        support = counts[selected] if selected else 0
+        lineage = ';'.join(nodes[taxid][1] for taxid in nodes[selected][2]) if selected else 'Unclassified'
+        # Broader ancestor assignments are unresolved, rather than conflicting.
+        conflicts = sum(bool(taxid and selected and
+                             selected not in nodes[taxid][2] and
+                             taxid not in nodes[selected][2]) for taxid in contigs.values())
+        total = len(predictions)
+        rows.append(dict(Name=name, EukCC_lineage=lineages.get(name, ''),
+                         Taxonomy=lineage, Taxid=selected,
+                         Assigned_rank=nodes[selected][0] if selected else '',
+                         Taxonomy_status='Assigned' if selected else 'Unclassified',
+                         Total_proteins=total, Classified_proteins=classified,
+                         Classified_fraction=classified / total if total else 0,
+                         Supporting_proteins=support,
+                         Supporting_fraction=support / classified if classified else 0,
+                         Classified_contigs=sum(taxid != 0 for taxid in contigs.values()),
+                         Conflicting_contigs=conflicts))
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     with open(output, 'w', newline='') as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, delimiter='\t', lineterminator='\n')
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, delimiter='\t', lineterminator='\n')
         writer.writeheader()
-        for name in names:
-            row = dict(Name=name, EukCC_lineage=lineages.get(name, ''))
-            for rank, (taxon, proportion) in reports[name].items():
-                row[rank], row[rank + '_proportion'] = taxon, proportion
-            writer.writerow(row)
+        writer.writerows(rows)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('eukulele', 'inventory', 'quality', 'output'):
+    for name in ('metaeuk', 'inventory', 'quality', 'output'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--majority', type=float, default=0.8)
     collect(**vars(parser.parse_args()))

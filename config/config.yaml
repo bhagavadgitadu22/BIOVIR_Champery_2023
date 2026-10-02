@@ -107,20 +107,14 @@ thebigbam_calculate:
 eggnog_mapper:
   threads: 4
   # eggNOG-mapper v2 data directory (eggnog.db, eggnog.taxa.db, eggnog_proteins.dmnd).
-  database: "${databases_dir}/eggnog-mapper-3/"
+  database: "${databases_dir}/eggnog-mapper-2.1.12/"
 metaeuk:
-  threads: 16
-  # Set to an installed eukaryotic protein FASTA or MMseqs2 sequence database prefix.
-  database: "${databases_dir}/mmseqs2/UniRef90"
-eukulele:
   threads: 8
-  # Prepared EUKulele reference directory; e.g. EukProt or a custom freshwater reference.
-  database: "${databases_dir}/EUKulele/eukprot"
-  ref_fasta: "reference.pep.fa"
-  tax_table: "tax-table.txt"
-  protein_map: "prot-map.json"
-  # Agreement among reference hits for each protein; not a MAG-level cutoff.
-  consensus_cutoff: 0.75
+  # Taxonomy-enabled MMseqs2 reference; requires _mapping and _taxonomy companions.
+  database: "${databases_dir}/mmseqs2/UniRef90_Eukaryota"
+  # Minimum agreement for contig voting and MAG protein-vote consensus (>0.5).
+  taxonomy_majority: 0.8
+  taxonomy_lca_mode: 2
 grodon:
   # Assumed optimal growth temperature in Celsius; use "none" if unknown.
   temperature: 10

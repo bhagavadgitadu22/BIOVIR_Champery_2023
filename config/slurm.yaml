@@ -129,6 +129,13 @@ checkamg:
   nodes: 1
   n: 1
 
+metaeuk_taxonomy_per_mag:
+  time: "01-00:00:00"
+  qos: "bigmem"
+  nodes: 1
+  n: 1
+  extra: "--partition=bigmem"
+
 metaeuk_per_mag:
   time: "01-00:00:00"
   qos: "bigmem"

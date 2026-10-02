@@ -12,22 +12,33 @@ rule prodigal_per_mag:
         """prodigal -i {input.fasta:q} -p meta -f gff -a {output.faa:q} \
             -d {output.ffn:q} -o {output.gff:q} > {log:q} 2>&1"""
 
+rule metaeuk_contigs_per_mag:
+    input:
+        fasta=lambda wc: analysis_mag_inventory()[wc.mag]["FASTA"]
+    output:
+        database=directory(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "contigs_db"))
+    conda: os.path.join(ENV_DIR, "metaeuk.yaml")
+    shell:
+        """mkdir -p {output.database:q}
+        metaeuk createdb {input.fasta:q} {output.database:q}/contigs --shuffle 0"""
+
 rule metaeuk_per_mag:
     input:
-        fasta=lambda wc: analysis_mag_inventory()[wc.mag]["FASTA"],
+        contigs=rules.metaeuk_contigs_per_mag.output.database,
         database=config["metaeuk"]["database"]
     output:
         faa=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.fas"),
         ffn=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.codon.fas"),
-        gff=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.gff")
+        gff=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.gff"),
+        headers=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "{mag}.headersMap.tsv")
     params:
         prefix=lambda wc, output: os.path.splitext(output.faa)[0],
-        tmp=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "metaeuk", "{mag}", "tmp")
+        tmp=os.path.join(TMP_DIR, "metaeuk", "{mag}", "predict")
     threads: config["metaeuk"]["threads"]
     conda: os.path.join(ENV_DIR, "metaeuk.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "metaeuk_{mag}.log")
     shell:
-        """metaeuk easy-predict {input.fasta:q} {input.database:q} {params.prefix:q} \
+        """metaeuk easy-predict {input.contigs:q}/contigs {input.database:q} {params.prefix:q} \
             {params.tmp:q} --threads {threads} --remove-tmp-files 1 > {log:q} 2>&1"""
 
 def predicted_mag_genes(wildcards, extension):
@@ -60,14 +71,16 @@ rule eggnog_mapper_per_mag:
     output:
         annotations=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "eggnog", "{mag}", "{mag}.emapper.annotations")
     params:
-        outdir=lambda wc, output: os.path.dirname(output.annotations)
+        outdir=lambda wc, output: os.path.dirname(output.annotations),
+        tmp=os.path.join(TMP_DIR, "eggnog", "{mag}")
     threads: config["eggnog_mapper"]["threads"]
     conda: os.path.join(ENV_DIR, "eggnog_mapper.yaml")
     log: os.path.join(RESULTS_DIR, "logs", "eggnog_{mag}.log")
     shell:
-        """emapper.py --itype proteins -i {input.faa:q} --data_dir {input.database:q} \
+        """mkdir -p {params.outdir:q} {params.tmp:q}
+        emapper.py --itype proteins -i {input.faa:q} --data_dir {input.database:q} \
             -m diamond --cpu {threads} --output {wildcards.mag:q} --output_dir {params.outdir:q} \
-            --override > {log:q} 2>&1"""
+            --temp_dir {params.tmp:q} --override > {log:q} 2>&1"""
 
 rule annotate_mag_gff:
     input:

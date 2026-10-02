@@ -395,20 +395,53 @@ Taxonomic marker counts are geNomad `n_genes_with_taxonomy` (genes with non-root
 
 ### Eukaryotic representative taxonomy
 
-`eukulele_representatives` in `2_mag_taxa.smk` runs EUKulele 2.1.2 once on the
-normalized MetaEuk proteins of all final eukaryotic representatives. It uses MAG
-mode, DIAMOND, and `--no_busco` because EukCC already supplies quality estimates.
-Configure `eukulele.database` and the three reference filenames for an installed,
-EUKulele-formatted reference (for example EukProt or a custom reference).
-The reference files are explicit inputs, so missing files stop scheduling rather
-than initiating an automatic download. EUKulele can create its DIAMOND index in
-the reference directory, which must be writable for initial setup.
+MetaEuk `taxtocontig` replaces EUKulele for final eukaryotic representatives.
+Gene prediction and taxonomy share a persistent MMseqs2 contig database created
+with `--shuffle 0`. Native `.fas` and `.headersMap.tsv` outputs are retained;
+the normalized CDS identifiers used for functional annotation are not passed to
+taxonomy. Changing to this persistent database requires rerunning existing
+MetaEuk predictions so header-map contig keys remain consistent.
 
-`eukaryotic_MAG_taxonomy.tsv` contains one row per representative, the existing
-EukCC lineage, and EUKulele's most frequent taxon and proportion at each reported
-rank. These proportions are retained without forcing a species assignment or
-joining independent rank votes into a fabricated lineage. `consensus_cutoff`
-controls per-protein assignment, not the required MAG-wide agreement. Native
-protein classifications and rank summaries remain in `bins/taxonomy/eukulele/results`.
-With no eukaryotic representatives the tool is skipped and a header-only report
-is produced. The report is included in `mag_analysis` and the output manifest.
+`metaeuk.database` must point to a taxonomy-enabled MMseqs2 protein database,
+including `_mapping` and `_taxonomy` companion files. The default is
+`mmseqs2/UniRef90_Eukaryota`, prepared externally using `filtertaxseqdb` with
+`--taxon-list 2759`. No reference download is performed by the workflow.
+A shared `taxonomyreport` exports reference taxids, ranks, names, and ancestry
+for MAG consensus. MetaEuk performs a fresh protein taxonomy search using
+`taxonomy_lca_mode` (default 2), taxid lineages, and `taxonomy_majority` (default
+0.8). Native protein and contig reports remain under `bins/taxonomy/metaeuk/<MAG>`.
+Contig voting uses MetaEuk's native aggregation; MAG voting gives each classified
+predicted protein one vote.
+
+The collector chooses the deepest non-root node supported by at least the
+configured fraction of classified proteins. A protein supports its assigned node
+and ancestors, never descendants; broader assignments remain in the denominator.
+The majority must be greater than 0.5 and at most 1, preventing incompatible
+branches from simultaneously qualifying. Unclassified predictions do not vote,
+but contribute to total proteins and the reported classified fraction.
+
+`eukaryotic_MAG_taxonomy.tsv` retains one row per representative and the EukCC
+lineage. It reports the consensus lineage, NCBI taxid, assigned rank, status,
+total/classified/supporting protein counts and fractions, classified contigs, and
+contigs assigned to incompatible branches. Contigs assigned to broader ancestors
+are unresolved rather than conflicting. No proteins or insufficient non-root
+support produces an unclassified MAG. With no eukaryotic representatives,
+taxonomy searches and reference reporting are skipped and a header-only table is
+produced. The existing `mag_analysis` target and output manifest retain this report.
+
+This replaces EUKulele's reference taxonomy with NCBI taxonomy and changes the
+report columns. An eukaryote-only search reference cannot independently establish
+absence of prokaryotic contamination. The consensus threshold describes agreement
+among classified predictions, not a calibrated confidence in a species label;
+review classified fractions and conflicting contigs alongside assignments.
+
+### Temporary files
+
+The workflow creates `RESULTS_DIR/tmp` and exports its absolute path as `TMPDIR`,
+`TMP`, and `TEMP` for shell jobs and their subprocesses. Tools that respect these
+variables, including Python tempfile and `mktemp`, use this directory. Explicit
+scratch paths are placed underneath it: eggNOG-mapper uses `tmp/eggnog/<MAG>`
+through `--temp_dir`, MetaEuk uses `tmp/metaeuk/<MAG>/predict` and `taxonomy`, and
+Apptainer image preparation uses `tmp/apptainer`. Tool cleanup behavior is
+retained; failed jobs can leave scratch files here. Atomic output staging stays
+beside its destination so final publication remains on the same filesystem.

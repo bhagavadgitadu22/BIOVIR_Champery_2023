@@ -5,41 +5,95 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'workflow/scripts'))
-from collect_eukaryotic_mag_taxonomy import collect
+from collect_eukaryotic_mag_taxonomy import collect, FIELDS
 
 
 class EukaryoticTaxonomyTests(unittest.TestCase):
-    def test_rank_support_dotted_ids_and_missing_output(self):
+    def setup_reports(self, p, assignments):
+        (p/'inventory.tsv').write_text('MAG\tFASTA\nMAG.1\t/mag.fa\n')
+        (p/'quality.tsv').write_text('Name\tEukCC_lineage\nMAG.1\t1;2759\n')
+        (p/'reference_taxonomy.tsv').write_text(
+            '100\t10\t0\tno rank\t1\troot\n'
+            '100\t10\t0\tsuperkingdom\t2759\t  Eukaryota\n'
+            '90\t9\t0\tgenus\t10\t    Genus\n'
+            '70\t7\t7\tspecies\t11\t      Species A\n'
+            '20\t2\t2\tspecies\t12\t      Species B\n'
+            '10\t1\t1\tgenus\t20\t    Other genus\n')
+        (p/'MAG.1').mkdir()
+        (p/'MAG.1/taxonomy_tax_per_pred.tsv').write_text(''.join(
+            f'p{i}\t{taxid}\tno rank\tname\t1;2759\n' for i, taxid in enumerate(assignments)))
+        (p/'MAG.1/taxonomy_tax_per_contig.tsv').write_text(
+            'c1\t11\tspecies\tSpecies A\t3\t3\t3\t1\t1;2759;10;11\n'
+            'c2\t20\tgenus\tOther genus\t1\t1\t1\t1\t1;2759;20\n'
+            'c3\t2759\tsuperkingdom\tEukaryota\n')
+
+    def run_collect(self, p):
+        collect(p, p/'inventory.tsv', p/'quality.tsv', p/'out.tsv')
+        with (p/'out.tsv').open() as handle:
+            return list(csv.DictReader(handle, delimiter='\t'))
+
+    def test_deepest_supported_ancestor_and_conflicts(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)
-            summaries = p/'results/max_level_mags'
-            summaries.mkdir(parents=True)
-            names = ['Sample_metabat2_bin.1', 'Sample_metabat2_bin.10']
-            inventory, quality, output = p/'inventory.tsv', p/'quality.tsv', p/'taxonomy.tsv'
-            inventory.write_text('MAG\tFASTA\n' + ''.join(f'{n}\t/{n}.fa\n' for n in names))
-            quality.write_text('Name\tEukCC_lineage\n' + ''.join(f'{n}\t1;2759\n' for n in names))
-            for index, name in enumerate(names):
-                (summaries/f'{name}-max-level.csv').write_text(
-                    ',max_taxa,proportion_id\nsupergroup,Eukaryota,0.99\n'
-                    f'genus,Genus{index},0.90\nspecies,Species{index},0.40\n')
-            collect(p, inventory, quality, output)
-            with output.open() as handle:
-                rows = list(csv.DictReader(handle, delimiter='\t'))
-            self.assertEqual([r['Name'] for r in rows], names)
-            self.assertEqual(rows[0]['EukCC_lineage'], '1;2759')
-            self.assertEqual(rows[1]['genus'], 'Genus1')
-            self.assertEqual(rows[1]['species_proportion'], '0.40')
-            (summaries/f'{names[0]}-max-level.csv').unlink()
-            with self.assertRaisesRegex(FileNotFoundError, names[0]):
-                collect(p, inventory, quality, output)
+            self.setup_reports(p, [11]*7 + [12]*2 + [20, 0])
+            row = self.run_collect(p)[0]
+            self.assertEqual(row['Taxid'], '10')
+            self.assertEqual(row['Supporting_fraction'], '0.9')
+            self.assertEqual(row['Total_proteins'], '11')
+            self.assertEqual(row['Classified_proteins'], '10')
+            self.assertEqual(row['Conflicting_contigs'], '1')
+            self.assertEqual(row['EukCC_lineage'], '1;2759')
+            self.assertEqual(row['Taxonomy'], 'root;Eukaryota;Genus')
+            (p/'MAG.1/taxonomy_tax_per_pred.tsv').unlink()
+            with self.assertRaises(FileNotFoundError):
+                self.run_collect(p)
+
+    def test_broad_votes_do_not_support_species(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [11]*7 + [10]*3)
+            self.assertEqual(self.run_collect(p)[0]['Taxid'], '10')
+
+    def test_species_at_threshold_and_dotted_mag_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [11]*8 + [12]*2)
+            import shutil
+            shutil.copytree(p/'MAG.1', p/'MAG.10')
+            (p/'inventory.tsv').write_text('MAG\tFASTA\nMAG.1\t/a.fa\nMAG.10\t/b.fa\n')
+            rows = self.run_collect(p)
+            self.assertEqual([row['Name'] for row in rows], ['MAG.1', 'MAG.10'])
+            self.assertEqual([row['Taxid'] for row in rows], ['11', '11'])
+            self.assertEqual(rows[0]['Supporting_fraction'], '0.8')
+
+    def test_invalid_majority(self):
+        for majority in (0.5, 1.1):
+            with self.assertRaisesRegex(ValueError, 'majority'):
+                collect('.', 'missing', 'missing', 'missing', majority)
+
+    def test_zero_proteins_and_unclassified(self):
+        for assignments in ([], [0, 0]):
+            with tempfile.TemporaryDirectory() as tmp:
+                p = Path(tmp)
+                self.setup_reports(p, assignments)
+                row = self.run_collect(p)[0]
+                self.assertEqual(row['Taxonomy_status'], 'Unclassified')
+                self.assertEqual(row['Supporting_fraction'], '0')
+
+    def test_unknown_taxid_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [999])
+            with self.assertRaisesRegex(ValueError, '999'):
+                self.run_collect(p)
 
     def test_empty_eukaryotic_dataset(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)
             (p/'inventory.tsv').write_text('MAG\tFASTA\n')
             (p/'quality.tsv').write_text('Name\tEukCC_lineage\n')
-            collect(p, p/'inventory.tsv', p/'quality.tsv', p/'output.tsv')
-            self.assertEqual((p/'output.tsv').read_text(), 'Name\tEukCC_lineage\n')
+            self.assertEqual(self.run_collect(p), [])
+            self.assertEqual((p/'out.tsv').read_text().strip(), '\t'.join(FIELDS))
 
 
 if __name__ == '__main__':

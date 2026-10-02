@@ -6,7 +6,7 @@ rule phastyle_install:
     params:
         image=config["phastyle"]["image"],
         cache=os.path.join(RESULTS_DIR, ".apptainer", "cache"),
-        tmp=os.path.join(RESULTS_DIR, ".apptainer", "tmp")
+        tmp=os.path.join(TMP_DIR, "apptainer")
     shell:
         """(date && 
         mkdir -p "$(dirname {output:q})" {params.cache:q} {params.tmp:q} &&

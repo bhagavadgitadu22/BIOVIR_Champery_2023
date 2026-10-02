@@ -1,5 +1,5 @@
 ### Python modules
-import os, re
+import os, re, shlex
 from pathlib import Path
 
 ### Configuration
@@ -12,10 +12,18 @@ SAMPLES_FILE = config["samples_file"]
 BINNING_FILE = config["binning_file"]
 
 RESULTS_DIR = config["results_dir"]
+# Absolute paths keep temporary files in results even when a tool changes directory.
+TMP_DIR = os.path.abspath(os.path.join(RESULTS_DIR, "tmp"))
+_tmp_shell_path = shlex.quote(TMP_DIR).replace("{", "{{").replace("}", "}}")
+shell.prefix(
+    "mkdir -p " + _tmp_shell_path + "; "
+    "export TMPDIR=" + _tmp_shell_path + "; "
+    'export TMP="$TMPDIR" TEMP="$TMPDIR"; '
+)
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "eggnog_mapper", "metaeuk", "eukulele", "pharokka", "checkamg", "iphop", "eukcc"):
+for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "eggnog_mapper", "metaeuk", "pharokka", "checkamg", "iphop", "eukcc"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
