@@ -1,13 +1,13 @@
 ### TO-MODIFY: Location of directories
 databases_dir: "/work/river/Databases/"
 
-samples_file: "../data/samples.tsv"
-binning_file: "../data/binning_groups.tsv"
-results_dir: "/scratch/boutroux/BioVir"
+#samples_file: "../data/samples.tsv"
+#binning_file: "../data/binning_groups.tsv"
+#results_dir: "/scratch/boutroux/BioVir"
 
-#samples_file: "/scratch/boutroux/METALP/samples.tsv"
-#binning_file: "/scratch/boutroux/METALP/binning_groups.tsv"
-#results_dir: "/scratch/boutroux/METALP"
+samples_file: "/scratch/boutroux/METALP/samples.tsv"
+binning_file: "/scratch/boutroux/METALP/binning_groups.tsv"
+results_dir: "/scratch/boutroux/METALP"
 
 ### Threads
 # Assembly
@@ -122,7 +122,7 @@ grodon:
   version: "2.7.2"
   revision: "caf67cf2bc2503d1d90c8b198c986f3d0e8b43d8"
 defensefinder:
-  threads: 4
+  threads: 2
 pharokka:
   threads: 20
   database: "${databases_dir}/pharokka_db"
