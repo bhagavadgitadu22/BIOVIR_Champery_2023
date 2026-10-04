@@ -1,4 +1,4 @@
-"""Validate and combine DefenseFinder outputs from protein shards."""
+"""Validate and combine DefenseFinder outputs from individual MAGs."""
 
 import csv
 import os

@@ -96,7 +96,7 @@ rule annotate_mag_gff:
         """python scripts/annotate_mag_gff.py --gff {input.gff:q} --annotations {input.annotations:q} \
             --output {output.gff:q} --ribosomal {output.ribosomal:q}"""
 
-# DefenseFinder on balanced shards of complete MAG proteomes
+# DefenseFinder on individual MAG proteomes
 rule defenseFinder_update:
     output: os.path.join(RESULTS_DIR, "logs", "defensefinder_update.txt")
     log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_update.log")
@@ -105,47 +105,17 @@ rule defenseFinder_update:
     shell:
         """(date && defense-finder update && touch {output:q} && date) &> {log:q}"""
 
-checkpoint split_mag_proteins_for_defense:
+rule defenseFinder_per_mag:
     input:
-        proteins=lambda wc: expand(rules.prepare_mag_genes.output.faa, mag=analysis_mag_ids())
-    output:
-        shards=directory(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder_shards", "proteins"))
-    params:
-        shard_count=config["defensefinder"]["shards"]
-    conda: os.path.join(ENV_DIR, "defensefinder.yaml")
-    message: "Splitting the MAG proteomes into up to 100 balanced DefenseFinder shards"
-    script:
-        "../../scripts/split_fasta_shards.py"
-
-def mag_defense_shard_ids(wildcards):
-    shard_dir = checkpoints.split_mag_proteins_for_defense.get().output.shards
-    with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
-        next(handle)
-        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
-
-def mag_defense_shard_input(wildcards):
-    shard_dir = checkpoints.split_mag_proteins_for_defense.get().output.shards
-    return os.path.join(shard_dir, f"{wildcards.chunk}.faa")
-
-def mag_defense_shard_outputs(kind):
-    def resolve(wildcards):
-        return expand(
-            os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", f"{{chunk}}_defense_finder_{kind}.tsv"),
-            chunk=mag_defense_shard_ids(wildcards),
-        )
-    return resolve
-
-rule defenseFinder_mag_shard:
-    input:
-        proteins=mag_defense_shard_input,
+        proteins=rules.prepare_mag_genes.output.faa,
         update=rules.defenseFinder_update.output
     output:
-        systems=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_systems.tsv")),
-        genes=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder_shards", "results", "{chunk}", "{chunk}_defense_finder_genes.tsv"))
-    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_mags", "{chunk}.log")
+        systems=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_systems.tsv")),
+        genes=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_genes.tsv"))
+    log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_mags", "{mag}_defenseFinder.log")
     conda: os.path.join(ENV_DIR, "defensefinder.yaml")
     threads: config['defensefinder']['threads']
-    message: "Running DefenseFinder on MAG protein shard {wildcards.chunk}"
+    message: "Running DefenseFinder on MAG {wildcards.mag}"
     shell:
         """
         (date &&
@@ -156,12 +126,12 @@ rule defenseFinder_mag_shard:
 
 rule defenseFinder_all_mags:
     input:
-        systems=mag_defense_shard_outputs("systems"),
-        genes=mag_defense_shard_outputs("genes")
+        systems=lambda wc: expand(rules.defenseFinder_per_mag.output.systems, mag=analysis_mag_ids()),
+        genes=lambda wc: expand(rules.defenseFinder_per_mag.output.genes, mag=analysis_mag_ids())
     output:
         systems=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_systems.tsv"),
         genes=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "all_MAGs_defenseFinder_genes.tsv")
-    message: "Validating and combining MAG DefenseFinder shard results"
+    message: "Validating and combining MAG DefenseFinder results"
     script:
         "../../scripts/combine_defensefinder_shards.py"
 
@@ -198,6 +168,6 @@ rule combine_mag_annotations:
     log: os.path.join(RESULTS_DIR, "logs", "combine_mag_annotations.log")
     shell:
         """(date && 
-        thebigbam add-contig-annotations -g {input.annotations:q} --csv {input.defenseFinder} \
-            --match-by feature_type,locus_tag --prefix defensefinder_ --keep-multiple -o {output} &&
-        date) &> {log}"""
+        thebigbam add-contig-annotations -g {input.annotations:q} --csv {input.defenseFinder:q} \
+            --match-by feature_type,locus_tag --prefix defensefinder_ --keep-multiple -o {output:q} &&
+        date) &> {log:q}"""

@@ -78,7 +78,6 @@ rule metaeuk_taxonomy_per_mag:
             echo 'No predicted proteins; taxonomy is unclassified.' > {log:q}
         fi"""
 
-
 def eukaryotic_metaeuk_taxonomy_inputs(wildcards):
     import csv
     inventory = checkpoints.representative_eukaryotic_mag_inventory.get().output.inventory
@@ -89,7 +88,6 @@ def eukaryotic_metaeuk_taxonomy_inputs(wildcards):
     return [rules.metaeuk_reference_taxonomy.output.report, *expand(
         [rules.metaeuk_taxonomy_per_mag.output.predictions,
          rules.metaeuk_taxonomy_per_mag.output.contigs], mag=names)]
-
 
 rule eukaryotic_mag_taxonomy:
     input:
