@@ -31,6 +31,9 @@ rule thebigbam_mapping:
             {params.circular} -o {output.bam:q} &&
         date) &> {log}"""
 
+rule thebigbam_mapping_all:
+    input: expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "thebigbam", "{assembly}.bam"), assembly=SAMPLES)
+
 rule thebigbam_calculate:
     input:
         annotation = lambda wildcards: rules.combined_viral_annotations.output if "viruses" in wildcards.kingdom else rules.combine_mag_annotations.output,
