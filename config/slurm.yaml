@@ -172,7 +172,7 @@ iphop_prediction:
   extra: "--partition=bigmem"
 
 thebigbam_mapping:
-  time: "00-10:00:00"
+  time: "00-12:00:00"
   qos: "bigmem"
   nodes: 1
   n: 1
@@ -198,12 +198,6 @@ filter_length_1000:
   n: 1
 
 mapping_minimap2_for_binning:
-  time: "00-12:00:00"
-  qos: "serial"
-  nodes: 1
-  n: 1
-
-thebigbam_mapping:
   time: "00-12:00:00"
   qos: "serial"
   nodes: 1
