@@ -110,8 +110,8 @@ rule defenseFinder_per_mag:
         proteins=rules.prepare_mag_genes.output.faa,
         update=rules.defenseFinder_update.output
     output:
-        systems=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_systems.tsv")),
-        genes=temp(os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_genes.tsv"))
+        systems=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_systems.tsv"),
+        genes=os.path.join(RESULTS_DIR, "bins", "protein_annotation", "defenseFinder", "{mag}", "{mag}_defense_finder_genes.tsv")
     log: os.path.join(RESULTS_DIR, "logs", "defenseFinder_mags", "{mag}_defenseFinder.log")
     conda: os.path.join(ENV_DIR, "defensefinder.yaml")
     threads: config['defensefinder']['threads']

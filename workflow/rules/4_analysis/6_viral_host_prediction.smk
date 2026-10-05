@@ -50,13 +50,14 @@ rule combine_denovo_gtdbtk:
     log: os.path.join(RESULTS_DIR, "logs/combine_denovo_gtdbtk.log")
     shell:
         """(date && 
-        mkdir -p {output} &&
-        cp {input.bacteria_decorated} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree &&
-        cp {input.bacteria_table} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-table &&
-        cp {input.bacteria_taxonomy} {output.gtdbtk_dir}/gtdbtk.bac120.decorated.tree-taxonomy &&
-        cp {input.archaea_decorated} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree &&
-        cp {input.archaea_table} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-table &&
-        cp {input.archaea_taxonomy} {output.gtdbtk_dir}/gtdbtk.ar53.decorated.tree-taxonomy &&
+        # iPHoP searches for decorated taxonomy files under gtdb_dir/infer.
+        mkdir -p {output.gtdbtk_dir}/infer &&
+        cp {input.bacteria_decorated} {output.gtdbtk_dir}/infer/gtdbtk.bac120.decorated.tree &&
+        cp {input.bacteria_table} {output.gtdbtk_dir}/infer/gtdbtk.bac120.decorated.tree-table &&
+        cp {input.bacteria_taxonomy} {output.gtdbtk_dir}/infer/gtdbtk.bac120.decorated.tree-taxonomy &&
+        cp {input.archaea_decorated} {output.gtdbtk_dir}/infer/gtdbtk.ar53.decorated.tree &&
+        cp {input.archaea_table} {output.gtdbtk_dir}/infer/gtdbtk.ar53.decorated.tree-table &&
+        cp {input.archaea_taxonomy} {output.gtdbtk_dir}/infer/gtdbtk.ar53.decorated.tree-taxonomy &&
         date) &> {log}"""
 
 rule create_iphop_db:
