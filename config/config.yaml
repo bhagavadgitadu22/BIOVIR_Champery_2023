@@ -136,6 +136,7 @@ checkamg:
   revision: "d29aaef"
 iphop:
   threads: 20
+  shards: 100
   database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"
 gianthost:
   threads: 20

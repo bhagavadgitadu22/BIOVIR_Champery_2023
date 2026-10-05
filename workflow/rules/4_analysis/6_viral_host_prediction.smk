@@ -87,21 +87,67 @@ rule fix_header_circular_viruses:
         sed 's/\//_/' {input} > {output} &&
         date) &> {log}"""
 
-rule iphop_prediction:
-    input: 
-        viruses = rules.fix_header_circular_viruses.output,
-        db = rules.create_iphop_db.output
-    output: 
-        genus = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genus_m90.csv"),
-        genome = os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genome_m90.csv")
-    log: os.path.join(RESULTS_DIR, "logs", "iphop_for_all_viruses.log")
+checkpoint split_viruses_for_iphop:
+    input:
+        viruses=rules.fix_header_circular_viruses.output
+    output:
+        shards=directory(os.path.join(RESULTS_DIR, "iphop", "shards", "fasta"))
+    params:
+        shard_count=config["iphop"]["shards"]
     conda: os.path.join(ENV_DIR, "iphop.yaml")
-    threads: config['iphop']['threads']    
-    message: "Global host prediction for viral contigs"
+    message: "Splitting viral sequences into up to 100 balanced iPHoP shards"
+    script:
+        "../../scripts/split_iphop_shards.py"
+
+
+def iphop_shard_ids(wildcards):
+    shard_dir = checkpoints.split_viruses_for_iphop.get().output.shards
+    with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
+        next(handle)
+        return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
+
+
+def iphop_shard_input(wildcards):
+    shard_dir = checkpoints.split_viruses_for_iphop.get().output.shards
+    return os.path.join(shard_dir, f"{wildcards.chunk}.fa")
+
+
+def iphop_shard_outputs(level):
+    def resolve(wildcards):
+        return expand(
+            os.path.join(RESULTS_DIR, "iphop", "shards", "results", "{chunk}", f"Host_prediction_to_{level}_m90.csv"),
+            chunk=iphop_shard_ids(wildcards),
+        )
+    return resolve
+
+
+rule iphop_prediction_per_shard:
+    input:
+        viruses=iphop_shard_input,
+        db=rules.create_iphop_db.output
+    output:
+        genus=temp(os.path.join(RESULTS_DIR, "iphop", "shards", "results", "{chunk}", "Host_prediction_to_genus_m90.csv")),
+        genome=temp(os.path.join(RESULTS_DIR, "iphop", "shards", "results", "{chunk}", "Host_prediction_to_genome_m90.csv"))
+    log: os.path.join(RESULTS_DIR, "logs", "iphop_shards", "{chunk}.log")
+    conda: os.path.join(ENV_DIR, "iphop.yaml")
+    threads: config['iphop']['threads']
+    message: "Running iPHoP on viral shard {wildcards.chunk}"
     shell:
-        """(date && 
-        iphop predict --num_threads {threads} --fa_file {input.viruses} --db_dir {input.db} --out_dir $(dirname {output.genus}) &&
-        date) &> {log}"""
+        """(date &&
+        iphop predict --num_threads {threads} --fa_file {input.viruses:q} --db_dir {input.db:q} --out_dir $(dirname {output.genus:q}) &&
+        date) &> {log:q}"""
+
+
+rule iphop_prediction:
+    input:
+        genus=iphop_shard_outputs("genus"),
+        genome=iphop_shard_outputs("genome")
+    output:
+        genus=os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genus_m90.csv"),
+        genome=os.path.join(RESULTS_DIR, "iphop", "Host_prediction_to_genome_m90.csv")
+    message: "Validating and combining iPHoP shard predictions"
+    script:
+        "../../scripts/combine_iphop_shards.py"
 
 # prediction for NCDLV viral contigs
 rule gianthost_install:
