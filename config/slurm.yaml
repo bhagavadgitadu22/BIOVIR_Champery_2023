@@ -164,7 +164,14 @@ create_iphop_db:
   n: 1
   extra: "--partition=bigmem"
 
-iphop_prediction:
+iphop_prediction_per_shard:
+  time: "03-00:00:00"
+  qos: "bigmem"
+  nodes: 1
+  n: 1
+  extra: "--partition=bigmem"
+
+gianthost:
   time: "03-00:00:00"
   qos: "bigmem"
   nodes: 1
@@ -180,9 +187,10 @@ thebigbam_mapping:
 
 thebigbam_calculate:
   time: "02-00:00:00"
-  qos: "serial"
+  qos: "bigmem"
   nodes: 1
   n: 1
+  extra: "--partition=bigmem"
 
 # short repetitive jobs
 cutadapt:
