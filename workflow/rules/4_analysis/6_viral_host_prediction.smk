@@ -73,8 +73,12 @@ rule create_iphop_db:
     message: "Creating iphop database with custom MAGs"
     shell:
         """(date &&
-        iphop add_to_db --num_threads {threads} --fna_dir {input.bins} --gtdb_dir {input.gtdbtk} --out_dir {output} --db_dir {input.db} &&
-        date) &> {log}"""
+        # iPHoP reads every file in fna_dir, including Snakemake's directory timestamp.
+        bins_dir=$(mktemp -d) &&
+        trap 'rm -rf "$bins_dir"' EXIT &&
+        cp {input.bins:q}/*.fa "$bins_dir/" &&
+        iphop add_to_db --num_threads {threads} --fna_dir "$bins_dir" --gtdb_dir {input.gtdbtk:q} --out_dir {output:q} --db_dir {input.db:q} &&
+        date) &> {log:q}"""
 
 # iphop on viruses
 # remove / from contig names
