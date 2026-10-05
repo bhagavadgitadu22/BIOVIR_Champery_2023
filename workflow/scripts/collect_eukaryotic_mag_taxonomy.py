@@ -2,6 +2,7 @@
 """Aggregate native MetaEuk protein taxonomy into a supported MAG lineage."""
 import argparse
 import csv
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -33,6 +34,7 @@ def read_tree(path):
 
 def read_assignments(path, nodes):
     assignments = {}
+    reported = set()
     with open(path) as handle:
         for row in csv.reader(handle, delimiter='\t'):
             if len(row) < 4:
@@ -47,15 +49,30 @@ def read_assignments(path, nodes):
                     lineage = tuple(int(value) for value in row[-1].split(';') if value)
                 except ValueError:
                     lineage = ()
+                # MetaEuk numeric lineages omit root in some versions.
+                if lineage and lineage[0] != 1:
+                    lineage = (1,) + lineage
                 ancestors = lineage[:-1]
-                if (not ancestors or lineage[-1] != taxid or lineage[0] != 1 or
+                if (not ancestors or lineage[-1] != taxid or
                         len(set(lineage)) != len(lineage) or
-                        any(ancestor not in nodes or nodes[ancestor][2] != ancestors[:i + 1]
+                        any(ancestor in nodes and nodes[ancestor][2] != ancestors[:i + 1]
                             for i, ancestor in enumerate(ancestors))):
                     raise ValueError(
                         f'Taxid {taxid} absent from reference taxonomy report; '
                         f'cannot resolve numeric lineage in {path}: {row[-1]!r}')
-                nodes[taxid] = (row[2], row[3], lineage)
+                if all(ancestor in nodes for ancestor in ancestors):
+                    nodes[taxid] = (row[2], row[3], lineage)
+                else:
+                    resolved = next((ancestor for ancestor in reversed(ancestors)
+                                     if ancestor in nodes and ancestor != 1), 0)
+                    if taxid not in reported:
+                        warnings.warn(
+                            f'Taxid {taxid} in {path} has ancestors missing from the '
+                            f'reference report; using ancestor {resolved} '
+                            f'({nodes[resolved][1] if resolved else "Unclassified"})',
+                            stacklevel=2)
+                        reported.add(taxid)
+                    taxid = resolved
             assignments[identifier] = taxid
     return assignments
 

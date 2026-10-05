@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'workflow/scripts'))
-from collect_eukaryotic_mag_taxonomy import collect, FIELDS
+from collect_eukaryotic_mag_taxonomy import collect, FIELDS, read_assignments, read_tree
 
 
 class EukaryoticTaxonomyTests(unittest.TestCase):
@@ -93,6 +93,27 @@ class EukaryoticTaxonomyTests(unittest.TestCase):
             self.assertEqual(row['Assigned_rank'], 'species')
             self.assertEqual(row['Taxonomy'], 'root;Eukaryota;Genus;Missing species')
             self.assertEqual(row['Conflicting_contigs'], '0')
+
+    def test_numeric_lineage_without_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [])
+            path = p/'MAG.1/taxonomy_tax_per_pred.tsv'
+            path.write_text('p1\t337465\tspecies\tMissing species\t2759;10;337465\n')
+            nodes = read_tree(p/'reference_taxonomy.tsv')
+            self.assertEqual(read_assignments(path, nodes), {'p1': 337465})
+            self.assertEqual(nodes[337465][2], (1, 2759, 10, 337465))
+
+    def test_missing_intermediate_uses_supported_ancestor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [])
+            path = p/'MAG.1/taxonomy_tax_per_pred.tsv'
+            path.write_text('p1\t337465\tspecies\tMissing species\t2759;10;12345;337465\n')
+            nodes = read_tree(p/'reference_taxonomy.tsv')
+            with self.assertWarnsRegex(UserWarning, 'using ancestor 10'):
+                self.assertEqual(read_assignments(path, nodes), {'p1': 10})
+            self.assertNotIn(337465, nodes)
 
     def test_missing_taxon_with_inconsistent_ancestry_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
