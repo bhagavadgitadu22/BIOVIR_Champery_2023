@@ -23,7 +23,7 @@ shell.prefix(
 DATABASES_DIR = config["databases_dir"]
 
 # Expand the shared database-root placeholder used by tool-specific paths.
-for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "eggnog_mapper", "metaeuk", "pharokka", "checkamg", "iphop", "eukcc"):
+for tool in ("checkm2", "gtdbtk", "genomad", "checkv", "eggnog_mapper", "metaeuk", "pharokka", "checkamg", "iphop", "eukcc", "gianthost"):
     if "database" in config.get(tool, {}):
         database = config[tool]["database"]
         database = database.replace("${databases_dir}", DATABASES_DIR.rstrip("/"))
