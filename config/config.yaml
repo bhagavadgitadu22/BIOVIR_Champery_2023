@@ -140,6 +140,7 @@ iphop:
   database: "${databases_dir}/iphop_db/Jun_2025_pub_rw"
 gianthost:
   threads: 20
+  device: "cpu"  # Set to "cuda" with a compatible PyTorch build and GPU driver.
   database: "${databases_dir}/gianthost_db"
 
 empathi:

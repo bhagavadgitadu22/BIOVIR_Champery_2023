@@ -170,11 +170,12 @@ rule gianthost:
     params:
         db = config["gianthost"]["database"],
         prefix = os.path.abspath(os.path.join(RESULTS_DIR, "software", "gianthost", "env")),
-        midfolder = os.path.join(RESULTS_DIR, "gianthost", "tmp")
+        midfolder = os.path.join(RESULTS_DIR, "gianthost", "tmp"),
+        device = config["gianthost"]["device"]
     threads: config['gianthost']['threads']    
     message: "Global host prediction for NCDLV viral contigs"
     shell:
         """(date && 
         mkdir -p {params.midfolder:q} &&
-        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {params.db:q} --output {output:q} --device cuda &&
+        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {params.db:q} --output {output:q} --device {params.device:q} &&
         date) &> {log:q}"""
