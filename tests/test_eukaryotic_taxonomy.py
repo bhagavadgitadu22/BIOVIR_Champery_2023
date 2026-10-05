@@ -80,6 +80,29 @@ class EukaryoticTaxonomyTests(unittest.TestCase):
                 self.assertEqual(row['Taxonomy_status'], 'Unclassified')
                 self.assertEqual(row['Supporting_fraction'], '0')
 
+    def test_missing_taxon_is_recovered_from_numeric_lineage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [])
+            (p/'MAG.1/taxonomy_tax_per_pred.tsv').write_text(
+                'p1\t337465\tspecies\tMissing species\t1;2759;10;337465\n')
+            (p/'MAG.1/taxonomy_tax_per_contig.tsv').write_text(
+                'c1\t337465\tspecies\tMissing species\t1;2759;10;337465\n')
+            row = self.run_collect(p)[0]
+            self.assertEqual(row['Taxid'], '337465')
+            self.assertEqual(row['Assigned_rank'], 'species')
+            self.assertEqual(row['Taxonomy'], 'root;Eukaryota;Genus;Missing species')
+            self.assertEqual(row['Conflicting_contigs'], '0')
+
+    def test_missing_taxon_with_inconsistent_ancestry_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            self.setup_reports(p, [])
+            (p/'MAG.1/taxonomy_tax_per_pred.tsv').write_text(
+                'p1\t337465\tspecies\tMissing species\t1;10;337465\n')
+            with self.assertRaisesRegex(ValueError, 'cannot resolve numeric lineage'):
+                self.run_collect(p)
+
     def test_unknown_taxid_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)

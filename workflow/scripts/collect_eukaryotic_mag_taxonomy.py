@@ -41,7 +41,21 @@ def read_assignments(path, nodes):
             if identifier in assignments:
                 raise ValueError(f'Duplicate taxonomy assignment in {path}: {identifier}')
             if taxid and taxid not in nodes:
-                raise ValueError(f'Taxid {taxid} absent from reference taxonomy report')
+                # The sequence-based reference report can omit predicted taxa.
+                # --tax-lineage 2 supplies numeric ancestry in the final column.
+                try:
+                    lineage = tuple(int(value) for value in row[-1].split(';') if value)
+                except ValueError:
+                    lineage = ()
+                ancestors = lineage[:-1]
+                if (not ancestors or lineage[-1] != taxid or lineage[0] != 1 or
+                        len(set(lineage)) != len(lineage) or
+                        any(ancestor not in nodes or nodes[ancestor][2] != ancestors[:i + 1]
+                            for i, ancestor in enumerate(ancestors))):
+                    raise ValueError(
+                        f'Taxid {taxid} absent from reference taxonomy report; '
+                        f'cannot resolve numeric lineage in {path}: {row[-1]!r}')
+                nodes[taxid] = (row[2], row[3], lineage)
             assignments[identifier] = taxid
     return assignments
 
