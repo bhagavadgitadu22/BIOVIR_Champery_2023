@@ -31,8 +31,11 @@ rule thebigbam_mapping:
             {params.circular} -o {output.bam:q} &&
         date) &> {log}"""
 
-rule thebigbam_mapping_all:
-    input: expand(os.path.join(RESULTS_DIR, "{{kingdom}}", "minimap2", "thebigbam", "{assembly}.bam"), assembly=SAMPLES)
+rule thebigbam_mapping_mag:
+    input: expand(os.path.join(RESULTS_DIR, "bins", "minimap2", "thebigbam", "{assembly}.bam"), assembly=SAMPLES)
+
+rule thebigbam_mapping_viruses:
+    input: expand(os.path.join(RESULTS_DIR, "viruses", "minimap2", "thebigbam", "{assembly}.bam"), assembly=SAMPLES)
 
 rule thebigbam_calculate:
     input:
