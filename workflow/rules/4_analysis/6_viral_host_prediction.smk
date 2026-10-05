@@ -169,11 +169,11 @@ rule gianthost_install:
 rule gianthost:
     input: 
         viruses = rules.fix_header_circular_viruses.output,
-        db = config["gianthost"]["database"],
         installation = rules.gianthost_install.output.installation
     output: os.path.join(RESULTS_DIR, "gianthost", "predictions.csv"),
     log: os.path.join(RESULTS_DIR, "logs", "gianthost_for_NCDLV_viruses.log")
     params:
+        db = config["gianthost"]["database"],
         prefix = os.path.abspath(os.path.join(RESULTS_DIR, "software", "gianthost", "env")),
         midfolder = os.path.join(RESULTS_DIR, "gianthost", "tmp")
     threads: config['gianthost']['threads']    
@@ -181,5 +181,5 @@ rule gianthost:
     shell:
         """(date && 
         mkdir -p {params.midfolder:q} &&
-        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {input.db:q} --output {output:q} &&
+        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {params.db:q} --output {output:q} &&
         date) &> {log:q}"""
