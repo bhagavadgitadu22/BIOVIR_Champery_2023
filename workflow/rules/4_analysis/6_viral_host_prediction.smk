@@ -99,18 +99,15 @@ checkpoint split_viruses_for_iphop:
     script:
         "../../scripts/split_iphop_shards.py"
 
-
 def iphop_shard_ids(wildcards):
     shard_dir = checkpoints.split_viruses_for_iphop.get().output.shards
     with open(os.path.join(shard_dir, "manifest.tsv")) as handle:
         next(handle)
         return [line.rstrip("\n").split("\t", 1)[0] for line in handle if line.strip()]
 
-
 def iphop_shard_input(wildcards):
     shard_dir = checkpoints.split_viruses_for_iphop.get().output.shards
     return os.path.join(shard_dir, f"{wildcards.chunk}.fa")
-
 
 def iphop_shard_outputs(level):
     def resolve(wildcards):
@@ -119,7 +116,6 @@ def iphop_shard_outputs(level):
             chunk=iphop_shard_ids(wildcards),
         )
     return resolve
-
 
 rule iphop_prediction_per_shard:
     input:
@@ -136,7 +132,6 @@ rule iphop_prediction_per_shard:
         """(date &&
         iphop predict --num_threads {threads} --fa_file {input.viruses:q} --db_dir {input.db:q} --out_dir $(dirname {output.genus:q}) &&
         date) &> {log:q}"""
-
 
 rule iphop_prediction:
     input:
@@ -181,5 +176,5 @@ rule gianthost:
     shell:
         """(date && 
         mkdir -p {params.midfolder:q} &&
-        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {params.db:q} --output {output:q} &&
+        mamba run --prefix {params.prefix:q} gianthost --threads {threads} --input-type contig --input {input.viruses:q} --midfolder {params.midfolder:q} --db {params.db:q} --output {output:q} --device cuda &&
         date) &> {log:q}"""

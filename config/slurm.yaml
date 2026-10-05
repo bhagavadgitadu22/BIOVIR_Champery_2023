@@ -262,3 +262,17 @@ sublyme:
   nodes: 1
   n: 1
   extra: "--partition=l40s --gres=gpu:1 -c 8"
+
+gianthost_install:
+  time: "00-10:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
+
+gianthost:
+  time: "02-00:00:00"
+  qos: "normal"
+  nodes: 1
+  n: 1
+  extra: "--partition=l40s --gres=gpu:1 -c 8"
