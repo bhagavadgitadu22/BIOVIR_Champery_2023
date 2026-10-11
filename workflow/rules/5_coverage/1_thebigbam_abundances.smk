@@ -62,8 +62,9 @@ rule thebigbam_export:
     output: os.path.join(RESULTS_DIR, "{kingdom}", "thebigbam", "thebigbam_trimmed_mean_coverage_for_{kingdom}.tsv")
     params:
         metric = "Coverage_trimmed_mean",
+        view = lambda wildcards: "contig" if "viruses" in wildcards.kingdom else "mag",
     conda: os.path.join(ENV_DIR, "thebigbam.yaml")
     threads: config['thebigbam_mapping']['threads']
     log: os.path.join(RESULTS_DIR, "logs", "thebigbam_trimmed_mean_coverage_for_{kingdom}.log")
     shell:
-        """(date && thebigbam export -d {input.db} --metric {params.metric} -o {output} && date) &> {log}"""
+        """(date && thebigbam export -d {input.db} --metric {params.metric} -o {output} --view {params.view} && date) &> {log}"""
