@@ -10,12 +10,10 @@ from pathlib import Path
 LYSIS = {"holin", "lysin", "endolysin", "spanin", "val", "lysis_inhibitor"}
 DEFENSE = {"anti-restriction", "toxin", "super_infection", "crispr", "sir2"}
 
-
 def tokens(annotation):
     # Empty CSV fields and common serialized missing values are not labels.
     return [label for part in annotation.split("|")
             if (label := part.strip()) and label.lower() not in {"na", "nan", "none", "null"}]
-
 
 def merge_annotations(empathi, sublyme):
     labels = list(dict.fromkeys(
@@ -27,7 +25,6 @@ def merge_annotations(empathi, sublyme):
         if members.intersection(labels) and category not in labels:
             labels.append(category)
     return "|".join(dict.fromkeys(label.replace("_", " ") for label in labels))
-
 
 def read_predictions(path):
     with open(path, newline="", encoding="utf-8-sig") as handle:
@@ -41,7 +38,6 @@ def read_predictions(path):
             if len(row) != len(header) or not row[0].strip():
                 raise ValueError(f"{path}: malformed prediction at line {reader.line_num}")
             yield row[0].strip(), row[1]
-
 
 def combine(empathi_path, sublyme_path, output_path):
     sublyme = {}
@@ -64,7 +60,6 @@ def combine(empathi_path, sublyme_path, output_path):
             written += 1
     logging.info("Wrote %d Empathi rows; %d had no Sublyme match", written, unmatched)
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--empathi", required=True)
@@ -73,7 +68,6 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     combine(args.empathi, args.sublyme, args.output)
-
 
 if __name__ == "__main__":
     main()

@@ -114,7 +114,7 @@ metaeuk:
   # Taxonomy-enabled MMseqs2 reference; requires _mapping and _taxonomy companions.
   database: "${databases_dir}/mmseqs2/UniRef90_Eukaryota"
   # Minimum agreement for contig voting and MAG protein-vote consensus (>0.5).
-  taxonomy_majority: 0.8
+  taxonomy_majority: 0.5
   taxonomy_lca_mode: 2
 grodon:
   # Assumed optimal growth temperature in Celsius; use "none" if unknown.
