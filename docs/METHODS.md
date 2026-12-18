@@ -7,67 +7,68 @@ Software identifiers are the versions, revisions, or image tags used by this wor
 
 ### Software and algorithms
 
-| REAGENT or RESOURCE | SOURCE | IDENTIFIER |
-| --- | --- | --- |
-| Snakemake | [Mölder et al.; Snakemake](https://snakemake.github.io/) | v7.32.4 |
-| Mamba | [mamba-org](https://mamba.readthedocs.io/) | v1.5.6 |
-| Python | [Python Software Foundation](https://www.python.org/) | v3.10.13; task-specific environments use v3.11.5 or v3.12.1 |
-| FastQC | [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) | v0.12.1 |
-| cutadapt | [Martin; cutadapt](https://cutadapt.readthedocs.io/) | v4.6 |
-| MultiQC | [Ewels et al.; MultiQC](https://multiqc.info/) | v1.19 |
-| MEGAHIT | [Li et al.; MEGAHIT](https://github.com/voutcn/megahit) | v1.2.9 |
-| GFA1 | [GFA1 utilities](https://github.com/lh3/gfa1) | v0.53 |
-| DeepMicroClass | [Hou et al.; DeepMicroClass](https://github.com/chengsly/DeepMicroClass) | v1.0.3 |
-| MetaBAT2 | [Kang et al.; MetaBAT2](https://bitbucket.org/berkeleylab/metabat/) | v2.15 |
-| COMEBin | [Wang et al.; COMEBin](https://github.com/ziyewang/COMEBin) | v1.1.0 |
-| PyTorch CPU for COMEBin | [PyTorch](https://pytorch.org/) | resolved by Conda |
-| MetaCAT | [Liu et al.; MetaCAT](https://github.com/liu-congcong/MetaCAT) | v1.0.6 |
-| MetaWRAP CheckM2 fork | [masalgar/metaWRAP](https://github.com/masalgar/metaWRAP) | commit `fc04201` |
-| MetaWRAP | [Uritskiy et al.; MetaWRAP](https://github.com/bxlab/metaWRAP) | v1.3.2 |
-| CheckM2 | [Chklovski et al.; CheckM2](https://github.com/chklovski/CheckM2) | v1.0.1 |
-| dRep | [Olm et al.; dRep](https://github.com/MrOlm/drep) | v3.6.2 |
-| GTDB-Tk | [Chaumeil et al.; GTDB-Tk](https://github.com/Ecogenomics/GTDBTk) | v2.7.2 |
-| geNomad | [Camargo et al.; geNomad](https://github.com/apcamargo/genomad) | v1.12.0 |
-| CheckV | [Nayfach et al.; CheckV](https://bitbucket.org/berkeleylab/checkv/) | v1.1.1 |
-| BLAST+ | [NCBI](https://blast.ncbi.nlm.nih.gov/doc/blast-help/downloadblastdata.html) | v2.15.0 |
-| Biopython | [Cock et al.; Biopython](https://biopython.org/) | v1.81 |
-| SeqKit | [Shen et al.; SeqKit](https://bioinf.shenwei.me/seqkit/) | v2.6.1 |
-| SeqTK | [Li; SeqTK](https://github.com/lh3/seqtk) | v1.4 |
-| Prodigal | [Hyatt et al.; Prodigal](https://github.com/hyattpd/Prodigal) | v2.6.3 |
-| MetaEuk | [Levy Karin et al.; MetaEuk](https://github.com/soedinglab/metaeuk) | v7.bba0d80 |
-| eggNOG-mapper | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper) | v2.1.13 |
-| Pharokka | [Bouras et al.; Pharokka](https://github.com/gbouras13/pharokka) | v1.10.1 |
-| CheckAMG | [CheckAMG](https://github.com/Rounge-lab/CheckAMG) | v1.1.1 |
-| DefenseFinder | [Tesson et al.; DefenseFinder](https://github.com/mdmparis/defense-finder) | v3.0.0 |
-| EmPATHi | [Boulay et al.; EmPATHi](https://huggingface.co/AlexandreBoulay/EmPATHi) | commit `7e9cccc00b29e11db1c0bfa066167e8026ef981c` |
-| PhaStyle | [PhaStyle](https://github.com/nbrg-ppcu/PhaStyle) | container `obalasz/phastyle:v1.1` |
-| iPHoP | [Roux et al.; iPHoP](https://github.com/simroux/iphop) | v1.4.2 |
-| gRodon | [Weissman et al.; gRodon](https://github.com/jlw-ecoevo/gRodon2) | v2.7.2; R v4.3.3 |
-| minimap2 | [Li; minimap2](https://github.com/lh3/minimap2) | v2.31 |
-| SAMtools | [Danecek et al.; SAMtools](https://www.htslib.org/) | v1.24 |
-| CoverM | [CoverM](https://github.com/wwood/CoverM) | v0.8.0 |
-| BEDTools | [Quinlan and Hall; BEDTools](https://bedtools.readthedocs.io/) | v2.31.1 |
-| theBIGbam | [theBIGbam](https://github.com/bede/thebigbam) | v0.7.0 |
-| Pyrodigal | [Larralde; Pyrodigal](https://github.com/althonos/pyrodigal) | v3.6.3.post1 |
-| HMMER | [Eddy; HMMER](http://hmmer.org/) | v3.4 |
+| REAGENT or RESOURCE     | SOURCE                                                                                | IDENTIFIER                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Snakemake               | [Mölder et al.; Snakemake](https://snakemake.github.io/)                              | v7.32.4                                                     |
+| Mamba                   | [mamba-org](https://mamba.readthedocs.io/)                                            | v1.5.6                                                      |
+| Python                  | [Python Software Foundation](https://www.python.org/)                                 | v3.10.13; task-specific environments use v3.11.5 or v3.12.1 |
+| FastQC                  | [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) | v0.12.1                                                     |
+| cutadapt                | [Martin; cutadapt](https://cutadapt.readthedocs.io/)                                  | v4.6                                                        |
+| MultiQC                 | [Ewels et al.; MultiQC](https://multiqc.info/)                                        | v1.19                                                       |
+| MEGAHIT                 | [Li et al.; MEGAHIT](https://github.com/voutcn/megahit)                               | v1.2.9                                                      |
+| GFA1                    | [GFA1 utilities](https://github.com/lh3/gfa1)                                         | v0.53                                                       |
+| DeepMicroClass          | [Hou et al.; DeepMicroClass](https://github.com/chengsly/DeepMicroClass)              | v1.0.3                                                      |
+| MetaBAT2                | [Kang et al.; MetaBAT2](https://bitbucket.org/berkeleylab/metabat/)                   | v2.15                                                       |
+| COMEBin                 | [Wang et al.; COMEBin](https://github.com/ziyewang/COMEBin)                           | v1.1.0                                                      |
+| PyTorch CPU for COMEBin | [PyTorch](https://pytorch.org/)                                                       | resolved by Conda                                           |
+| MetaCAT                 | [Liu et al.; MetaCAT](https://github.com/liu-congcong/MetaCAT)                        | v1.0.6                                                      |
+| MetaWRAP CheckM2 fork   | [masalgar/metaWRAP](https://github.com/masalgar/metaWRAP)                             | commit `fc04201`                                            |
+| MetaWRAP                | [Uritskiy et al.; MetaWRAP](https://github.com/bxlab/metaWRAP)                        | v1.3.2                                                      |
+| CheckM2                 | [Chklovski et al.; CheckM2](https://github.com/chklovski/CheckM2)                     | v1.0.1                                                      |
+| dRep                    | [Olm et al.; dRep](https://github.com/MrOlm/drep)                                     | v3.6.2                                                      |
+| GTDB-Tk                 | [Chaumeil et al.; GTDB-Tk](https://github.com/Ecogenomics/GTDBTk)                     | v2.7.2                                                      |
+| geNomad                 | [Camargo et al.; geNomad](https://github.com/apcamargo/genomad)                       | v1.12.0                                                     |
+| CheckV                  | [Nayfach et al.; CheckV](https://bitbucket.org/berkeleylab/checkv/)                   | v1.1.1                                                      |
+| BLAST+                  | [NCBI](https://blast.ncbi.nlm.nih.gov/doc/blast-help/downloadblastdata.html)          | v2.15.0                                                     |
+| Biopython               | [Cock et al.; Biopython](https://biopython.org/)                                      | v1.81                                                       |
+| SeqKit                  | [Shen et al.; SeqKit](https://bioinf.shenwei.me/seqkit/)                              | v2.6.1                                                      |
+| SeqTK                   | [Li; SeqTK](https://github.com/lh3/seqtk)                                             | v1.4                                                        |
+| Prodigal                | [Hyatt et al.; Prodigal](https://github.com/hyattpd/Prodigal)                         | v2.6.3                                                      |
+| MetaEuk                 | [Levy Karin et al.; MetaEuk](https://github.com/soedinglab/metaeuk)                   | v7.bba0d80                                                  |
+| eggNOG-mapper           | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper)                            | v2.1.13                                                     |
+| Pharokka                | [Bouras et al.; Pharokka](https://github.com/gbouras13/pharokka)                      | v1.10.1                                                     |
+| CheckAMG                | [CheckAMG](https://github.com/Rounge-lab/CheckAMG)                                    | v1.1.1                                                      |
+| DefenseFinder           | [Tesson et al.; DefenseFinder](https://github.com/mdmparis/defense-finder)            | v3.0.0                                                      |
+| EmPATHi                 | [Boulay et al.; EmPATHi](https://huggingface.co/AlexandreBoulay/EmPATHi)              | commit `7e9cccc00b29e11db1c0bfa066167e8026ef981c`           |
+| PhaStyle                | [PhaStyle](https://github.com/nbrg-ppcu/PhaStyle)                                     | container `obalasz/phastyle:v1.1`                           |
+| iPHoP                   | [Roux et al.; iPHoP](https://github.com/simroux/iphop)                                | v1.4.2                                                      |
+| GiantHost               | [Qu et al.; GiantHOST](https://github.com/FuchuanQu/GiantHost)                        | commit 393a393                                              |
+| gRodon                  | [Weissman et al.; gRodon](https://github.com/jlw-ecoevo/gRodon2)                      | v2.7.2; R v4.3.3                                            |
+| minimap2                | [Li; minimap2](https://github.com/lh3/minimap2)                                       | v2.31                                                       |
+| SAMtools                | [Danecek et al.; SAMtools](https://www.htslib.org/)                                   | v1.24                                                       |
+| CoverM                  | [CoverM](https://github.com/wwood/CoverM)                                             | v0.8.0                                                      |
+| BEDTools                | [Quinlan and Hall; BEDTools](https://bedtools.readthedocs.io/)                        | v2.31.1                                                     |
+| theBIGbam               | [theBIGbam](https://github.com/bede/thebigbam)                                        | v0.7.0                                                      |
+| Pyrodigal               | [Larralde; Pyrodigal](https://github.com/althonos/pyrodigal)                          | v3.6.3.post1                                                |
+| HMMER                   | [Eddy; HMMER](http://hmmer.org/)                                                      | v3.4                                                        |
 
 ### Deposited data and reference databases
 
-| REAGENT or RESOURCE | SOURCE | IDENTIFIER |
-| --- | --- | --- |
-| Sample and read metadata | This study | `data/samples.tsv` |
-| Co-abundance binning groups | This study | `data/binning_groups.tsv` |
-| Universal single-copy gene profiles | [Lopez-Garcia et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10504350/) | `data/all_USCG.hmm` |
-| GTDB | [Genome Taxonomy Database](https://gtdb.ecogenomic.org/) | release R232 |
-| CheckV database | [CheckV](https://portal.nersc.gov/CheckV/) | v1.5 |
-| eggNOG-mapper data | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper) | Install v2-compatible data; set `eggnog_mapper.database` |
-| MetaEuk protein reference | [MetaEuk](https://github.com/soedinglab/metaeuk) | User-supplied eukaryotic protein FASTA/MMseqs2 sequence DB; set `metaeuk.database` |
-| iPHoP reference database | [iPHoP](https://bitbucket.org/srouxjgi/iphop/src/main/) | `Jun_2025_pub_rw` |
-| CheckAMG database | [CheckAMG](https://github.com/Rounge-lab/CheckAMG) | `CheckAMG_db_v1_20260128` |
-| CheckM2 database | [CheckM2](https://github.com/chklovski/CheckM2) | `uniref100.KO.1.dmnd` |
-| geNomad database | [geNomad](https://github.com/apcamargo/genomad) | v1.9 |
-| Pharokka database | [Pharokka](https://github.com/gbouras13/pharokka) | v1.8 |
-| DefenseFinder models | [DefenseFinder](https://github.com/mdmparis/defense-finder) | updated at execution; mutable |
+| REAGENT or RESOURCE                 | SOURCE                                                                    | IDENTIFIER                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Sample and read metadata            | This study                                                                | `data/samples.tsv`                                                                 |
+| Co-abundance binning groups         | This study                                                                | `data/binning_groups.tsv`                                                          |
+| Universal single-copy gene profiles | [Lopez-Garcia et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10504350/) | `data/all_USCG.hmm`                                                                |
+| GTDB                                | [Genome Taxonomy Database](https://gtdb.ecogenomic.org/)                  | release R232                                                                       |
+| CheckV database                     | [CheckV](https://portal.nersc.gov/CheckV/)                                | v1.5                                                                               |
+| eggNOG-mapper data                  | [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper)                | Install v2-compatible data; set `eggnog_mapper.database`                           |
+| MetaEuk protein reference           | [MetaEuk](https://github.com/soedinglab/metaeuk)                          | User-supplied eukaryotic protein FASTA/MMseqs2 sequence DB; set `metaeuk.database` |
+| iPHoP reference database            | [iPHoP](https://bitbucket.org/srouxjgi/iphop/src/main/)                   | `Jun_2025_pub_rw`                                                                  |
+| CheckAMG database                   | [CheckAMG](https://github.com/Rounge-lab/CheckAMG)                        | `CheckAMG_db_v1_20260128`                                                          |
+| CheckM2 database                    | [CheckM2](https://github.com/chklovski/CheckM2)                           | `uniref100.KO.1.dmnd`                                                              |
+| geNomad database                    | [geNomad](https://github.com/apcamargo/genomad)                           | v1.9                                                                               |
+| Pharokka database                   | [Pharokka](https://github.com/gbouras13/pharokka)                         | v1.8                                                                               |
+| DefenseFinder models                | [DefenseFinder](https://github.com/mdmparis/defense-finder)               | updated at execution; mutable                                                      |
 
 DefenseFinder runs `defense-finder update`, so its model release is mutable. 
 A versioned software package does not by itself freeze its separately downloaded database.
@@ -76,9 +77,9 @@ A versioned software package does not by itself freeze its separately downloaded
 
 - Cutadapt retains read pairs whose reads satisfy the 50 bp minimum length.
 - MEGAHIT assemblies are converted through FASTG/GFA and filtered with SeqKit. 
-Only contigs of at least 1,000 bp enter MAG reconstruction and viral detection.
+  Only contigs of at least 1,000 bp enter MAG reconstruction and viral detection.
 - Contigs of at least 1000 bp are classified per sample with DeepMicroClass. Proportion of reads mapping to each category of contigs is reported 
-(categories: `Eukaryote`, `EukaryoteVirus`, `Plasmid`, `Prokaryote`, `ProkaryoteVirus`, `Unclassified`, `Unmapped`).
+  (categories: `Eukaryote`, `EukaryoteVirus`, `Plasmid`, `Prokaryote`, `ProkaryoteVirus`, `Unclassified`, `Unmapped`).
 - Control samples (they contain `Control` in their name) are excluded from MAG reconstruction and viral discovery but are retained for abundance mapping.
 
 ## 2. MAG reconstruction and selection
@@ -225,7 +226,7 @@ values:
 - self-alignments require at least 95% nucleotide identity;
 - concatemer hits must be at least 90% as long as the longest hit;
 - the sum of retained hit lengths must cover at least 90% of the contig 
-(overlapping or duplicated alignments contribute each query position at most once);
+  (overlapping or duplicated alignments contribute each query position at most once);
 - a forward unit is accepted when rounding `contig length / repeat length` gives at least two copies;
 - DTR copies must lie within 20 bp of both sequence ends; and
 - the longest DTR candidate is used, retaining the 5′ copy and removing the 3′ copy.
@@ -314,9 +315,9 @@ An enriched annotation file is produced combining Pharokka, Empathi, CheckAMG, a
 ### Host prediction
 
 TO-CHECK
-The custom iPHoP database incorporates all dRep MAG representatives to the GTDB database
-That includes low-quality representatives, to retain poorly recovered host lineages. 
-GTDB-Tk bacterial and archaeal de-novo trees use Patescibacteriota and Altiarchaeota as outgroups. 
+The custom iPHoP database incorporates all dRep MAG representatives to the GTDB database. That includes low-quality representatives, to retain poorly recovered host lineages. GTDB-Tk bacterial and archaeal de-novo trees use Patescibacteriota and Altiarchaeota as outgroups. 
+
+GiantHost is used for eukaryotic host predictions.
 
 ### Viral assembly-graph context
 
@@ -409,7 +410,7 @@ including `_mapping` and `_taxonomy` companion files. The default is
 A shared `taxonomyreport` exports reference taxids, ranks, names, and ancestry
 for MAG consensus. MetaEuk performs a fresh protein taxonomy search using
 `taxonomy_lca_mode` (default 2), taxid lineages, and `taxonomy_majority` (default
-0.8). Native protein and contig reports remain under `bins/taxonomy/metaeuk/<MAG>`.
+0.5). Native protein and contig reports remain under `bins/taxonomy/metaeuk/<MAG>`.
 Contig voting uses MetaEuk's native aggregation; MAG voting gives each classified
 predicted protein one vote.
 

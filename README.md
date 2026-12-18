@@ -7,6 +7,7 @@ This workflow runs on a Slurm cluster. MAG binning with MetaBAT2, COMEBin, and M
 ## Configuration
 
 First download the repository:
+
 ```bash
 git clone https://github.com/bhagavadgitadu22/BIOVIR_Champery_2023
 cd BIOVIR_Champery_2023
@@ -15,6 +16,7 @@ cd BIOVIR_Champery_2023
 Edit `config/config.yaml` before running. Set the paths to the sample and binning tables, `results_dir`, `databases_dir`. You can update thread counts, and quality thresholds. You can set other slurm-specific options in `config/slurm.yaml`.
 
 Move to `workflow/` to run Snakemake. To start slurm jobs on our setup, we do:
+
 ```bash
 cd workflow
 SMK_CLUSTER="sbatch -q {cluster.qos} -N {cluster.nodes} -n {cluster.n} -c {threads} -t {cluster.time} {cluster.extra}"
@@ -22,6 +24,7 @@ sbatch -q serial -N 1 -n 1 -c 1 -t 24:00:00 --wrap="snakemake -j 100 --use-conda
 ```
 
 Main targets are:
+
 - `build_assemblies`: preprocess and assemble all samples
 - `build_mag_dataset`: obtain MAG dataset with taxonomy, quality, and statistics
 - `build_eukaryotic_mag_dataset`: assess MetaWRAP-rejected raw bins with EukCC and dereplicate passing bins
