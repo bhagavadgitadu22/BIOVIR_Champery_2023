@@ -2,9 +2,9 @@
 
 import csv
 from pathlib import Path
-import runpy
+import subprocess
+import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'workflow' / 'scripts'
@@ -41,11 +41,12 @@ class MagQualityFilteringTests(unittest.TestCase):
                 clusters.write_text('genome,secondary_cluster\n' + ''.join(f'{name}.fa,1\n' for name in passing))
                 final = root / 'final.tsv'
                 representatives = root / 'finalBins'
-                runpy.run_path(str(SCRIPTS / 'build_final_mag_datasets.py'), init_globals={
-                    'snakemake': SimpleNamespace(
-                        input=SimpleNamespace(drep=drep, all_bins=bins, checkm=checkm),
-                        params=SimpleNamespace(completeness=completeness, contamination=contamination),
-                        output=SimpleNamespace(report=final, representatives=representatives))})
+                subprocess.run([
+                    sys.executable, SCRIPTS / 'build_final_mag_datasets.py',
+                    '--domain', 'prokaryotic', '--qc-report', checkm, '--drep', drep,
+                    '--all-bins', bins, '--completeness', str(completeness), '--contamination', str(contamination),
+                    '--final-report', final, '--representatives', representatives,
+                ], check=True)
                 final_rows = {r['Name']: r for r in read_tsv(final)}
                 self.assertEqual(len(final_rows), 4)
                 self.assertEqual(final_rows['good']['Representation'], 'Representative')

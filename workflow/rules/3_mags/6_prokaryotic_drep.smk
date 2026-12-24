@@ -46,8 +46,11 @@ rule final_prokaryotic_mag_datasets:
         completeness=config["metawrap"]["completeness"],
         contamination=config["metawrap"]["contamination"]
     message: "Annotating dRep membership and creating the representative dataset"
-    script:
-        "../../scripts/build_final_mag_datasets.py"
+    shell:
+        """python scripts/build_final_mag_datasets.py \
+            --domain prokaryotic --qc-report {input.checkm:q} --drep {input.drep:q} --all-bins {input.all_bins:q} \
+            --completeness {params.completeness:q} --contamination {params.contamination:q} \
+            --final-report {output.report:q} --representatives {output.representatives:q}"""
 
 checkpoint representative_prokaryotic_mag_inventory:
     input:

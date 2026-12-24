@@ -94,8 +94,8 @@ rule final_eukaryotic_mag_dataset:
         report=os.path.join(RESULTS_DIR, "bins", "final_mag_dataset", "final_eukaryotic_MAG_report.tsv"),
     log: os.path.join(RESULTS_DIR, "logs", "eukaryotic", "final_dataset.log")
     shell:
-        """python scripts/build_final_eukaryotic_mag_dataset.py --report {input.report:q} --drep {input.drep:q} \
-            --bins {output.representatives:q} --final-report {output.report:q} > {log:q} 2>&1"""
+        """python scripts/build_final_mag_datasets.py --domain eukaryotic --qc-report {input.report:q} --drep {input.drep:q} \
+            --representatives {output.representatives:q} --final-report {output.report:q} > {log:q} 2>&1"""
 
 checkpoint representative_eukaryotic_mag_inventory:
     input:

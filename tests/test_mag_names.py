@@ -1,6 +1,8 @@
 """Preserve dotted MAG IDs across collection, QC, dRep and final reports."""
 import csv
 from pathlib import Path
+import subprocess
+import sys
 import runpy
 import tempfile
 from types import SimpleNamespace as NS
@@ -51,8 +53,12 @@ class MagNameTests(unittest.TestCase):
             (winners / f'{names[0]}.fa').write_text('>contig\nACGT\n')
             final = root / 'final.tsv'
             final_bins = root / 'finalBins'
-            run_script('build_final_mag_datasets.py', input=NS(drep=drep, all_bins=pooled, checkm=quality),
-                       params=NS(completeness=50, contamination=10), output=NS(report=final, representatives=final_bins))
+            subprocess.run([
+                sys.executable, SCRIPTS / 'build_final_mag_datasets.py',
+                '--domain', 'prokaryotic', '--qc-report', quality, '--drep', drep,
+                '--all-bins', pooled, '--completeness', '50', '--contamination', '10',
+                '--final-report', final, '--representatives', final_bins,
+            ], check=True)
             self.assertEqual([p.stem for p in final_bins.iterdir()], [names[0]])
             self.assertEqual([r['Name'] for r in rows(final)], names)
             self.assertNotIn('Taxonomy', rows(final)[0])

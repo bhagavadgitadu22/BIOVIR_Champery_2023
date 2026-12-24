@@ -17,7 +17,6 @@ sys.path.insert(0, str(ROOT / 'workflow/scripts'))
 import extract_eukaryotic_candidates as PIPELINE
 from prepare_eukaryotic_drep import prepare, read_eukcc
 from run_eukaryotic_drep import run as run_drep
-from build_final_eukaryotic_mag_dataset import finalize
 
 
 def fasta(path, *contigs):
@@ -188,8 +187,11 @@ class EukaryoticMagTests(unittest.TestCase):
             run_drep(NS(bins=args.bins, genome_info=args.genome_info, work=root/'drep',
                         completeness=30, contamination=10, min_length=50000,
                         ani=.95, coverage=.3, threads=1))
-            finalize(NS(report=args.report, drep=root/'drep', bins=root/'final',
-                        final_report=root/'final.tsv'))
+            subprocess.run([
+                sys.executable, ROOT/'workflow/scripts/build_final_mag_datasets.py',
+                '--domain', 'eukaryotic', '--qc-report', args.report, '--drep', root/'drep',
+                '--representatives', root/'final', '--final-report', root/'final.tsv',
+            ], check=True)
             report = PIPELINE.unique_rows(PIPELINE.read_table(root/'final.tsv'))
             self.assertEqual(report[names[0]]['Pass_QC'], 'True')
             self.assertEqual(report[names[0]]['Representation'], 'Filtered_by_dRep')
@@ -343,7 +345,7 @@ rule build_eukaryotic_mag_dataset:
             eukcc.write_text(f'''#!{sys.executable}
 import csv, sys, os
 from pathlib import Path
-assert sys.argv[1:3] == ['folder', '--DNA']
+assert sys.argv[1:3] == ['folder', '--n_combine']
 assert sys.argv[sys.argv.index('--n_combine') + 1] == '0'
 out = Path(sys.argv[sys.argv.index('--out') + 1])
 count = int(os.environ['EUK_PASSING_COUNT'])
@@ -392,7 +394,7 @@ shutil.copy2(genomes[0], work / 'dereplicated_genomes' / genomes[0].name)
                 env=dict(os.environ, PATH=str(executables) + os.pathsep + os.environ['PATH'],
                          XDG_CACHE_HOME=str(root / 'cache'), EUK_PASSING_COUNT=str(passing_count)))
             self.assertEqual(run.returncode, 0, run.stdout)
-            final = results / 'bins/final_mag_dataset/eukaryotic'
+            final = results / 'bins/final_mag_dataset'
             report = PIPELINE.read_table(results / 'bins/final_mag_dataset/final_eukaryotic_MAG_report.tsv')
             stats = [r for r in report if r['Representation'] in ('Representative', 'Cluster_member')]
             empty_candidates = passing_count == -1
@@ -401,7 +403,7 @@ shutil.copy2(genomes[0], work / 'dereplicated_genomes' / genomes[0].name)
             self.assertEqual([r['Name'] for r in stats], expected)
             self.assertEqual([r['Representation'] for r in stats], ['Representative', 'Cluster_member'][:passing_count])
             self.assertEqual(len(report), 0 if empty_candidates else 6)
-            self.assertEqual(len(PIPELINE.read_table(final / 'representative_MAG_inventory.tsv')), int(passing_count > 0))
+            self.assertEqual(len(PIPELINE.read_table(final / 'representative_eukaryotic_MAG_inventory.tsv')), int(passing_count > 0))
             self.assertEqual(PIPELINE.read_table(results/'bins/eukaryotic/dRep/run_status.tsv')[0]['Mode'],
                              {0:'empty',1:'singleton',2:'dRep'}[passing_count])
             self.assertFalse(list((results/'bins/eukaryotic/eukcc').rglob('quality.tsv')))
